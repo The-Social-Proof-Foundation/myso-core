@@ -25,7 +25,7 @@
     "supported-tokens": [
       "0x8a9e9Ad05010aD980a1d24b61bC2a099B13D42a2"
     ],
-    "poll-interval-secs": 5,
+    "poll-interval-secs": 30,
     "evm-confirmation-blocks": 12
   }
 }

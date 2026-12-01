@@ -102,6 +102,6 @@ impl Observable for EthereumVaultBalance {
     }
 
     fn interval(&self) -> Duration {
-        Duration::from_secs(10)
+        Duration::from_secs(60)
     }
 }

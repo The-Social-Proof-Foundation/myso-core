@@ -150,14 +150,14 @@ impl EthClient {
     // for chunking the query.
     pub async fn get_events_in_range(
         &self,
-        address: alloy::primitives::Address,
+        addresses: &[alloy::primitives::Address],
         start_block: u64,
         end_block: u64,
     ) -> BridgeResult<Vec<EthLog>> {
         let filter = Filter::new()
             .from_block(start_block)
             .to_block(end_block)
-            .address(address);
+            .address(addresses.to_vec());
         let logs = self
             .provider
             // TODO use get_logs_paginated?
@@ -172,11 +172,11 @@ impl EthClient {
                 )
             })?;
 
-        // Safeguard check that all events are emitted from requested contract address
-        if logs.iter().any(|log| log.address() != address) {
+        // Safeguard check that all events are emitted from requested contract addresses
+        if logs.iter().any(|log| !addresses.contains(&log.address())) {
             return Err(BridgeError::ProviderError(format!(
                 "Provider returns logs from different contract address (expected: {:?}): {:?}",
-                address, logs
+                addresses, logs
             )));
         }
         if logs.is_empty() {

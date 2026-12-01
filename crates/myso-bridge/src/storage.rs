@@ -971,7 +971,10 @@ impl BridgeOrchestratorTables {
                         order.status,
                         BridgeOrderStatus::Bridging | BridgeOrderStatus::DepositReceived
                     ) || (order.status == BridgeOrderStatus::Completed
-                        && order.bridge_tx_digest.as_ref().map_or(true, |d| d.is_empty())))
+                        && order
+                            .bridge_tx_digest
+                            .as_ref()
+                            .map_or(true, |d| d.is_empty())))
                     && order.myso_wallet.trim().to_ascii_lowercase() == wallet
                     && match (token_id, order.token_id) {
                         (Some(want), Some(have)) => want == have,
@@ -1590,7 +1593,12 @@ mod tests {
             .unwrap();
 
         let completed = store
-            .complete_in_bridge_order(wallet, Some(0), "claim_digest".to_string(), Some("2250000000".to_string()))
+            .complete_in_bridge_order(
+                wallet,
+                Some(0),
+                "claim_digest".to_string(),
+                Some("2250000000".to_string()),
+            )
             .unwrap()
             .unwrap();
         assert_eq!(completed.order_id, "brg_in");
@@ -1598,15 +1606,17 @@ mod tests {
         assert_eq!(completed.bridge_tx_digest.as_deref(), Some("claim_digest"));
         assert_eq!(completed.amount.as_deref(), Some("2250000000"));
 
-        assert!(store
-            .complete_in_bridge_order(
-                "0x0000000000000000000000000000000000000000000000000000000000000001",
-                Some(0),
-                "other".to_string(),
-                None,
-            )
-            .unwrap()
-            .is_none());
+        assert!(
+            store
+                .complete_in_bridge_order(
+                    "0x0000000000000000000000000000000000000000000000000000000000000001",
+                    Some(0),
+                    "other".to_string(),
+                    None,
+                )
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[tokio::test]
@@ -1638,7 +1648,12 @@ mod tests {
             .unwrap();
 
         let recovered = store
-            .complete_in_bridge_order(wallet, Some(0), "real_claim".to_string(), Some("2250000000".to_string()))
+            .complete_in_bridge_order(
+                wallet,
+                Some(0),
+                "real_claim".to_string(),
+                Some("2250000000".to_string()),
+            )
             .unwrap()
             .unwrap();
         assert_eq!(recovered.order_id, "brg_false");

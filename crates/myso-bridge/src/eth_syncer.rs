@@ -23,7 +23,7 @@ use tracing::error;
 
 const ETH_LOG_QUERY_MAX_BLOCK_RANGE: u64 = 1000;
 const ETH_EVENTS_CHANNEL_SIZE: usize = 1000;
-const FINALIZED_BLOCK_QUERY_INTERVAL: Duration = Duration::from_secs(5);
+const FINALIZED_BLOCK_QUERY_INTERVAL: Duration = Duration::from_secs(30);
 
 pub struct EthSyncer {
     eth_client: Arc<EthClient>,
@@ -70,22 +70,17 @@ impl EthSyncer {
                 metrics_clone
             )
         ));
-        for (contract_address, start_block) in self.contract_addresses {
-            let eth_evnets_tx_clone = eth_evnets_tx.clone();
-            let last_finalized_block_rx_clone = last_finalized_block_rx.clone();
-            let eth_client_clone = self.eth_client.clone();
-            let metrics_clone = metrics.clone();
-            task_handles.push(spawn_logged_monitored_task!(
-                Self::run_event_listening_task(
-                    contract_address,
-                    start_block,
-                    last_finalized_block_rx_clone,
-                    eth_evnets_tx_clone,
-                    eth_client_clone,
-                    metrics_clone,
-                )
-            ));
-        }
+        let last_finalized_block_rx_clone = last_finalized_block_rx.clone();
+        let eth_client_clone = self.eth_client.clone();
+        task_handles.push(spawn_logged_monitored_task!(
+            Self::run_event_listening_task(
+                self.contract_addresses,
+                last_finalized_block_rx_clone,
+                eth_evnets_tx,
+                eth_client_clone,
+                metrics,
+            )
+        ));
         Ok((task_handles, eth_events_rx, last_finalized_block_rx))
     }
 
@@ -121,18 +116,17 @@ impl EthSyncer {
         }
     }
 
-    // TODO: define a type for block number for readability
-    // TODO: add a metrics for current start block
+    /// Queries all watched contracts with a single `eth_getLogs` per block range (rather than one
+    /// per contract) to keep RPC usage low. Contracts may have different cursors; each query
+    /// starts at the lowest cursor and logs are dropped for contracts whose cursor is past them.
     async fn run_event_listening_task(
-        contract_address: EthAddress,
-        mut start_block: u64,
+        mut cursors: EthTargetAddresses,
         mut last_finalized_block_receiver: watch::Receiver<u64>,
         events_sender: mysten_metrics::metered_channel::Sender<(EthAddress, u64, Vec<EthLog>)>,
         eth_client: Arc<EthClient>,
         metrics: Arc<BridgeMetrics>,
     ) {
-        tracing::info!(contract_address=?contract_address, "Starting eth events listening task from block {start_block}");
-        let contract_address_str = contract_address.to_string();
+        tracing::info!(?cursors, "Starting eth events listening task");
         let mut more_blocks = false;
         loop {
             // If no more known blocks, wait for the next finalized block.
@@ -142,14 +136,18 @@ impl EthSyncer {
                     .await
                     .expect("last_finalized_block channel sender is closed");
             }
+            let Some(start_block) = cursors.values().min().copied() else {
+                tracing::warn!("No eth contracts to watch, stopping eth events listening task");
+                return;
+            };
             let new_finalized_block = *last_finalized_block_receiver.borrow();
             if new_finalized_block < start_block {
                 tracing::info!(
-                    contract_address=?contract_address,
                     "New finalized block {} is smaller than start block {}, ignore",
                     new_finalized_block,
                     start_block,
                 );
+                more_blocks = false;
                 continue;
             }
             // Each query does at most ETH_LOG_QUERY_MAX_BLOCK_RANGE blocks.
@@ -158,47 +156,62 @@ impl EthSyncer {
                 new_finalized_block,
             );
             more_blocks = end_block < new_finalized_block;
+            let mut addresses: Vec<EthAddress> = cursors
+                .iter()
+                .filter(|(_, cursor)| **cursor <= end_block)
+                .map(|(address, _)| *address)
+                .collect();
+            addresses.sort();
             let timer = Instant::now();
             let Ok(Ok(events)) = retry_with_max_elapsed_time!(
-                eth_client.get_events_in_range(contract_address, start_block, end_block),
+                eth_client.get_events_in_range(&addresses, start_block, end_block),
                 Duration::from_secs(600)
             ) else {
                 error!("Failed to get events from eth client after retry");
                 continue;
             };
             tracing::debug!(
-                ?contract_address,
+                ?addresses,
                 start_block,
                 end_block,
                 "Querying eth events took {:?}",
                 timer.elapsed()
             );
-            let len = events.len();
-            let last_block = events.last().map(|e| e.block_number);
 
-            // Note 1: we always events to the channel even when it is empty. This is because of
-            // how `eth_getLogs` api is designed - we want cursor to move forward continuously.
+            for contract_address in addresses {
+                let cursor = cursors[&contract_address];
+                let contract_events: Vec<EthLog> = events
+                    .iter()
+                    .filter(|e| e.log.address() == contract_address && e.block_number >= cursor)
+                    .cloned()
+                    .collect();
+                let len = contract_events.len();
+                let last_block = contract_events.last().map(|e| e.block_number);
 
-            // Note 2: it's extremely critical to make sure the Logs we send via this channel
-            // are complete per block height. Namely, we should never send a partial list
-            // of events for a block. Otherwise, we may end up missing events.
-            events_sender
-                .send((contract_address, end_block, events))
-                .await
-                .expect("All Eth event channel receivers are closed");
-            if len != 0 {
-                tracing::info!(
-                    ?contract_address,
-                    start_block,
-                    end_block,
-                    "Observed {len} new Eth events",
-                );
+                // Note 1: we always events to the channel even when it is empty. This is because of
+                // how `eth_getLogs` api is designed - we want cursor to move forward continuously.
+
+                // Note 2: it's extremely critical to make sure the Logs we send via this channel
+                // are complete per block height. Namely, we should never send a partial list
+                // of events for a block. Otherwise, we may end up missing events.
+                events_sender
+                    .send((contract_address, end_block, contract_events))
+                    .await
+                    .expect("All Eth event channel receivers are closed");
+                if len != 0 {
+                    tracing::info!(
+                        ?contract_address,
+                        start_block = cursor,
+                        end_block,
+                        "Observed {len} new Eth events",
+                    );
+                }
+                metrics
+                    .last_synced_eth_blocks
+                    .with_label_values(&[&contract_address.to_string()])
+                    .set(last_block.unwrap_or(end_block) as i64);
+                cursors.insert(contract_address, end_block + 1);
             }
-            metrics
-                .last_synced_eth_blocks
-                .with_label_values(&[&contract_address_str])
-                .set(last_block.unwrap_or(end_block) as i64);
-            start_block = end_block + 1;
         }
     }
 }
@@ -208,7 +221,7 @@ mod tests {
     use super::*;
     use crate::{
         eth_mock_provider::EthMockService,
-        test_utils::{mock_get_logs, mock_last_finalized_block},
+        test_utils::{mock_get_logs, mock_get_logs_for_addresses, mock_last_finalized_block},
     };
     use alloy::{primitives::TxHash, rpc::types::Log};
     use prometheus::Registry;
@@ -264,6 +277,18 @@ mod tests {
         assert_eq!(received_logs, vec![eth_log.clone()]);
         assert_eq!(logs_rx.try_recv().unwrap_err(), TryRecvError::Empty);
 
+        let log = Log {
+            transaction_hash: Some(TxHash::random()),
+            block_number: Some(888),
+            log_index: Some(3),
+            ..Default::default()
+        };
+        let eth_log = EthLog {
+            block_number: 888,
+            tx_hash: log.transaction_hash.unwrap(),
+            log_index_in_tx: 0,
+            log: log.clone(),
+        };
         mock_get_logs(
             &mock_service,
             EthAddress::default(),
@@ -363,13 +388,6 @@ mod tests {
             log_index_in_tx: 0,
             log: log1.clone(),
         };
-        mock_get_logs(
-            &mock_service,
-            EthAddress::default(),
-            199,
-            400,
-            vec![log1.clone()],
-        );
         let log2 = Log {
             inner: alloy::primitives::Log {
                 address: another_address,
@@ -386,7 +404,14 @@ mod tests {
             log_index_in_tx: 0,
             log: log2.clone(),
         };
-        mock_get_logs(&mock_service, another_address, 200, 400, vec![log2.clone()]);
+        // Both contracts are covered by a single query starting at the lowest cursor (199).
+        mock_get_logs_for_addresses(
+            &mock_service,
+            &[EthAddress::default(), another_address],
+            199,
+            400,
+            vec![log1.clone(), log2.clone()],
+        );
         mock_last_finalized_block(&mock_service, 400);
 
         finalized_block_rx.changed().await.unwrap();

@@ -310,7 +310,10 @@ impl DepositBridgeHandler {
             amount_to_bridge.to_string(),
         )?;
 
-        info!(?tx_hash, "EVM deposit submitted to bridge; awaiting committee claim");
+        info!(
+            ?tx_hash,
+            "EVM deposit submitted to bridge; awaiting committee claim"
+        );
         self.notify_lifecycle(
             &deposit_address_key,
             BridgeOrderStatus::Bridging,
@@ -524,7 +527,10 @@ impl DepositBridgeHandler {
                     tx_digest.to_string(),
                     event.amount.to_string(),
                 )?;
-                info!(?tx_digest, "MySo→EVM deposit submitted; awaiting vault release");
+                info!(
+                    ?tx_digest,
+                    "MySo→EVM deposit submitted; awaiting vault release"
+                );
                 self.notify_lifecycle(
                     &deposit_address_key,
                     BridgeOrderStatus::Bridging,

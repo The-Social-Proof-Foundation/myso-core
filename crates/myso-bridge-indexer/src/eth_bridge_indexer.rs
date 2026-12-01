@@ -104,8 +104,8 @@ impl Datasource<RawEthData> for EthSubscriptionDatasource {
                 tracing::error!("Failed to subscribe logs: {:?}", e);
             })?;
             let mut log_stream = subscription.into_stream();
-            // Check latest block height every 5 sec
-            let mut interval = tokio::time::interval(Duration::from_secs(5));
+            // Check latest block height every 60 sec
+            let mut interval = tokio::time::interval(Duration::from_secs(60));
             interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
                 select! {

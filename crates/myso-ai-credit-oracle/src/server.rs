@@ -1393,7 +1393,11 @@ pub async fn run_inference_core(
         )
     };
     if requested_max_amount_mist.is_some_and(|ceiling| max_amount_mist > ceiling) {
-        tracing::warn!(reserved_mist = max_amount_mist, budget_ceiling_mist = requested_max_amount_mist.unwrap_or_default(), "inference rejected: run budget ceiling exceeded");
+        tracing::warn!(
+            reserved_mist = max_amount_mist,
+            budget_ceiling_mist = requested_max_amount_mist.unwrap_or_default(),
+            "inference rejected: run budget ceiling exceeded"
+        );
         return Err(StatusCode::PAYMENT_REQUIRED);
     }
 

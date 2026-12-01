@@ -79,7 +79,9 @@ fn process_request(
     let params = request.params();
 
     let mock_params = match params {
-        Some(value) if value.get() != "null" => MockParams::Value(value.to_string()),
+        Some(value) if value.get() != "null" => {
+            MockParams::Value(canonicalize_params(method, value.to_string()))
+        }
         _ => MockParams::Zst,
     };
 
@@ -94,6 +96,21 @@ fn process_request(
         id: request.id().clone(),
         payload: alloy::rpc::json_rpc::ResponsePayload::Success(raw_value),
     })
+}
+
+/// alloy serializes a multi-address `eth_getLogs` filter from a `HashSet`, so the address order
+/// is not deterministic. Sort it so mocked and actual requests compare equal.
+fn canonicalize_params(method: &str, params: String) -> String {
+    if method != "eth_getLogs" {
+        return params;
+    }
+    let Ok(mut value) = serde_json::from_str::<Value>(&params) else {
+        return params;
+    };
+    if let Some(Value::Array(addresses)) = value.pointer_mut("/0/address") {
+        addresses.sort_by_key(|a| a.to_string());
+    }
+    value.to_string()
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -125,7 +142,10 @@ impl EthMockService {
         let params = if std::mem::size_of::<P>() == 0 {
             MockParams::Zst
         } else {
-            MockParams::Value(serde_json::to_value(params)?.to_string())
+            MockParams::Value(canonicalize_params(
+                method,
+                serde_json::to_value(params)?.to_string(),
+            ))
         };
         let value = serde_json::to_value(data.borrow())?;
         self.responses

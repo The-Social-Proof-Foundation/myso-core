@@ -126,12 +126,24 @@ pub fn decode_assistant_content(content: &str) -> (String, Vec<ToolCall>) {
 
 /// Preserve the actual provider terminal reason in the existing reservation content.
 /// Old text/tool envelopes remain readable; absent reasons stay unknown rather than inferred as success.
-pub fn encode_assistant_completion(text: &str, tool_calls: &[ToolCall], finish_reason: Option<&str>) -> String {
-    serde_json::to_string(&AssistantEnvelope { v: ASSISTANT_ENVELOPE_VERSION.into(), text: text.into(), tool_calls: tool_calls.to_vec(), finish_reason: finish_reason.map(str::to_owned) })
-        .expect("assistant envelope contains only serializable text")
+pub fn encode_assistant_completion(
+    text: &str,
+    tool_calls: &[ToolCall],
+    finish_reason: Option<&str>,
+) -> String {
+    serde_json::to_string(&AssistantEnvelope {
+        v: ASSISTANT_ENVELOPE_VERSION.into(),
+        text: text.into(),
+        tool_calls: tool_calls.to_vec(),
+        finish_reason: finish_reason.map(str::to_owned),
+    })
+    .expect("assistant envelope contains only serializable text")
 }
 pub fn decode_assistant_finish_reason(content: &str) -> Option<String> {
-    serde_json::from_str::<AssistantEnvelope>(content).ok().filter(|env| env.v == ASSISTANT_ENVELOPE_VERSION).and_then(|env| env.finish_reason)
+    serde_json::from_str::<AssistantEnvelope>(content)
+        .ok()
+        .filter(|env| env.v == ASSISTANT_ENVELOPE_VERSION)
+        .and_then(|env| env.finish_reason)
 }
 
 #[derive(Debug, Clone)]
@@ -344,7 +356,10 @@ fn parse_chat_completion(response: ChatCompletionResponse) -> Result<ChatComplet
         .map(parse_usd_micros)
         .transpose()?;
     Ok(ChatCompletionResult {
-        finish_reason: response.choices.first().and_then(|c| c.finish_reason.clone()),
+        finish_reason: response
+            .choices
+            .first()
+            .and_then(|c| c.finish_reason.clone()),
         content,
         tool_calls,
         prompt_tokens: usage.prompt_tokens,

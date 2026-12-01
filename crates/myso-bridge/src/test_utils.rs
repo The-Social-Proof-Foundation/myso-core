@@ -190,6 +190,18 @@ pub fn mock_get_logs(
     to_block: u64,
     logs: Vec<Log>,
 ) {
+    mock_get_logs_for_addresses(mock_service, &[address], from_block, to_block, logs);
+}
+
+// Same as `mock_get_logs`, for a single eth_getLogs query covering several contract addresses.
+// The input logs need to have transaction_hash set and their address set to the emitting contract.
+pub fn mock_get_logs_for_addresses(
+    mock_service: &EthMockService,
+    addresses: &[EthAddress],
+    from_block: u64,
+    to_block: u64,
+    logs: Vec<Log>,
+) {
     mock_service
         .add_response::<[alloy::rpc::types::eth::Filter; 1], Vec<Log>, Vec<Log>>(
             "eth_getLogs",
@@ -198,7 +210,7 @@ pub fn mock_get_logs(
                     from_block: Some(from_block.into()),
                     to_block: Some(to_block.into()),
                 },
-                address: FilterSet::from(address),
+                address: FilterSet::from(addresses.to_vec()),
                 topics: [
                     Topic::default(),
                     Topic::default(),
@@ -228,7 +240,7 @@ pub fn mock_get_logs(
             .add_response::<[TxHash; 1], TransactionReceipt, TransactionReceipt>(
                 "eth_getTransactionReceipt",
                 [log.transaction_hash.unwrap()],
-                make_transaction_receipt(address, log.block_number, vec![log.clone()]),
+                make_transaction_receipt(log.address(), log.block_number, vec![log.clone()]),
             )
             .unwrap();
     }

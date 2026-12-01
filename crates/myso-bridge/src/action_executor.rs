@@ -757,11 +757,7 @@ where
                                 );
                             }
                             Err(err) => {
-                                warn!(
-                                    ?err,
-                                    ?tx_digest,
-                                    "Failed to complete in bridge order"
-                                );
+                                warn!(?err, ?tx_digest, "Failed to complete in bridge order");
                             }
                         }
                     }
@@ -1965,12 +1961,8 @@ mod tests {
 
     #[test]
     fn test_eth_to_myso_in_parts_extracts_recipient() {
-        let action = get_test_eth_to_myso_bridge_action(
-            Some(7),
-            Some(2_250_000_000),
-            None,
-            Some(0),
-        );
+        let action =
+            get_test_eth_to_myso_bridge_action(Some(7), Some(2_250_000_000), None, Some(0));
         let (wallet, token_id, amount) = eth_to_myso_in_parts(&action).unwrap();
         assert_eq!(token_id, 0);
         assert_eq!(amount, 2_250_000_000);
