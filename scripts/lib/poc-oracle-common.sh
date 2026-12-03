@@ -18,7 +18,7 @@ readonly POC_MAX_DISPUTES_PER_POST='2'
 readonly POC_MIN_VAULT_DEPOSIT='1'
 readonly POC_DEFAULT_GAS_BUDGET='1000000000'
 
-POC_ORACLE_URL="${POC_ORACLE_URL:-http://127.0.0.1:8000}"
+POC_ORACLE_URL="${POC_ORACLE_URL:-http://127.0.0.1:8001}"
 POC_ORACLE_NETWORK="${POC_ORACLE_NETWORK:-localnet}"
 
 POC_ORACLE_SESSION_KEYS=(
@@ -83,7 +83,7 @@ poc_oracle_resolve_repo() {
 }
 
 ensure_poc_oracle_key_in_env() {
-    local poc_repo env_path
+    local poc_repo env_path json cfg reg vault
     poc_oracle_load_localnet_env
     poc_repo="$(poc_oracle_resolve_repo)"
     env_path="${poc_repo}/.env"
@@ -91,7 +91,15 @@ ensure_poc_oracle_key_in_env() {
         echo "proof-of-creativity repo not found at $poc_repo" >&2
         return 1
     }
-    python3 - "$env_path" <<'PY'
+    json="$(graphql_post '{
+      pocConfig: objects(filter: { type: "0x50c1::proof_of_creativity::PoCConfig", ownerKind: SHARED }, first: 1) { nodes { address } }
+      pocRegistry: objects(filter: { type: "0x50c1::proof_of_creativity::PoCRegistry", ownerKind: SHARED }, first: 1) { nodes { address } }
+      pocVaultDirectory: objects(filter: { type: "0x50c1::poc_vault::PoCVaultDirectory", ownerKind: SHARED }, first: 1) { nodes { address } }
+    }' '{}')" || json=''
+    cfg="$(printf '%s' "$json" | jq -r '.data.pocConfig.nodes[0].address // empty')"
+    reg="$(printf '%s' "$json" | jq -r '.data.pocRegistry.nodes[0].address // empty')"
+    vault="$(printf '%s' "$json" | jq -r '.data.pocVaultDirectory.nodes[0].address // empty')"
+    python3 - "$env_path" "$cfg" "$reg" "$vault" <<'PY'
 import sys
 from pathlib import Path
 
@@ -106,6 +114,13 @@ upserts = {
     "ORACLE_PRIVATE_KEY_LOCALNET": "736c869f584b6fdf1d961541e515304cdbeaf8e3d7789ae79fd05e2d9da34578",
     "POC_ADMIN_PRIVATE_KEY_LOCALNET": "736c869f584b6fdf1d961541e515304cdbeaf8e3d7789ae79fd05e2d9da34578",
 }
+for key, arg in (
+    ("MYSO_POC_CONFIG_ID", sys.argv[2] if len(sys.argv) > 2 else ""),
+    ("MYSO_POC_REGISTRY_ID", sys.argv[3] if len(sys.argv) > 3 else ""),
+    ("MYSO_POC_VAULT_DIRECTORY_ID", sys.argv[4] if len(sys.argv) > 4 else ""),
+):
+    if arg:
+        upserts[key] = arg
 out = []
 seen = set()
 for line in lines:
@@ -228,6 +243,7 @@ poc_oracle_update_config() {
         100 500 3000 \
         0 10000 10000 500 \
         "$POC_MAX_DISPUTES_PER_POST" "$POC_MIN_VAULT_DEPOSIT" \
+        10000000000 2 5000 \
         "@${clock_id}")" || {
         return 1
     }
@@ -244,10 +260,43 @@ poc_oracle_run_update_config() {
     poc_oracle_update_config "$1"
 }
 
+poc_oracle_api_authorized() {
+    local base health authorized
+    base="${POC_ORACLE_URL%/}"
+    health="$(curl -sf "${base}/health" 2>/dev/null)" || return 1
+    authorized="$(printf '%s' "$health" | jq -r '.components.mysocial.oracle_authorized // .mysocial.oracle_authorized // false')"
+    [[ "$authorized" == "true" ]]
+}
+
+# Compose injects object ids at container start. A fresh chain leaves the
+# running API on the previous chain's PoCConfig until it is recreated.
+poc_oracle_recreate_app() {
+    local repo
+    repo="$(poc_oracle_resolve_repo)" || return 1
+    log_step "Recreating PoC API containers with this chain's object ids"
+    (
+        cd "$repo"
+        docker compose --profile app up -d --force-recreate --no-deps \
+            api grpc-sync oracle-worker discovery-worker
+    ) || return 1
+    local attempt
+    for attempt in $(seq 1 40); do
+        if poc_oracle_api_authorized; then
+            return 0
+        fi
+        sleep 3
+    done
+    echo "PoC API did not become oracle-authorized after recreate" >&2
+    return 1
+}
+
 poc_oracle_sync_worker_stack() {
     poc_oracle_load_localnet_env
     sync_poc_config_oracle_on_chain "$POC_DEFAULT_ORACLE_ADDRESS" || return 1
     ensure_poc_oracle_key_in_env || return 1
+    if ! poc_oracle_api_authorized; then
+        poc_oracle_recreate_app || return 1
+    fi
     poc_oracle_health_ok || return 1
 }
 
@@ -335,15 +384,13 @@ assert_poc_scenario_events() {
 }
 
 poc_oracle_stack_ready() {
-    local base="${POC_ORACLE_URL%/}" gql="${GRAPHQL_URL:-http://127.0.0.1:9125/graphql}"
+    local base gql="${GRAPHQL_URL:-http://127.0.0.1:9125/graphql}"
     poc_oracle_load_localnet_env
+    base="${POC_ORACLE_URL%/}"
     curl -sf "${base}/health" >/dev/null 2>&1 || {
         echo "PoC API not reachable at ${base}/health" >&2
         return 1
     }
-    if declare -F poc_oracle_health_ok >/dev/null 2>&1; then
-        poc_oracle_health_ok || return 1
-    fi
     curl -sf -X POST "$gql" -H 'content-type: application/json' \
         -d '{"query":"{ __typename }"}' >/dev/null 2>&1 || {
         echo "GraphQL not reachable at $gql" >&2

@@ -9,6 +9,14 @@ use crate::error::SocialError;
 
 use super::super::{AppState, MyDataQuery};
 
+/// `GET /mydata/overview`: counts and volume for the MyData explore page.
+pub async fn get_mydata_overview(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<crate::reader::MyDataOverview>, SocialError> {
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    state.reader.get_mydata_overview(now_ms).await.map(Json)
+}
+
 pub async fn list_mydata(
     State(state): State<Arc<AppState>>,
     Query(params): Query<MyDataQuery>,

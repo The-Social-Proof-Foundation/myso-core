@@ -8,7 +8,8 @@ use myso_pg_db::Db;
 
 use crate::error::SocialError;
 use crate::reader::types::{
-    InsuranceConfigInfo, InsuranceConfigurationResponse, InsurancePolicyInfo, InsurancePolicyRow,
+    InsuranceConfigInfo, InsuranceConfigurationResponse, InsuranceOverview, InsurancePolicyInfo,
+    InsurancePolicyRow,
     InsuranceRouterConfigInfo, InsuranceVaultExposureRow, InsuranceVaultInfo, InsuranceVaultRow,
     InsuranceVaultTransactionRow,
 };
@@ -52,6 +53,24 @@ pub(crate) async fn get_insurance_configuration(
         .optional()?;
 
     Ok(Some(InsuranceConfigurationResponse { pricing, router }))
+}
+
+/// Counts and volume for the Insurance explore page.
+/// Policy status: 1 active, 2 cancelled, 3 claimed, 4 expired.
+pub(crate) async fn get_insurance_overview(db: &Db) -> Result<InsuranceOverview, SocialError> {
+    let mut conn = db.connect().await?;
+    let overview = diesel::sql_query(
+        "SELECT
+            (SELECT COUNT(*) FROM insurance_policies WHERE status = 1) AS active_policies,
+            (SELECT COALESCE(SUM(covered_amount) FILTER (WHERE status = 1), 0)::bigint
+               FROM insurance_policies) AS total_coverage,
+            (SELECT COALESCE(SUM(premium_paid), 0)::bigint FROM insurance_policies) AS premiums_collected,
+            (SELECT COUNT(*) FROM insurance_vaults) AS vaults,
+            (SELECT COUNT(*) FROM insurance_policies WHERE status = 3) AS claims",
+    )
+    .get_result::<InsuranceOverview>(&mut conn)
+    .await?;
+    Ok(overview)
 }
 
 pub(crate) async fn list_insurance_vaults(

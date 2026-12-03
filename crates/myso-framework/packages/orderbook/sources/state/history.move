@@ -2,13 +2,11 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
-/// History module tracks the volume data for the current epoch and past epochs.
-/// It also tracks past trade params. Past maker fees are used to calculate
-/// fills for old orders. The historic median is used to calculate rebates and
-/// burns.
+/// History module tracks the volume and fee data for the current epoch and past
+/// epochs. Past maker fees are used to calculate fills for old orders.
 module orderbook::history;
 
-use orderbook::{balances::{Self, Balances}, constants, math, trade_params::TradeParams};
+use orderbook::{balances::{Self, Balances}, trade_params::TradeParams};
 use myso::{event, table::{Self, Table}};
 
 // === Errors ===
@@ -22,64 +20,49 @@ const EHistoricVolumesNotFound: u64 = 0;
 /// epoch.
 public struct Volumes has copy, drop, store {
     total_volume: u128,
-    total_staked_volume: u128,
     total_fees_collected: Balances,
-    historic_median: u128,
+    maker_rebates_paid: Balances,
     trade_params: TradeParams,
 }
 
 /// `History` represents the volume data for the current epoch and past epochs.
 public struct History has store {
     epoch: u64,
-    epoch_created: u64,
     volumes: Volumes,
     historic_volumes: Table<u64, Volumes>,
-    balance_to_burn: u64,
 }
 
 public struct EpochData has copy, drop, store {
     epoch: u64,
     pool_id: ID,
     total_volume: u128,
-    total_staked_volume: u128,
     base_fees_collected: u64,
     quote_fees_collected: u64,
     myso_fees_collected: u64,
-    historic_median: u128,
+    base_maker_rebates: u64,
+    quote_maker_rebates: u64,
+    myso_maker_rebates: u64,
     taker_fee: u64,
     maker_fee: u64,
-    stake_required: u64,
+    maker_rebate_share: u64,
 }
 
 // === Public-Package Functions ===
 /// Create a new `History` instance. Called once upon pool creation. A single
 /// blank `Volumes` instance is created and added to the historic_volumes table.
-public(package) fun empty(
-    trade_params: TradeParams,
-    epoch_created: u64,
-    ctx: &mut TxContext,
-): History {
-    let volumes = Volumes {
-        total_volume: 0,
-        total_staked_volume: 0,
-        total_fees_collected: balances::empty(),
-        historic_median: 0,
-        trade_params,
-    };
+public(package) fun empty(trade_params: TradeParams, ctx: &mut TxContext): History {
+    let volumes = new_volumes(trade_params);
     let mut history = History {
         epoch: ctx.epoch(),
-        epoch_created,
         volumes,
         historic_volumes: table::new(ctx),
-        balance_to_burn: 0,
     };
     history.historic_volumes.add(ctx.epoch(), volumes);
 
     history
 }
 
-/// Update the epoch if it has changed. If there are accounts with rebates,
-/// add the current epoch's volume data to the historic volumes.
+/// Update the epoch if it has changed, archiving the closed epoch's volume data.
 public(package) fun update(
     self: &mut History,
     trade_params: TradeParams,
@@ -91,21 +74,21 @@ public(package) fun update(
     if (self.historic_volumes.contains(self.epoch)) {
         self.historic_volumes.remove(self.epoch);
     };
-    self.update_historic_median();
     self.historic_volumes.add(self.epoch, self.volumes);
 
     event::emit(EpochData {
         epoch: self.epoch,
         pool_id,
         total_volume: self.volumes.total_volume,
-        total_staked_volume: self.volumes.total_staked_volume,
         base_fees_collected: self.volumes.total_fees_collected.base(),
         quote_fees_collected: self.volumes.total_fees_collected.quote(),
         myso_fees_collected: self.volumes.total_fees_collected.myso(),
-        historic_median: self.volumes.historic_median,
-        taker_fee: trade_params.taker_fee(),
-        maker_fee: trade_params.maker_fee(),
-        stake_required: trade_params.stake_required(),
+        base_maker_rebates: self.volumes.maker_rebates_paid.base(),
+        quote_maker_rebates: self.volumes.maker_rebates_paid.quote(),
+        myso_maker_rebates: self.volumes.maker_rebates_paid.myso(),
+        taker_fee: self.volumes.trade_params.taker_fee(),
+        maker_fee: self.volumes.trade_params.maker_fee(),
+        maker_rebate_share: self.volumes.trade_params.maker_rebate_share(),
     });
 
     self.epoch = epoch;
@@ -116,99 +99,23 @@ public(package) fun update(
 /// Reset the current epoch's volume data.
 public(package) fun reset_volumes(self: &mut History, trade_params: TradeParams) {
     event::emit(self.volumes);
-    self.volumes =
-        Volumes {
-            total_volume: 0,
-            total_staked_volume: 0,
-            total_fees_collected: balances::empty(),
-            historic_median: 0,
-            trade_params,
-        };
+    self.volumes = new_volumes(trade_params);
 }
 
-/// Given the epoch's volume data and the account's volume data,
-/// calculate and returns rebate amount, updates the burn amount.
-public(package) fun calculate_rebate_amount(
-    self: &mut History,
-    prev_epoch: u64,
-    maker_volume: u128,
-    account_stake: u64,
-): Balances {
-    assert!(self.historic_volumes.contains(prev_epoch), EHistoricVolumesNotFound);
-    let volumes = &mut self.historic_volumes[prev_epoch];
-    if (volumes.trade_params.stake_required() > account_stake) {
-        return balances::empty()
-    };
-
-    let maker_volume = maker_volume as u128;
-    let other_maker_liquidity = volumes.total_volume - maker_volume;
-    let maker_rebate_percentage = if (volumes.historic_median > 0) {
-        constants::float_scaling_u128() - constants::float_scaling_u128().min(
-            math::div_u128(other_maker_liquidity, volumes.historic_median),
-        )
-    } else {
-        0
-    };
-    let maker_rebate_percentage = maker_rebate_percentage as u64;
-    let maker_volume_proportion = if (volumes.total_staked_volume > 0) {
-        (math::div_u128(maker_volume, volumes.total_staked_volume)) as u64
-    } else {
-        0
-    };
-    let mut max_rebates = volumes.total_fees_collected;
-    max_rebates.mul(maker_volume_proportion); // Maximum rebates possible
-    let mut rebates = max_rebates;
-    rebates.mul(maker_rebate_percentage); // Actual rebates
-
-    let maker_burn = max_rebates.myso() - rebates.myso();
-
-    self.balance_to_burn = self.balance_to_burn + maker_burn;
-
-    rebates
+public(package) fun add_volume(self: &mut History, maker_volume: u64) {
+    self.volumes.total_volume = self.volumes.total_volume + (maker_volume as u128);
 }
 
-/// Updates the historic_median for past 28 epochs.
-public(package) fun update_historic_median(self: &mut History) {
-    let epochs_since_creation = self.epoch - self.epoch_created;
-    if (epochs_since_creation < constants::phase_out_epochs()) {
-        self.volumes.historic_median = constants::max_u128();
-        return
-    };
-    let mut median_vec = vector<u128>[];
-    let mut i = self.epoch - constants::phase_out_epochs();
-    while (i < self.epoch) {
-        if (self.historic_volumes.contains(i)) {
-            median_vec.push_back(self.historic_volumes[i].total_volume);
-        } else {
-            median_vec.push_back(0);
-        };
-        i = i + 1;
-    };
-
-    self.volumes.historic_median = math::median(median_vec);
+/// The current epoch's share of `fees` that the filled maker earns. Rounds down, so
+/// rounding dust stays with the treasury and a rebate can never exceed the fee.
+public(package) fun maker_rebate(self: &History, fees: Balances): Balances {
+    let mut rebate = fees;
+    rebate.mul(self.volumes.trade_params.maker_rebate_share());
+    rebate
 }
 
-/// Add volume to the current epoch's volume data.
-/// Increments the total volume and total staked volume.
-public(package) fun add_volume(self: &mut History, maker_volume: u64, account_stake: u64) {
-    if (maker_volume == 0) return;
-
-    let maker_volume = maker_volume as u128;
-    self.volumes.total_volume = self.volumes.total_volume + maker_volume;
-    if (account_stake >= self.volumes.trade_params.stake_required()) {
-        self.volumes.total_staked_volume = self.volumes.total_staked_volume + maker_volume;
-    };
-}
-
-public(package) fun balance_to_burn(self: &History): u64 {
-    self.balance_to_burn
-}
-
-public(package) fun reset_balance_to_burn(self: &mut History): u64 {
-    let balance_to_burn = self.balance_to_burn;
-    self.balance_to_burn = 0;
-
-    balance_to_burn
+public(package) fun add_maker_rebates_paid(self: &mut History, rebates: Balances) {
+    self.volumes.maker_rebates_paid.add_balances(rebates);
 }
 
 public(package) fun historic_maker_fee(self: &History, epoch: u64): u64 {
@@ -221,19 +128,29 @@ public(package) fun add_total_fees_collected(self: &mut History, fees: Balances)
     self.volumes.total_fees_collected.add_balances(fees);
 }
 
-// === Test Functions ===
-#[test_only]
-public fun set_current_volumes(
-    history: &mut History,
-    total_volume: u64,
-    total_staked_volume: u64,
-    total_fees_collected: Balances,
-) {
-    let total_volume = total_volume as u128;
-    let total_staked_volume = total_staked_volume as u128;
+fun new_volumes(trade_params: TradeParams): Volumes {
+    Volumes {
+        total_volume: 0,
+        total_fees_collected: balances::empty(),
+        maker_rebates_paid: balances::empty(),
+        trade_params,
+    }
+}
 
-    let volumes = &mut history.volumes;
-    volumes.total_volume = total_volume;
-    volumes.total_staked_volume = total_staked_volume;
-    volumes.total_fees_collected = total_fees_collected;
+#[test]
+fun maker_rebate_rounds_down_and_never_exceeds_the_fee() {
+    let mut ctx = myso::tx_context::dummy();
+    let params = orderbook::trade_params::new(
+        1_000_000,
+        0,
+        orderbook::constants::default_maker_rebate_share(),
+    );
+    let h = empty(params, &mut ctx);
+    let r = h.maker_rebate(balances::new(1, 2, 3));
+    assert!(r.base() == 0 && r.quote() == 1 && r.myso() == 2, 0);
+    let r = h.maker_rebate(balances::new(1000, 0, 10));
+    assert!(r.base() == 700 && r.quote() == 0 && r.myso() == 7, 1);
+    let r = h.maker_rebate(balances::empty());
+    assert!(r.base() == 0 && r.quote() == 0 && r.myso() == 0, 2);
+    std::unit_test::destroy(h);
 }

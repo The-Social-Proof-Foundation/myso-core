@@ -2,30 +2,23 @@
 title: Module `orderbook::governance`
 ---
 
-Governance module handles the governance of the <code>Pool</code> that it's attached
-to.
-Users with non zero stake can create proposals and vote on them. Winning
-proposals are used to set the trade parameters for the next epoch.
+Governance module holds the fee parameters of the <code>Pool</code> it is attached to.
+The orderbook admin schedules changes, which apply at the start of the next epoch
+so fills in the current epoch always use the terms they were quoted at.
 
 
--  [Struct `Proposal`](#orderbook_governance_Proposal)
 -  [Struct `Governance`](#orderbook_governance_Governance)
 -  [Struct `TradeParamsUpdateEvent`](#orderbook_governance_TradeParamsUpdateEvent)
 -  [Constants](#@Constants_0)
 -  [Function `empty`](#orderbook_governance_empty)
 -  [Function `whitelisted`](#orderbook_governance_whitelisted)
+-  [Function `epoch`](#orderbook_governance_epoch)
 -  [Function `stable`](#orderbook_governance_stable)
--  [Function `quorum`](#orderbook_governance_quorum)
 -  [Function `update`](#orderbook_governance_update)
--  [Function `add_proposal`](#orderbook_governance_add_proposal)
--  [Function `adjust_vote`](#orderbook_governance_adjust_vote)
--  [Function `adjust_voting_power`](#orderbook_governance_adjust_voting_power)
+-  [Function `set_next_taker_fee`](#orderbook_governance_set_next_taker_fee)
+-  [Function `set_next_maker_rebate_share`](#orderbook_governance_set_next_maker_rebate_share)
 -  [Function `trade_params`](#orderbook_governance_trade_params)
 -  [Function `next_trade_params`](#orderbook_governance_next_trade_params)
--  [Function `stake_to_voting_power`](#orderbook_governance_stake_to_voting_power)
--  [Function `new_proposal`](#orderbook_governance_new_proposal)
--  [Function `remove_lowest_proposal`](#orderbook_governance_remove_lowest_proposal)
--  [Function `to_trade_params`](#orderbook_governance_to_trade_params)
 
 
 <pre><code><b>use</b> <a href="../myso/accumulator.md#myso_accumulator">myso::accumulator</a>;
@@ -42,7 +35,6 @@ proposals are used to set the trade parameters for the next epoch.
 <b>use</b> <a href="../myso/tx_context.md#myso_tx_context">myso::tx_context</a>;
 <b>use</b> <a href="../myso/vec_map.md#myso_vec_map">myso::vec_map</a>;
 <b>use</b> <a href="../orderbook/constants.md#orderbook_constants">orderbook::constants</a>;
-<b>use</b> <a href="../orderbook/math.md#orderbook_math">orderbook::math</a>;
 <b>use</b> <a href="../orderbook/trade_params.md#orderbook_trade_params">orderbook::trade_params</a>;
 <b>use</b> <a href="../std/address.md#std_address">std::address</a>;
 <b>use</b> <a href="../std/ascii.md#std_ascii">std::ascii</a>;
@@ -50,62 +42,15 @@ proposals are used to set the trade parameters for the next epoch.
 <b>use</b> <a href="../std/option.md#std_option">std::option</a>;
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
 <b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
-<b>use</b> <a href="../std/u128.md#std_u128">std::u128</a>;
-<b>use</b> <a href="../std/u64.md#std_u64">std::u64</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
 
 
-<a name="orderbook_governance_Proposal"></a>
-
-## Struct `Proposal`
-
-<code><a href="../orderbook/governance.md#orderbook_governance_Proposal">Proposal</a></code> struct that holds the parameters of a proposal and its current
-total votes.
-
-
-<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/governance.md#orderbook_governance_Proposal">Proposal</a> <b>has</b> <b>copy</b>, drop, store
-</code></pre>
-
-
-
-<details>
-<summary>Fields</summary>
-
-
-<dl>
-<dt>
-<code>taker_fee: u64</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>maker_fee: u64</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>stake_required: u64</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>votes: u64</code>
-</dt>
-<dd>
-</dd>
-</dl>
-
-
-</details>
-
 <a name="orderbook_governance_Governance"></a>
 
 ## Struct `Governance`
 
-Details of a pool. This is refreshed every epoch by the first
-<code>State</code> action against this pool.
 
 
 <pre><code><b>public</b> <b>struct</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a> <b>has</b> store
@@ -119,7 +64,7 @@ Details of a pool. This is refreshed every epoch by the first
 
 <dl>
 <dt>
-<code>epoch: u64</code>
+<code><a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>: u64</code>
 </dt>
 <dd>
  Tracks refreshes.
@@ -137,12 +82,6 @@ Details of a pool. This is refreshed every epoch by the first
  If Pool is stable or volatile.
 </dd>
 <dt>
-<code>proposals: <a href="../myso/vec_map.md#myso_vec_map_VecMap">myso::vec_map::VecMap</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, <a href="../orderbook/governance.md#orderbook_governance_Proposal">orderbook::governance::Proposal</a>&gt;</code>
-</dt>
-<dd>
- List of proposals for the current epoch.
-</dd>
-<dt>
 <code><a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>: <a href="../orderbook/trade_params.md#orderbook_trade_params_TradeParams">orderbook::trade_params::TradeParams</a></code>
 </dt>
 <dd>
@@ -154,18 +93,6 @@ Details of a pool. This is refreshed every epoch by the first
 <dd>
  Trade parameters for the next epoch.
 </dd>
-<dt>
-<code>voting_power: u64</code>
-</dt>
-<dd>
- All voting power from the current stakes.
-</dd>
-<dt>
-<code><a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a>: u64</code>
-</dt>
-<dd>
- Quorum for the current epoch.
-</dd>
 </dl>
 
 
@@ -175,7 +102,7 @@ Details of a pool. This is refreshed every epoch by the first
 
 ## Struct `TradeParamsUpdateEvent`
 
-Event emitted when trade parameters are updated.
+Event emitted when trade parameters take effect for a new epoch.
 
 
 <pre><code><b>public</b> <b>struct</b> <a href="../orderbook/governance.md#orderbook_governance_TradeParamsUpdateEvent">TradeParamsUpdateEvent</a> <b>has</b> <b>copy</b>, drop
@@ -189,6 +116,11 @@ Event emitted when trade parameters are updated.
 
 <dl>
 <dt>
+<code>pool_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
 <code>taker_fee: u64</code>
 </dt>
 <dd>
@@ -199,7 +131,7 @@ Event emitted when trade parameters are updated.
 <dd>
 </dd>
 <dt>
-<code>stake_required: u64</code>
+<code>maker_rebate_share: u64</code>
 </dt>
 <dd>
 </dd>
@@ -213,15 +145,6 @@ Event emitted when trade parameters are updated.
 ## Constants
 
 
-<a name="orderbook_governance_EInvalidMakerFee"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_EInvalidMakerFee">EInvalidMakerFee</a>: u64 = 1;
-</code></pre>
-
-
-
 <a name="orderbook_governance_EInvalidTakerFee"></a>
 
 
@@ -231,29 +154,20 @@ Event emitted when trade parameters are updated.
 
 
 
-<a name="orderbook_governance_EProposalDoesNotExist"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_EProposalDoesNotExist">EProposalDoesNotExist</a>: u64 = 3;
-</code></pre>
-
-
-
-<a name="orderbook_governance_EMaxProposalsReachedNotEnoughVotes"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_EMaxProposalsReachedNotEnoughVotes">EMaxProposalsReachedNotEnoughVotes</a>: u64 = 4;
-</code></pre>
-
-
-
 <a name="orderbook_governance_EWhitelistedPoolCannotChange"></a>
 
 
 
 <pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_EWhitelistedPoolCannotChange">EWhitelistedPoolCannotChange</a>: u64 = 5;
+</code></pre>
+
+
+
+<a name="orderbook_governance_EInvalidMakerRebateShare"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_EInvalidMakerRebateShare">EInvalidMakerRebateShare</a>: u64 = 6;
 </code></pre>
 
 
@@ -285,24 +199,6 @@ Event emitted when trade parameters are updated.
 
 
 
-<a name="orderbook_governance_MIN_MAKER_STABLE"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_MIN_MAKER_STABLE">MIN_MAKER_STABLE</a>: u64 = 0;
-</code></pre>
-
-
-
-<a name="orderbook_governance_MAX_MAKER_STABLE"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_MAX_MAKER_STABLE">MAX_MAKER_STABLE</a>: u64 = 50000;
-</code></pre>
-
-
-
 <a name="orderbook_governance_MIN_TAKER_VOLATILE"></a>
 
 
@@ -317,42 +213,6 @@ Event emitted when trade parameters are updated.
 
 
 <pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_MAX_TAKER_VOLATILE">MAX_TAKER_VOLATILE</a>: u64 = 1000000;
-</code></pre>
-
-
-
-<a name="orderbook_governance_MIN_MAKER_VOLATILE"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_MIN_MAKER_VOLATILE">MIN_MAKER_VOLATILE</a>: u64 = 0;
-</code></pre>
-
-
-
-<a name="orderbook_governance_MAX_MAKER_VOLATILE"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_MAX_MAKER_VOLATILE">MAX_MAKER_VOLATILE</a>: u64 = 500000;
-</code></pre>
-
-
-
-<a name="orderbook_governance_MAX_PROPOSALS"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_MAX_PROPOSALS">MAX_PROPOSALS</a>: u64 = 100;
-</code></pre>
-
-
-
-<a name="orderbook_governance_VOTING_POWER_THRESHOLD"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/governance.md#orderbook_governance_VOTING_POWER_THRESHOLD">VOTING_POWER_THRESHOLD</a>: u64 = 100000000000;
 </code></pre>
 
 
@@ -380,30 +240,13 @@ Event emitted when trade parameters are updated.
     } <b>else</b> {
         <a href="../orderbook/governance.md#orderbook_governance_MAX_TAKER_VOLATILE">MAX_TAKER_VOLATILE</a>
     };
-    <b>let</b> default_maker = <b>if</b> (<a href="../orderbook/governance.md#orderbook_governance_whitelisted">whitelisted</a>) {
-        0
-    } <b>else</b> <b>if</b> (stable_pool) {
-        <a href="../orderbook/governance.md#orderbook_governance_MAX_MAKER_STABLE">MAX_MAKER_STABLE</a>
-    } <b>else</b> {
-        <a href="../orderbook/governance.md#orderbook_governance_MAX_MAKER_VOLATILE">MAX_MAKER_VOLATILE</a>
-    };
+    <b>let</b> params = <a href="../orderbook/trade_params.md#orderbook_trade_params_new">trade_params::new</a>(default_taker, 0, <a href="../orderbook/constants.md#orderbook_constants_default_maker_rebate_share">constants::default_maker_rebate_share</a>());
     <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a> {
-        epoch: ctx.epoch(),
+        <a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>: ctx.<a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>(),
         <a href="../orderbook/governance.md#orderbook_governance_whitelisted">whitelisted</a>,
         <a href="../orderbook/governance.md#orderbook_governance_stable">stable</a>: stable_pool,
-        proposals: vec_map::empty(),
-        <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>: <a href="../orderbook/trade_params.md#orderbook_trade_params_new">trade_params::new</a>(
-            default_taker,
-            default_maker,
-            <a href="../orderbook/constants.md#orderbook_constants_default_stake_required">constants::default_stake_required</a>(),
-        ),
-        <a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>: <a href="../orderbook/trade_params.md#orderbook_trade_params_new">trade_params::new</a>(
-            default_taker,
-            default_maker,
-            <a href="../orderbook/constants.md#orderbook_constants_default_stake_required">constants::default_stake_required</a>(),
-        ),
-        voting_power: 0,
-        <a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a>: 0,
+        <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>: params,
+        <a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>: params,
     }
 }
 </code></pre>
@@ -436,6 +279,30 @@ Event emitted when trade parameters are updated.
 
 </details>
 
+<a name="orderbook_governance_epoch"></a>
+
+## Function `epoch`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>(self: &<a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>(self: &<a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>): u64 {
+    self.<a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="orderbook_governance_stable"></a>
 
 ## Function `stable`
@@ -460,30 +327,6 @@ Event emitted when trade parameters are updated.
 
 </details>
 
-<a name="orderbook_governance_quorum"></a>
-
-## Function `quorum`
-
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a>(self: &<a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a>(self: &<a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>): u64 {
-    self.<a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a>
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_governance_update"></a>
 
 ## Function `update`
@@ -491,7 +334,7 @@ Event emitted when trade parameters are updated.
 Update the governance state. This is called at the start of every epoch.
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_update">update</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_update">update</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, pool_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
 </code></pre>
 
 
@@ -500,17 +343,16 @@ Update the governance state. This is called at the start of every epoch.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_update">update</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>, ctx: &TxContext) {
-    <b>let</b> epoch = ctx.epoch();
-    <b>if</b> (self.epoch == epoch) <b>return</b>;
-    self.epoch = epoch;
-    self.<a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a> = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(self.voting_power, <a href="../orderbook/constants.md#orderbook_constants_half">constants::half</a>());
-    self.proposals = vec_map::empty();
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_update">update</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>, pool_id: ID, ctx: &TxContext) {
+    <b>let</b> <a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a> = ctx.<a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>();
+    <b>if</b> (self.<a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a> == <a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>) <b>return</b>;
+    self.<a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a> = <a href="../orderbook/governance.md#orderbook_governance_epoch">epoch</a>;
     self.<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a> = self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>;
     event::emit(<a href="../orderbook/governance.md#orderbook_governance_TradeParamsUpdateEvent">TradeParamsUpdateEvent</a> {
+        pool_id,
         taker_fee: self.<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.taker_fee(),
         maker_fee: self.<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.maker_fee(),
-        stake_required: self.<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.stake_required(),
+        maker_rebate_share: self.<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.maker_rebate_share(),
     });
 }
 </code></pre>
@@ -519,19 +361,14 @@ Update the governance state. This is called at the start of every epoch.
 
 </details>
 
-<a name="orderbook_governance_add_proposal"></a>
+<a name="orderbook_governance_set_next_taker_fee"></a>
 
-## Function `add_proposal`
+## Function `set_next_taker_fee`
 
-Add a new proposal to governance.
-Check if proposer already voted, if so will give error.
-If proposer has not voted, and there are already MAX_PROPOSALS proposals,
-remove the proposal with the lowest votes if it has less votes than the
-voting power.
-Validation of the account adding is done in <code>State</code>.
+Schedule the taker fee for the next epoch, within the pool class bounds.
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_add_proposal">add_proposal</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, taker_fee: u64, maker_fee: u64, stake_required: u64, stake_amount: u64, balance_manager_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>)
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_set_next_taker_fee">set_next_taker_fee</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, taker_fee: u64)
 </code></pre>
 
 
@@ -540,36 +377,21 @@ Validation of the account adding is done in <code>State</code>.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_add_proposal">add_proposal</a>(
-    self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>,
-    taker_fee: u64,
-    maker_fee: u64,
-    stake_required: u64,
-    stake_amount: u64,
-    balance_manager_id: ID,
-) {
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_set_next_taker_fee">set_next_taker_fee</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>, taker_fee: u64) {
     <b>assert</b>!(!self.<a href="../orderbook/governance.md#orderbook_governance_whitelisted">whitelisted</a>, <a href="../orderbook/governance.md#orderbook_governance_EWhitelistedPoolCannotChange">EWhitelistedPoolCannotChange</a>);
     <b>assert</b>!(taker_fee % <a href="../orderbook/governance.md#orderbook_governance_FEE_MULTIPLE">FEE_MULTIPLE</a> == 0, <a href="../orderbook/governance.md#orderbook_governance_EInvalidTakerFee">EInvalidTakerFee</a>);
-    <b>assert</b>!(maker_fee % <a href="../orderbook/governance.md#orderbook_governance_FEE_MULTIPLE">FEE_MULTIPLE</a> == 0, <a href="../orderbook/governance.md#orderbook_governance_EInvalidMakerFee">EInvalidMakerFee</a>);
-    <b>if</b> (self.<a href="../orderbook/governance.md#orderbook_governance_stable">stable</a>) {
-        <b>assert</b>!(taker_fee &gt;= <a href="../orderbook/governance.md#orderbook_governance_MIN_TAKER_STABLE">MIN_TAKER_STABLE</a> && taker_fee &lt;= <a href="../orderbook/governance.md#orderbook_governance_MAX_TAKER_STABLE">MAX_TAKER_STABLE</a>, <a href="../orderbook/governance.md#orderbook_governance_EInvalidTakerFee">EInvalidTakerFee</a>);
-        <b>assert</b>!(maker_fee &gt;= <a href="../orderbook/governance.md#orderbook_governance_MIN_MAKER_STABLE">MIN_MAKER_STABLE</a> && maker_fee &lt;= <a href="../orderbook/governance.md#orderbook_governance_MAX_MAKER_STABLE">MAX_MAKER_STABLE</a>, <a href="../orderbook/governance.md#orderbook_governance_EInvalidMakerFee">EInvalidMakerFee</a>);
+    <b>let</b> (min, max) = <b>if</b> (self.<a href="../orderbook/governance.md#orderbook_governance_stable">stable</a>) {
+        (<a href="../orderbook/governance.md#orderbook_governance_MIN_TAKER_STABLE">MIN_TAKER_STABLE</a>, <a href="../orderbook/governance.md#orderbook_governance_MAX_TAKER_STABLE">MAX_TAKER_STABLE</a>)
     } <b>else</b> {
-        <b>assert</b>!(
-            taker_fee &gt;= <a href="../orderbook/governance.md#orderbook_governance_MIN_TAKER_VOLATILE">MIN_TAKER_VOLATILE</a> && taker_fee &lt;= <a href="../orderbook/governance.md#orderbook_governance_MAX_TAKER_VOLATILE">MAX_TAKER_VOLATILE</a>,
-            <a href="../orderbook/governance.md#orderbook_governance_EInvalidTakerFee">EInvalidTakerFee</a>,
-        );
-        <b>assert</b>!(
-            maker_fee &gt;= <a href="../orderbook/governance.md#orderbook_governance_MIN_MAKER_VOLATILE">MIN_MAKER_VOLATILE</a> && maker_fee &lt;= <a href="../orderbook/governance.md#orderbook_governance_MAX_MAKER_VOLATILE">MAX_MAKER_VOLATILE</a>,
-            <a href="../orderbook/governance.md#orderbook_governance_EInvalidMakerFee">EInvalidMakerFee</a>,
-        );
+        (<a href="../orderbook/governance.md#orderbook_governance_MIN_TAKER_VOLATILE">MIN_TAKER_VOLATILE</a>, <a href="../orderbook/governance.md#orderbook_governance_MAX_TAKER_VOLATILE">MAX_TAKER_VOLATILE</a>)
     };
-    <b>let</b> voting_power = <a href="../orderbook/governance.md#orderbook_governance_stake_to_voting_power">stake_to_voting_power</a>(stake_amount);
-    <b>if</b> (self.proposals.length() == <a href="../orderbook/governance.md#orderbook_governance_MAX_PROPOSALS">MAX_PROPOSALS</a>) {
-        self.<a href="../orderbook/governance.md#orderbook_governance_remove_lowest_proposal">remove_lowest_proposal</a>(voting_power);
-    };
-    <b>let</b> <a href="../orderbook/governance.md#orderbook_governance_new_proposal">new_proposal</a> = <a href="../orderbook/governance.md#orderbook_governance_new_proposal">new_proposal</a>(taker_fee, maker_fee, stake_required);
-    self.proposals.insert(balance_manager_id, <a href="../orderbook/governance.md#orderbook_governance_new_proposal">new_proposal</a>);
+    <b>assert</b>!(taker_fee &gt;= min && taker_fee &lt;= max, <a href="../orderbook/governance.md#orderbook_governance_EInvalidTakerFee">EInvalidTakerFee</a>);
+    self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a> =
+        <a href="../orderbook/trade_params.md#orderbook_trade_params_new">trade_params::new</a>(
+            taker_fee,
+            self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>.maker_fee(),
+            self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>.maker_rebate_share(),
+        );
 }
 </code></pre>
 
@@ -577,17 +399,14 @@ Validation of the account adding is done in <code>State</code>.
 
 </details>
 
-<a name="orderbook_governance_adjust_vote"></a>
+<a name="orderbook_governance_set_next_maker_rebate_share"></a>
 
-## Function `adjust_vote`
+## Function `set_next_maker_rebate_share`
 
-Vote on a proposal. Validation of the account and stake is done in <code>State</code>.
-If <code>from_proposal_id</code> is some, the account is removing their vote from that
-proposal.
-If <code>to_proposal_id</code> is some, the account is voting for that proposal.
+Schedule the maker rebate share for the next epoch, within the protocol bounds.
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_adjust_vote">adjust_vote</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, from_proposal_id: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;, to_proposal_id: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;, stake_amount: u64)
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_set_next_maker_rebate_share">set_next_maker_rebate_share</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, maker_rebate_share: u64)
 </code></pre>
 
 
@@ -596,68 +415,19 @@ If <code>to_proposal_id</code> is some, the account is voting for that proposal.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_adjust_vote">adjust_vote</a>(
-    self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>,
-    from_proposal_id: Option&lt;ID&gt;,
-    to_proposal_id: Option&lt;ID&gt;,
-    stake_amount: u64,
-) {
-    <b>let</b> votes = <a href="../orderbook/governance.md#orderbook_governance_stake_to_voting_power">stake_to_voting_power</a>(stake_amount);
-    <b>if</b> (
-        from_proposal_id.is_some() && self
-            .proposals
-            .contains(from_proposal_id.borrow())
-    ) {
-        <b>let</b> proposal = &<b>mut</b> self.proposals[from_proposal_id.borrow()];
-        proposal.votes = proposal.votes - votes;
-        <b>if</b> (proposal.votes + votes &gt; self.<a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a> && proposal.votes &lt; self.<a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a>) {
-            self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a> = self.<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>;
-        };
-    };
-    to_proposal_id.do_ref!(|proposal_id| {
-        <b>assert</b>!(self.proposals.contains(proposal_id), <a href="../orderbook/governance.md#orderbook_governance_EProposalDoesNotExist">EProposalDoesNotExist</a>);
-        <b>let</b> proposal = &<b>mut</b> self.proposals[proposal_id];
-        proposal.votes = proposal.votes + votes;
-        <b>if</b> (proposal.votes &gt; self.<a href="../orderbook/governance.md#orderbook_governance_quorum">quorum</a>) {
-            self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a> = proposal.<a href="../orderbook/governance.md#orderbook_governance_to_trade_params">to_trade_params</a>();
-        };
-    });
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_governance_adjust_voting_power"></a>
-
-## Function `adjust_voting_power`
-
-Adjust the total voting power by adding and removing stake. For example, if
-an account's
-stake goes from 2000 to 3000, then <code>stake_before</code> is 2000 and <code>stake_after</code>
-is 3000.
-Validation of inputs done in <code>State</code>.
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_adjust_voting_power">adjust_voting_power</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, stake_before: u64, stake_after: u64)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_adjust_voting_power">adjust_voting_power</a>(
-    self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>,
-    stake_before: u64,
-    stake_after: u64,
-) {
-    self.voting_power =
-        self.voting_power +
-        <a href="../orderbook/governance.md#orderbook_governance_stake_to_voting_power">stake_to_voting_power</a>(stake_after) -
-        <a href="../orderbook/governance.md#orderbook_governance_stake_to_voting_power">stake_to_voting_power</a>(stake_before);
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_set_next_maker_rebate_share">set_next_maker_rebate_share</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>, maker_rebate_share: u64) {
+    <b>assert</b>!(!self.<a href="../orderbook/governance.md#orderbook_governance_whitelisted">whitelisted</a>, <a href="../orderbook/governance.md#orderbook_governance_EWhitelistedPoolCannotChange">EWhitelistedPoolCannotChange</a>);
+    <b>assert</b>!(
+        maker_rebate_share &gt;= <a href="../orderbook/constants.md#orderbook_constants_min_maker_rebate_share">constants::min_maker_rebate_share</a>()
+            && maker_rebate_share &lt;= <a href="../orderbook/constants.md#orderbook_constants_max_maker_rebate_share">constants::max_maker_rebate_share</a>(),
+        <a href="../orderbook/governance.md#orderbook_governance_EInvalidMakerRebateShare">EInvalidMakerRebateShare</a>,
+    );
+    self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a> =
+        <a href="../orderbook/trade_params.md#orderbook_trade_params_new">trade_params::new</a>(
+            self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>.taker_fee(),
+            self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>.maker_fee(),
+            maker_rebate_share,
+        );
 }
 </code></pre>
 
@@ -706,128 +476,6 @@ Validation of inputs done in <code>State</code>.
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>(self: &<a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>): TradeParams {
     self.<a href="../orderbook/governance.md#orderbook_governance_next_trade_params">next_trade_params</a>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_governance_stake_to_voting_power"></a>
-
-## Function `stake_to_voting_power`
-
-Convert stake to voting power.
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_stake_to_voting_power">stake_to_voting_power</a>(stake: u64): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_stake_to_voting_power">stake_to_voting_power</a>(stake: u64): u64 {
-    <b>let</b> <b>mut</b> voting_power = stake.min(<a href="../orderbook/governance.md#orderbook_governance_VOTING_POWER_THRESHOLD">VOTING_POWER_THRESHOLD</a>);
-    <b>if</b> (stake &gt; <a href="../orderbook/governance.md#orderbook_governance_VOTING_POWER_THRESHOLD">VOTING_POWER_THRESHOLD</a>) {
-        voting_power =
-            voting_power + <a href="../orderbook/math.md#orderbook_math_sqrt">math::sqrt</a>(stake, <a href="../orderbook/constants.md#orderbook_constants_myso_unit">constants::myso_unit</a>()) -
-            <a href="../orderbook/math.md#orderbook_math_sqrt">math::sqrt</a>(<a href="../orderbook/governance.md#orderbook_governance_VOTING_POWER_THRESHOLD">VOTING_POWER_THRESHOLD</a>, <a href="../orderbook/constants.md#orderbook_constants_myso_unit">constants::myso_unit</a>());
-    };
-    voting_power
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_governance_new_proposal"></a>
-
-## Function `new_proposal`
-
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_new_proposal">new_proposal</a>(taker_fee: u64, maker_fee: u64, stake_required: u64): <a href="../orderbook/governance.md#orderbook_governance_Proposal">orderbook::governance::Proposal</a>
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_new_proposal">new_proposal</a>(taker_fee: u64, maker_fee: u64, stake_required: u64): <a href="../orderbook/governance.md#orderbook_governance_Proposal">Proposal</a> {
-    <a href="../orderbook/governance.md#orderbook_governance_Proposal">Proposal</a> { taker_fee, maker_fee, stake_required, votes: 0 }
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_governance_remove_lowest_proposal"></a>
-
-## Function `remove_lowest_proposal`
-
-Remove the proposal with the lowest votes if it has less votes than the
-voting power.
-If there are multiple proposals with the same lowest votes, the latest one
-is removed.
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_remove_lowest_proposal">remove_lowest_proposal</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">orderbook::governance::Governance</a>, voting_power: u64)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_remove_lowest_proposal">remove_lowest_proposal</a>(self: &<b>mut</b> <a href="../orderbook/governance.md#orderbook_governance_Governance">Governance</a>, voting_power: u64) {
-    <b>let</b> <b>mut</b> removal_id = option::none();
-    <b>let</b> <b>mut</b> cur_lowest_votes = <a href="../orderbook/constants.md#orderbook_constants_max_u64">constants::max_u64</a>();
-    <b>let</b> (keys, values) = self.proposals.into_keys_values();
-    self.proposals.length().do!(|i| {
-        <b>let</b> proposal_votes = values[i].votes;
-        <b>if</b> (proposal_votes &lt; voting_power && proposal_votes &lt;= cur_lowest_votes) {
-            removal_id = option::some(keys[i]);
-            cur_lowest_votes = proposal_votes;
-        };
-    });
-    <b>assert</b>!(removal_id.is_some(), <a href="../orderbook/governance.md#orderbook_governance_EMaxProposalsReachedNotEnoughVotes">EMaxProposalsReachedNotEnoughVotes</a>);
-    self.proposals.remove(removal_id.borrow());
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_governance_to_trade_params"></a>
-
-## Function `to_trade_params`
-
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_to_trade_params">to_trade_params</a>(proposal: &<a href="../orderbook/governance.md#orderbook_governance_Proposal">orderbook::governance::Proposal</a>): <a href="../orderbook/trade_params.md#orderbook_trade_params_TradeParams">orderbook::trade_params::TradeParams</a>
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>fun</b> <a href="../orderbook/governance.md#orderbook_governance_to_trade_params">to_trade_params</a>(proposal: &<a href="../orderbook/governance.md#orderbook_governance_Proposal">Proposal</a>): TradeParams {
-    <a href="../orderbook/trade_params.md#orderbook_trade_params_new">trade_params::new</a>(
-        proposal.taker_fee,
-        proposal.maker_fee,
-        proposal.stake_required,
-    )
 }
 </code></pre>
 

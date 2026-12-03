@@ -256,8 +256,9 @@ Use `poolTradeParams` to retrieve the trade params for the pool, which has the f
 ```ts
 {
   takerFee: 0.001,
-	makerFee: 0.0005,
+	makerFee: 0,
 	stakeRequired: 100,
+	makerRebateShare: 700_000_000, // Raw on-chain share: 70%
 }
 ```
 
@@ -464,3 +465,26 @@ Use `getReferralBalances` to view the current accumulated balances for a referra
 	label="OrderbookV3 repository"
 	desc="The OrderbookV3 repository on GitHub."
 />
+
+### Resolving the ecosystem payout wallet
+
+Before calling pool creation, order placement, swap, or fee-settlement functions,
+resolve Social's live payout route in the same transaction. Updated Move APIs
+accept this route immediately after the pool (or registry) argument. SDK wrappers
+must forward the route as well; it is a Move call result, not a wallet address.
+
+```ts
+const feeRoute = tx.moveCall({
+  target: `${socialPackageId}::profile::orderbook_fee_recipient`,
+  arguments: [tx.object(ecosystemTreasuryId)],
+});
+tx.moveCall({
+  target: `${orderbookPackageId}::pool::accrue_unrebated_fees`,
+  typeArguments: [baseType, quoteType],
+  arguments: [tx.object(poolId), feeRoute, tx.pure.u64(100)],
+});
+```
+
+The result can be reused by multiple calls within that transaction. Resolve it
+afresh in the next transaction so wallet changes take effect. No receiving or
+forwarding transaction is required for ecosystem fees.

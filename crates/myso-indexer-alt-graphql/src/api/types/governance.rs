@@ -878,6 +878,11 @@ impl Delegate {
         self.inner.is_active
     }
 
+    /// Generation whose community vote counters are live. `0` is the founding generation.
+    async fn vote_generation(&self) -> i64 {
+        self.inner.vote_generation
+    }
+
     /// Proposals on which the delegate sided with the winning outcome.
     async fn sided_winning_proposals(&self) -> i64 {
         self.inner.sided_winning_proposals
@@ -914,7 +919,11 @@ impl Delegate {
         let reader_opt = ctx.data_opt::<Arc<Option<SocialPgReader>>>()?;
         let reader = reader_opt.as_ref().as_ref()?;
         let rows = reader
-            .get_delegate_ratings(&self.inner.address)
+            .get_delegate_ratings(
+                &self.inner.address,
+                &self.inner.governance_registry_id,
+                self.inner.vote_generation,
+            )
             .await
             .ok()?;
         let limit = limit.unwrap_or(50).min(100) as usize;
@@ -949,6 +958,32 @@ impl Delegate {
     async fn viewer_rating_vote_kind(&self) -> Option<DelegateRatingVoteKind> {
         self.viewer_rating_vote_kind
             .map(DelegateRatingVoteKind::from)
+    }
+}
+
+#[derive(Clone)]
+pub(crate) struct NomineeRejectionVote {
+    delegate_address: String,
+    cycle_id: i64,
+}
+
+impl NomineeRejectionVote {
+    fn from_row(row: myso_indexer_alt_social_reader::NomineeRejectionVoteRow) -> Self {
+        Self {
+            delegate_address: row.delegate_address,
+            cycle_id: row.cycle_id,
+        }
+    }
+}
+
+#[Object]
+impl NomineeRejectionVote {
+    async fn delegate_address(&self) -> &str {
+        &self.delegate_address
+    }
+
+    async fn cycle_id(&self) -> i64 {
+        self.cycle_id
     }
 }
 
@@ -1014,6 +1049,30 @@ impl NominatedDelegate {
     /// Status (0=Pending, 1=Elected, 2=Rejected).
     async fn status(&self) -> i16 {
         self.inner.status
+    }
+
+    /// Nomination cycle. Ratings and rejection ballots from another cycle are not current.
+    async fn cycle_id(&self) -> i64 {
+        self.inner.cycle_id
+    }
+
+    /// Seated delegates who currently reject this nominee for this registry and cycle.
+    async fn rejection_votes(&self, ctx: &Context<'_>) -> Option<Vec<NomineeRejectionVote>> {
+        let reader_opt = ctx.data_opt::<Arc<Option<SocialPgReader>>>()?;
+        let reader = reader_opt.as_ref().as_ref()?;
+        let rows = reader
+            .list_live_nominee_rejections(
+                &self.inner.governance_registry_id,
+                &self.inner.address,
+                self.inner.cycle_id,
+            )
+            .await
+            .ok()?;
+        Some(
+            rows.into_iter()
+                .map(NomineeRejectionVote::from_row)
+                .collect(),
+        )
     }
 
     /// Profile of the nominee.

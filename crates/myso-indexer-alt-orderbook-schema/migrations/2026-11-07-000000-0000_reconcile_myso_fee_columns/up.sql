@@ -24,12 +24,3 @@ $$ LANGUAGE plpgsql;
 SELECT pg_temp.reconcile_column('order_fills', 'taker_fee_is_deep', 'taker_fee_is_myso', 'BOOLEAN', 'FALSE');
 SELECT pg_temp.reconcile_column('order_fills', 'maker_fee_is_deep', 'maker_fee_is_myso', 'BOOLEAN', 'FALSE');
 SELECT pg_temp.reconcile_column('conditional_order_events', 'pay_with_deep', 'pay_with_myso', 'BOOLEAN', 'FALSE');
-SELECT pg_temp.reconcile_column('referral_fee_events', 'deep_fee', 'myso_fee', 'BIGINT', '0');
-
-DO $$
-BEGIN
-    IF to_regclass('deep_burned') IS NOT NULL AND to_regclass('myso_burned') IS NULL THEN
-        ALTER TABLE deep_burned RENAME TO myso_burned;
-    END IF;
-END;
-$$;

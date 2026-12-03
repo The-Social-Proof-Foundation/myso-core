@@ -17,7 +17,7 @@ define_handler! {
         margin_manager_id: event.margin_manager_id.to_string(),
         balance_manager_id: event.balance_manager_id.to_string(),
         orderbook_pool_id: Some(event.orderbook_pool_id.to_string()),
-        owner: event.owner.to_string(),
+        owner: event.owner.to_canonical_string(true),
         onchain_timestamp: event.timestamp as i64,
     }
 }

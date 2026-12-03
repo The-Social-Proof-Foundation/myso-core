@@ -439,20 +439,11 @@ MYSO price points used for trading fee calculations.
     <b>if</b> (self.<a href="../orderbook/myso_price.md#orderbook_myso_price_myso_per_asset">myso_per_asset</a> &gt; 0) {
         <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, 0, myso_quantity)
     } <b>else</b> <b>if</b> (is_bid) {
-        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(
-            0,
-            <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(
-                quote_quantity,
-                <a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>(),
-            ),
-            0,
-        )
+        // Buying base: the received asset is base.
+        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(base_quantity, 0, 0)
     } <b>else</b> {
-        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(
-            <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(base_quantity, <a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>()),
-            0,
-            0,
-        )
+        // Selling base: the received asset is quote.
+        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, quote_quantity, 0)
     }
 }
 </code></pre>

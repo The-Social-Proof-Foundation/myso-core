@@ -9,12 +9,15 @@ module orderbook::trade_params;
 public struct TradeParams has copy, drop, store {
     taker_fee: u64,
     maker_fee: u64,
-    stake_required: u64,
+    /// Fraction of each fill's taker fee credited to the filled maker, scaled by 1e9.
+    maker_rebate_share: u64,
 }
 
 // === Public-Package Functions ===
-public(package) fun new(taker_fee: u64, maker_fee: u64, stake_required: u64): TradeParams {
-    TradeParams { taker_fee, maker_fee, stake_required }
+public(package) fun new(taker_fee: u64, maker_fee: u64, maker_rebate_share: u64): TradeParams {
+    assert!(maker_fee == 0, 0);
+    assert!(maker_rebate_share <= orderbook::constants::float_scaling(), 1);
+    TradeParams { taker_fee, maker_fee, maker_rebate_share }
 }
 
 public(package) fun maker_fee(trade_params: &TradeParams): u64 {
@@ -25,23 +28,6 @@ public(package) fun taker_fee(trade_params: &TradeParams): u64 {
     trade_params.taker_fee
 }
 
-/// Returns the taker fee for a user based on the active stake and volume in myso.
-/// Taker fee is halved if user has enough stake and volume.
-public(package) fun taker_fee_for_user(
-    self: &TradeParams,
-    active_stake: u64,
-    volume_in_myso: u128,
-): u64 {
-    if (
-        active_stake >= self.stake_required &&
-        volume_in_myso >= (self.stake_required as u128)
-    ) {
-        self.taker_fee / 2
-    } else {
-        self.taker_fee
-    }
-}
-
-public(package) fun stake_required(trade_params: &TradeParams): u64 {
-    trade_params.stake_required
+public(package) fun maker_rebate_share(self: &TradeParams): u64 {
+    self.maker_rebate_share
 }

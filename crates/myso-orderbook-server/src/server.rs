@@ -19,8 +19,8 @@ use orderbook_schema::models::{
     LoanBorrowed, LoanRepaid, MaintainerCapUpdated, MaintainerFeesWithdrawn, MarginManagerCreated,
     MarginManagerState, MarginPoolConfigUpdated, MarginPoolCreated, OrderbookPoolConfigUpdated,
     OrderbookPoolRegistered, OrderbookPoolUpdated, OrderbookPoolUpdatedRegistry, PauseCapUpdated,
-    PoolCreated, Pools, ProtocolFeesIncreasedEvent, ProtocolFeesWithdrawn, ReferralFeeEvent,
-    ReferralFeesClaimedEvent, SupplierCapMinted, SupplyReferralMinted,
+    PoolCreated, Pools, ProtocolFeesIncreasedEvent, ProtocolFeesWithdrawn, SupplierCapMinted,
+    SupplyReferralMinted, TradeParamsUpdate, UnrebatedFeesAccrued,
 };
 use orderbook_schema::*;
 use secrecy::{ExposeSecret, Secret};
@@ -103,8 +103,6 @@ pub const SUPPLIER_CAP_MINTED_PATH: &str = "/supplier_cap_minted";
 pub const SUPPLY_REFERRAL_MINTED_PATH: &str = "/supply_referral_minted";
 pub const PAUSE_CAP_UPDATED_PATH: &str = "/pause_cap_updated";
 pub const PROTOCOL_FEES_INCREASED_PATH: &str = "/protocol_fees_increased";
-pub const REFERRAL_FEES_CLAIMED_PATH: &str = "/referral_fees_claimed";
-pub const REFERRAL_FEE_EVENTS_PATH: &str = "/referral_fee_events";
 pub const ORDERBOOK_POOL_REGISTERED_PATH: &str = "/orderbook_pool_registered";
 pub const ORDERBOOK_POOL_UPDATED_REGISTRY_PATH: &str = "/orderbook_pool_updated_registry";
 pub const ORDERBOOK_POOL_CONFIG_UPDATED_PATH: &str = "/orderbook_pool_config_updated";
@@ -114,6 +112,12 @@ pub const STATUS_PATH: &str = "/status";
 pub const DEPOSITED_ASSETS_PATH: &str = "/deposited_assets/:balance_manager_ids";
 pub const COLLATERAL_EVENTS_PATH: &str = "/collateral_events";
 pub const GET_POINTS_PATH: &str = "/get_points";
+
+// Orderbook Governance
+pub const TRADE_PARAMS_UPDATES_PATH: &str = "/trade_params_updates/:pool_name";
+pub const ECOSYSTEM_FEE_PAYMENTS_PATH: &str = "/ecosystem_fee_payments/:pool_name";
+pub const MAKER_REBATES_PATH: &str = "/maker_rebates/:pool_name/:balance_manager_id";
+pub const POOL_FEES_PATH: &str = "/pool_fees";
 
 type AdminRateLimiter = RateLimiter<
     governor::state::NotKeyed,
@@ -304,8 +308,8 @@ pub async fn start_server(
     let listener = TcpListener::bind(socket_address).await?;
     let (stx, srx) = oneshot::channel::<()>();
 
-    Ok(Service::new()
-        .attach(s_metrics)
+    let service = Service::new().attach(s_metrics);
+    Ok(service
         .with_shutdown_signal(async move {
             let _ = stx.send(());
         })
@@ -414,8 +418,6 @@ pub(crate) fn make_router(state: Arc<AppState>) -> Router {
         .route(SUPPLY_REFERRAL_MINTED_PATH, get(supply_referral_minted))
         .route(PAUSE_CAP_UPDATED_PATH, get(pause_cap_updated))
         .route(PROTOCOL_FEES_INCREASED_PATH, get(protocol_fees_increased))
-        .route(REFERRAL_FEES_CLAIMED_PATH, get(referral_fees_claimed))
-        .route(REFERRAL_FEE_EVENTS_PATH, get(referral_fee_events))
         .route(
             ORDERBOOK_POOL_REGISTERED_PATH,
             get(orderbook_pool_registered),
@@ -433,6 +435,10 @@ pub(crate) fn make_router(state: Arc<AppState>) -> Router {
         .route(DEPOSITED_ASSETS_PATH, get(deposited_assets))
         .route(COLLATERAL_EVENTS_PATH, get(collateral_events))
         .route(GET_POINTS_PATH, get(get_points))
+        .route(TRADE_PARAMS_UPDATES_PATH, get(trade_params_updates))
+        .route(MAKER_REBATES_PATH, get(maker_rebates))
+        .route(POOL_FEES_PATH, get(pool_fees))
+        .route(ECOSYSTEM_FEE_PAYMENTS_PATH, get(ecosystem_fee_payments))
         .with_state(state.clone());
 
     let rpc_routes = Router::new()
@@ -1295,33 +1301,21 @@ async fn trades(
                 taker_balance_manager_id,
                 taker_fee_is_myso,
                 maker_fee_is_myso,
+                taker_fee_asset,
+                maker_fee_asset,
                 taker_fee,
                 maker_fee,
             )| {
                 let trade_id = calculate_trade_id(&maker_order_id, &taker_order_id).unwrap_or(0);
                 let trade_type = if taker_is_bid { "buy" } else { "sell" };
 
-                // Scale taker_fee based on taker_is_bid and taker_fee_is_myso
-                let scaled_taker_fee = if taker_fee_is_myso {
-                    taker_fee as f64 / myso_factor as f64
-                } else if taker_is_bid {
-                    // taker is buying, fee paid in quote asset
-                    taker_fee as f64 / quote_factor as f64
-                } else {
-                    // taker is selling, fee paid in base asset
-                    taker_fee as f64 / base_factor as f64
+                let scale_fee = |asset: i16, amount: i64| match asset {
+                    1 => amount as f64 / base_factor as f64,
+                    2 => amount as f64 / quote_factor as f64,
+                    _ => amount as f64 / myso_factor as f64,
                 };
-
-                // Scale maker_fee based on taker_is_bid and maker_fee_is_myso
-                let scaled_maker_fee = if maker_fee_is_myso {
-                    maker_fee as f64 / myso_factor as f64
-                } else if taker_is_bid {
-                    // taker is buying, maker is selling, fee paid in base asset
-                    maker_fee as f64 / base_factor as f64
-                } else {
-                    // taker is selling, maker is buying, fee paid in quote asset
-                    maker_fee as f64 / quote_factor as f64
-                };
+                let scaled_taker_fee = scale_fee(taker_fee_asset, taker_fee);
+                let scaled_maker_fee = scale_fee(maker_fee_asset, maker_fee);
 
                 HashMap::from([
                     ("event_digest".to_string(), Value::from(event_digest)),
@@ -2371,58 +2365,6 @@ async fn protocol_fees_increased(
     Ok(Json(results))
 }
 
-async fn referral_fees_claimed(
-    Query(params): Query<HashMap<String, String>>,
-    State(state): State<Arc<AppState>>,
-) -> Result<Json<Vec<ReferralFeesClaimedEvent>>, OrderbookError> {
-    let end_time = params.end_time();
-    let start_time = params
-        .start_time()
-        .unwrap_or_else(|| end_time - 24 * 60 * 60 * 1000);
-    let limit = params.limit();
-    let referral_id_filter = params.get("referral_id").cloned().unwrap_or_default();
-    let owner_filter = params.get("owner").cloned().unwrap_or_default();
-
-    let results = state
-        .reader
-        .get_referral_fees_claimed(
-            start_time,
-            end_time,
-            limit,
-            referral_id_filter,
-            owner_filter,
-        )
-        .await?;
-
-    Ok(Json(results))
-}
-
-async fn referral_fee_events(
-    Query(params): Query<HashMap<String, String>>,
-    State(state): State<Arc<AppState>>,
-) -> Result<Json<Vec<ReferralFeeEvent>>, OrderbookError> {
-    let end_time = params.end_time();
-    let start_time = params
-        .start_time()
-        .unwrap_or_else(|| end_time - 24 * 60 * 60 * 1000);
-    let limit = params.limit();
-    let pool_id_filter = params.get("pool_id").cloned().unwrap_or_default();
-    let referral_id_filter = params.get("referral_id").cloned().unwrap_or_default();
-
-    let results = state
-        .reader
-        .get_referral_fee_events(
-            start_time,
-            end_time,
-            limit,
-            pool_id_filter,
-            referral_id_filter,
-        )
-        .await?;
-
-    Ok(Json(results))
-}
-
 async fn orderbook_pool_registered(
     Query(params): Query<HashMap<String, String>>,
     State(state): State<Arc<AppState>>,
@@ -2689,4 +2631,111 @@ async fn get_points(
         .collect();
 
     Ok(Json(response))
+}
+
+// === Fees ===
+
+const DEFAULT_FEE_HISTORY_LIMIT: i64 = 100;
+
+fn fee_history_limit(params: &HashMap<String, String>) -> i64 {
+    params
+        .get("limit")
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(DEFAULT_FEE_HISTORY_LIMIT)
+}
+
+/// Fee parameters as each epoch applied them to a pool, newest first.
+async fn trade_params_updates(
+    Path(pool_name): Path<String>,
+    Query(params): Query<HashMap<String, String>>,
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<TradeParamsUpdate>>, OrderbookError> {
+    let (pool_id, _, _) = state.reader.get_pool_decimals(&pool_name).await?;
+    let results = state
+        .reader
+        .get_trade_params_updates(&pool_id, fee_history_limit(&params))
+        .await?;
+    Ok(Json(results))
+}
+
+async fn ecosystem_fee_payments(
+    Path(pool_name): Path<String>,
+    Query(params): Query<HashMap<String, String>>,
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<UnrebatedFeesAccrued>>, OrderbookError> {
+    let (pool_id, _, _) = state.reader.get_pool_decimals(&pool_name).await?;
+    let results = state
+        .reader
+        .get_ecosystem_fee_payments(&pool_id, fee_history_limit(&params))
+        .await?;
+    Ok(Json(results))
+}
+
+/// Fees in effect for every pool, each scaled by 1e9: the latest epoch update when the
+/// pool has one, otherwise the fees it was created with. A change the admin scheduled
+/// appears here once the pool's first transaction of the new epoch applies it.
+async fn pool_fees(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Value>>, OrderbookError> {
+    let (pools, initial, updates) = tokio::try_join!(
+        state.reader.get_pools(),
+        state.reader.get_initial_pool_fees(),
+        state.reader.get_latest_pool_fee_updates(),
+    )?;
+    let initial: HashMap<String, (i64, i64, i64, bool)> = initial
+        .into_iter()
+        .map(|(id, taker, maker, share, whitelisted)| (id, (taker, maker, share, whitelisted)))
+        .collect();
+    let updates: HashMap<String, (i64, i64, i64)> = updates
+        .into_iter()
+        .map(|(id, taker, maker, share)| (id, (taker, maker, share)))
+        .collect();
+
+    let fees = pools
+        .into_iter()
+        .filter_map(|pool| {
+            let created = initial.get(&pool.pool_id);
+            let (taker_fee, maker_fee, maker_rebate_share) = updates
+                .get(&pool.pool_id)
+                .copied()
+                .or_else(|| created.map(|&(taker, maker, share, _)| (taker, maker, share)))?;
+            Some(serde_json::json!({
+                "pool_id": pool.pool_id,
+                "pool_name": pool.pool_name,
+                "taker_fee": taker_fee,
+                "maker_fee": maker_fee,
+                "maker_rebate_share": maker_rebate_share,
+                "whitelisted": created.is_some_and(|&(_, _, _, whitelisted)| whitelisted),
+            }))
+        })
+        .collect();
+    Ok(Json(fees))
+}
+
+/// What a maker has earned in one pool from its share of taker fees, per asset, in raw
+/// units. Credited in the trade itself; it is withdrawn with the maker's trade proceeds.
+async fn maker_rebates(
+    Path((pool_name, balance_manager_id)): Path<(String, String)>,
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Value>, OrderbookError> {
+    let (pool_id, _, _) = state.reader.get_pool_decimals(&pool_name).await?;
+    let totals = state
+        .reader
+        .get_maker_rebate_totals(&pool_id, &balance_manager_id)
+        .await?;
+    let mut earned = serde_json::json!({ "base": "0", "quote": "0", "myso": "0" });
+    let mut fills = 0;
+    for (asset, amount, count) in totals {
+        let key = match asset {
+            0 => "myso",
+            1 => "base",
+            _ => "quote",
+        };
+        earned[key] = Value::String(amount.unwrap_or_else(|| "0".to_string()));
+        fills += count;
+    }
+    Ok(Json(serde_json::json!({
+        "pool_id": pool_id,
+        "balance_manager_id": balance_manager_id,
+        "earned": earned,
+        "fills": fills,
+    })))
 }

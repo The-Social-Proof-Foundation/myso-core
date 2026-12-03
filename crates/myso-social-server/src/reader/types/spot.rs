@@ -19,6 +19,45 @@ pub struct PendingSpotPostRow {
     pub post_type: Option<String>,
 }
 
+/// `GET /spot/stats`: market-wide counts for the Social Proof of Truth page.
+#[derive(Debug, Serialize, QueryableByName)]
+#[serde(rename_all = "camelCase")]
+pub struct SpotOverview {
+    #[diesel(sql_type = BigInt)]
+    pub active_markets: i64,
+    #[diesel(sql_type = BigInt)]
+    pub total_bets: i64,
+    #[diesel(sql_type = BigInt)]
+    pub escrow_amount: i64,
+    #[diesel(sql_type = BigInt)]
+    pub resolutions: i64,
+    /// Agreement between the oracle proposal and the settled outcome, in basis points.
+    #[diesel(sql_type = BigInt)]
+    pub oracle_confidence_bps: i64,
+}
+
+/// One row of `GET /spot/records`.
+#[derive(Debug, Serialize, QueryableByName)]
+#[serde(rename_all = "camelCase")]
+pub struct SpotMarketListRow {
+    #[diesel(sql_type = Text)]
+    pub market_object_id: String,
+    #[diesel(sql_type = Text)]
+    pub primary_post_id: String,
+    #[diesel(sql_type = Text)]
+    pub owner: String,
+    #[diesel(sql_type = Text)]
+    pub content: String,
+    #[diesel(sql_type = SmallInt)]
+    pub status: i16,
+    #[diesel(sql_type = BigInt)]
+    pub created_at_ms: i64,
+    #[diesel(sql_type = BigInt)]
+    pub yes_total: i64,
+    #[diesel(sql_type = BigInt)]
+    pub no_total: i64,
+}
+
 #[derive(Debug, Serialize)]
 pub struct SpotRecordResponse {
     pub post_id: String,

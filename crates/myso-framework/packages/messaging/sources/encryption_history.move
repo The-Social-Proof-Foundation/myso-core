@@ -41,7 +41,9 @@ const EEncryptedDEKTooLarge: u64 = 2;
 ///     encryptedShares (vector(32 bytes each)),
 ///     encryptedRandomness (32 bytes)
 /// }
-const MAX_ENCRYPTED_DEK_BYTES: u64 = 1024;
+/// Hybrid wraps append one ML-KEM-768 ciphertext (1088 bytes) per member
+/// after the MyData ciphertext, so the cap has to cover a full member set.
+const MAX_ENCRYPTED_DEK_BYTES: u64 = 65536;
 
 // === Derivation Keys ===
 

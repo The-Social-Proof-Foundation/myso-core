@@ -14,6 +14,12 @@
 /// that boundary has not been applied yet (catch-up: e.g. epoch 93 applies boundary 90 if still pending).
 /// Refresh is lazy until one of those transactions runs while eligible; use a keeper if you need a
 /// strict wall-clock guarantee when governance is idle.
+///
+/// The seated council of one registry may unanimously void a nominee before that refresh is due
+/// ([`reject_nominee`]). Voiding drops the nominee record, leaves a tombstone in `nominee_addresses`,
+/// and bars renomination until the next applied panel. Community votes are cycle-scoped
+/// (`DelegateVoteMark.cycle_id`); the veto does not walk voters. Seating preserves the winning
+/// generation on `Delegate.vote_generation` so stale marks stay inactive after election.
 
 #[allow(duplicate_alias, unused_use, lint(public_entry))]
 module social_contracts::governance {
@@ -77,6 +83,11 @@ module social_contracts::governance {
     const ENothingToClaim: u64 = 36;
     const EAlreadyClaimed: u64 = 37;
     const ENotRefunded: u64 = 38;
+    const ENotANominee: u64 = 39;
+    const ERejectionWindowClosed: u64 = 40;
+    const ENomineeBarredThisCycle: u64 = 41;
+    const EAlreadyRejectedNominee: u64 = 42;
+    const ENoRejectionVote: u64 = 43;
 
     /// Forfeiture reason (indexer) — same values as old refund reason codes.
     const FORFEIT_REASON_QUORUM_NOT_MET: u8 = 0;
@@ -193,10 +204,29 @@ module social_contracts::governance {
         nominated_delegates: Table<address, NominatedDelegate>,
         delegate_addresses: VecSet<address>,
         nominee_addresses: VecSet<address>,
-        voters: Table<address, Table<address, bool>>, // target -> (voter -> upvote)
+        /// target -> (voter -> cycle-scoped upvote mark)
+        voters: Table<address, Table<address, DelegateVoteMark>>,
         version: u64,
         /// Largest epoch boundary `k * delegate_term_epochs` for which a full panel election has run (`0` = none yet).
         last_delegate_panel_boundary_epoch: u64,
+        /// Next nomination cycle id (starts at 1; 0 is reserved for founding delegates).
+        next_vote_cycle: u64,
+        /// Seated-delegate rejection ballots keyed by nominee address.
+        nominee_ballots: Table<address, NomineeBallot>,
+        /// Voided nominee -> `last_delegate_panel_boundary_epoch` captured at the void.
+        nominee_bars: Table<address, u64>,
+    }
+
+    /// Cycle-scoped community rating on a nominee or seated delegate.
+    public struct DelegateVoteMark has store, drop {
+        upvote: bool,
+        cycle_id: u64,
+    }
+
+    /// Unanimous-rejection ballot for one nominee cycle (seated delegates only).
+    public struct NomineeBallot has store, drop {
+        cycle_id: u64,
+        voters: VecSet<address>,
     }
 
     /// Delegate struct representing a member of the delegate council
@@ -210,6 +240,8 @@ module social_contracts::governance {
         sided_losing_proposals: u64,   // Number of proposals where delegate voted with the losing side
         term_start: u64,  // Epoch when term started
         term_end: u64,    // Epoch when term ends
+        /// Generation those up/down counters belong to (`0` for founding; otherwise a nomination cycle).
+        vote_generation: u64,
     }
 
     /// Nominee struct representing a user nominated but not yet active
@@ -218,6 +250,7 @@ module social_contracts::governance {
         scheduled_term_start_epoch: u64,
         upvotes: u64,
         downvotes: u64,
+        cycle_id: u64,
     }
 
     /// Proposal struct representing a governance proposal
@@ -409,6 +442,8 @@ module social_contracts::governance {
         registry_type: u8,
         upvotes: u64,
         downvotes: u64,
+        vote_generation: u64,
+        registry_id: ID,
     }
 
     /// Event emitted when a user is nominated to become a delegate in a future term
@@ -416,6 +451,8 @@ module social_contracts::governance {
         nominee_address: address,
         scheduled_term_start_epoch: u64,
         registry_type: u8,
+        cycle_id: u64,
+        registry_id: ID,
     }
 
     /// Event emitted when a delegate or nominee is voted for/against
@@ -427,6 +464,8 @@ module social_contracts::governance {
         new_upvote_count: u64,
         new_downvote_count: u64,
         registry_type: u8,
+        cycle_id: u64,
+        registry_id: ID,
     }
 
     /// Event emitted when a user clears their delegate/nominee up or down vote
@@ -437,6 +476,40 @@ module social_contracts::governance {
         new_upvote_count: u64,
         new_downvote_count: u64,
         registry_type: u8,
+        cycle_id: u64,
+        registry_id: ID,
+    }
+
+    /// Event emitted when a seated delegate casts a nominee rejection
+    public struct NomineeRejectionCastEvent has copy, drop {
+        nominee_address: address,
+        delegate_address: address,
+        cycle_id: u64,
+        rejection_count: u64,
+        seated_count: u64,
+        registry_type: u8,
+        registry_id: ID,
+    }
+
+    /// Event emitted when a seated delegate withdraws a nominee rejection
+    public struct NomineeRejectionWithdrawnEvent has copy, drop {
+        nominee_address: address,
+        delegate_address: address,
+        cycle_id: u64,
+        rejection_count: u64,
+        seated_count: u64,
+        registry_type: u8,
+        registry_id: ID,
+    }
+
+    /// Event emitted when the seated council unanimously voids a nominee for the current cycle
+    public struct NomineeVoidedEvent has copy, drop {
+        nominee_address: address,
+        cycle_id: u64,
+        registry_type: u8,
+        registry_id: ID,
+        cleared_upvotes: u64,
+        cleared_downvotes: u64,
     }
 
     /// Event emitted when a proposal is submitted
@@ -630,9 +703,12 @@ module social_contracts::governance {
             nominated_delegates: table::new<address, NominatedDelegate>(ctx),
             delegate_addresses: vec_set::empty<address>(),
             nominee_addresses: vec_set::empty<address>(),
-            voters: table::new<address, Table<address, bool>>(ctx),
+            voters: table::new<address, Table<address, DelegateVoteMark>>(ctx),
             version: upgrade::current_version(),
             last_delegate_panel_boundary_epoch: 0,
+            next_vote_cycle: 1,
+            nominee_ballots: table::new<address, NomineeBallot>(ctx),
+            nominee_bars: table::new<address, u64>(ctx),
         };
         
         // Initialize ecosystem registry's status tables
@@ -681,9 +757,12 @@ module social_contracts::governance {
             nominated_delegates: table::new<address, NominatedDelegate>(ctx),
             delegate_addresses: vec_set::empty<address>(),
             nominee_addresses: vec_set::empty<address>(),
-            voters: table::new<address, Table<address, bool>>(ctx),
+            voters: table::new<address, Table<address, DelegateVoteMark>>(ctx),
             version: upgrade::current_version(),
             last_delegate_panel_boundary_epoch: 0,
+            next_vote_cycle: 1,
+            nominee_ballots: table::new<address, NomineeBallot>(ctx),
+            nominee_bars: table::new<address, u64>(ctx),
         };
         
         // Initialize proof of creativity registry's status tables
@@ -730,9 +809,12 @@ module social_contracts::governance {
             nominated_delegates: table::new<address, NominatedDelegate>(ctx),
             delegate_addresses: vec_set::empty<address>(),
             nominee_addresses: vec_set::empty<address>(),
-            voters: table::new<address, Table<address, bool>>(ctx),
+            voters: table::new<address, Table<address, DelegateVoteMark>>(ctx),
             version: upgrade::current_version(),
             last_delegate_panel_boundary_epoch: 0,
+            next_vote_cycle: 1,
+            nominee_ballots: table::new<address, NomineeBallot>(ctx),
+            nominee_bars: table::new<address, u64>(ctx),
         };
 
         initialize_registry_tables(&mut spot_registry, ctx);
@@ -778,6 +860,7 @@ module social_contracts::governance {
             sided_losing_proposals: 0,
             term_start,
             term_end,
+            vote_generation: 0,
         };
         table::add(&mut registry.delegates, addr, new_delegate);
         vec_set::insert(&mut registry.delegate_addresses, addr);
@@ -789,6 +872,8 @@ module social_contracts::governance {
             registry_type: registry.registry_type,
             upvotes: 0,
             downvotes: 0,
+            vote_generation: 0,
+            registry_id: object::id(registry),
         });
     }
 
@@ -933,43 +1018,72 @@ module social_contracts::governance {
         username_registry: &UsernameRegistry,
         ctx: &mut TxContext
     ) {
-        // Check version compatibility
         assert!(registry.version == upgrade::current_version(), EWrongVersion);
-        
+
         let caller = tx_context::sender(ctx);
         assert_has_profile(username_registry, caller);
         let current_epoch = tx_context::epoch(ctx);
-        
-        // Check if already a delegate or nominee delegate
+
         assert!(!table::contains(&registry.delegates, caller), EAlreadyDelegate);
         assert!(!table::contains(&registry.nominated_delegates, caller), EAlreadyNominated);
 
-        let scheduled_term_start_epoch = ((current_epoch / registry.delegate_term_epochs) + 1) * registry.delegate_term_epochs;
+        let mut already_refreshed = false;
+        if (table::contains(&registry.nominee_bars, caller)) {
+            let barred_at = *table::borrow(&registry.nominee_bars, caller);
+            let bar_live = barred_at == registry.last_delegate_panel_boundary_epoch;
+            if (bar_live && panel_refresh_due(registry, current_epoch)) {
+                try_update_delegate_panel_if_due(registry, ctx);
+                already_refreshed = true;
+            };
+            if (table::contains(&registry.nominee_bars, caller)) {
+                let barred_at_after = *table::borrow(&registry.nominee_bars, caller);
+                if (barred_at_after == registry.last_delegate_panel_boundary_epoch) {
+                    abort ENomineeBarredThisCycle
+                };
+                let _ = table::remove(&mut registry.nominee_bars, caller);
+            };
+        };
+
+        let cycle_id = registry.next_vote_cycle;
+        assert!(cycle_id <= MAX_U64 - 1, EOverflow);
+        registry.next_vote_cycle = cycle_id + 1;
+
+        let scheduled_term_start_epoch =
+            ((current_epoch / registry.delegate_term_epochs) + 1) * registry.delegate_term_epochs;
 
         let nominated_delegate = NominatedDelegate {
             address: caller,
             scheduled_term_start_epoch,
             upvotes: 0,
             downvotes: 0,
+            cycle_id,
         };
         table::add(&mut registry.nominated_delegates, caller, nominated_delegate);
         vec_set::insert(&mut registry.nominee_addresses, caller);
 
-        // Initialize voter tracking table for this nominee
-        table::add(&mut registry.voters, caller, table::new<address, bool>(ctx));
+        // Voter tables outlive a nomination (void, lost election, lost seat) and are reused;
+        // stale marks are ignored because their `cycle_id` no longer matches.
+        if (!table::contains(&registry.voters, caller)) {
+            table::add(&mut registry.voters, caller, table::new<address, DelegateVoteMark>(ctx));
+        };
 
         event::emit(DelegateNominatedEvent {
             nominee_address: caller,
             scheduled_term_start_epoch,
             registry_type: registry.registry_type,
+            cycle_id,
+            registry_id: object::id(registry),
         });
 
-        try_update_delegate_panel_if_due(registry, ctx);
+        if (!already_refreshed) {
+            try_update_delegate_panel_if_due(registry, ctx);
+        };
     }
 
-    /// Vote for or against a delegate or nominee delegate
-    /// Positive votes support the delegate, negative votes express disapproval
+    /// Vote for or against a delegate or nominee delegate.
+    /// Positive votes support the target, negative votes express disapproval.
     /// Users can change their vote at any time. The sender must own a profile.
+    /// Only a mark whose `cycle_id` matches the target's current generation is live.
     public entry fun vote_for_delegate(
         registry: &mut GovernanceDAO,
         username_registry: &UsernameRegistry,
@@ -977,140 +1091,79 @@ module social_contracts::governance {
         upvote: bool,
         ctx: &mut TxContext
     ) {
-        // Check version compatibility
         assert!(registry.version == upgrade::current_version(), EWrongVersion);
-        
+
         let caller = tx_context::sender(ctx);
         assert_has_profile(username_registry, caller);
-        
-        // Don't allow self-voting
         assert!(caller != target_address, EUnauthorized);
-        
-        // Variables for event emission
+
         let is_active_delegate: bool;
         let upvote_count: u64;
         let downvote_count: u64;
-        
-        // Handle voting for active delegates
+        let generation: u64;
+
+        let same_live_vote: bool;
         if (table::contains(&registry.delegates, target_address)) {
             is_active_delegate = true;
-            let delegate = table::borrow_mut(&mut registry.delegates, target_address);
-            
-            // Create voter table for this target if it doesn't exist
             if (!table::contains(&registry.voters, target_address)) {
-                table::add(&mut registry.voters, target_address, table::new<address, bool>(ctx));
+                table::add(
+                    &mut registry.voters,
+                    target_address,
+                    table::new<address, DelegateVoteMark>(ctx),
+                );
             };
-            
-            let voter_table = table::borrow_mut(&mut registry.voters, target_address);
-            
-            // Check if user has already voted
-            if (table::contains(voter_table, caller)) {
-                let previous_vote = *table::borrow(voter_table, caller);
-                
-                // If same vote, do nothing
-                if (previous_vote == upvote) {
-                    try_update_delegate_panel_if_due(registry, ctx);
-                    return
-                };
-                
-                // Different vote - remove previous vote with underflow protection
-                if (previous_vote) {
-                    assert!(delegate.upvotes > 0, EOverflow);
-                    delegate.upvotes = delegate.upvotes - 1;
-                } else {
-                    assert!(delegate.downvotes > 0, EOverflow);
-                    delegate.downvotes = delegate.downvotes - 1;
-                };
-                
-                // Add new vote
-                if (upvote) {
-                    assert!(delegate.upvotes <= MAX_U64 - 1, EOverflow);
-                    delegate.upvotes = delegate.upvotes + 1;
-                } else {
-                    assert!(delegate.downvotes <= MAX_U64 - 1, EOverflow);
-                    delegate.downvotes = delegate.downvotes + 1;
-                };
-                
-                // Update record
-                *table::borrow_mut(voter_table, caller) = upvote;
-            } else {
-                // First time voting for this target
-                if (upvote) {
-                    assert!(delegate.upvotes <= MAX_U64 - 1, EOverflow);
-                    delegate.upvotes = delegate.upvotes + 1;
-                } else {
-                    assert!(delegate.downvotes <= MAX_U64 - 1, EOverflow);
-                    delegate.downvotes = delegate.downvotes + 1;
-                };
-                
-                // Record vote
-                table::add(voter_table, caller, upvote);
+            let result = {
+                let delegate = table::borrow_mut(&mut registry.delegates, target_address);
+                let voter_table = table::borrow_mut(&mut registry.voters, target_address);
+                apply_generation_vote(
+                    voter_table,
+                    caller,
+                    upvote,
+                    delegate.vote_generation,
+                    &mut delegate.upvotes,
+                    &mut delegate.downvotes,
+                )
             };
-            
+            same_live_vote = result;
+            let delegate = table::borrow(&registry.delegates, target_address);
+            generation = delegate.vote_generation;
             upvote_count = delegate.upvotes;
             downvote_count = delegate.downvotes;
-        }
-        // Handle voting for nominee delegates
-        else if (table::contains(&registry.nominated_delegates, target_address)) {
+        } else if (table::contains(&registry.nominated_delegates, target_address)) {
             is_active_delegate = false;
-            let nominee = table::borrow_mut(&mut registry.nominated_delegates, target_address);
-            
-            // Create voter table for this target if it doesn't exist
             if (!table::contains(&registry.voters, target_address)) {
-                table::add(&mut registry.voters, target_address, table::new<address, bool>(ctx));
+                table::add(
+                    &mut registry.voters,
+                    target_address,
+                    table::new<address, DelegateVoteMark>(ctx),
+                );
             };
-            
-            let voter_table = table::borrow_mut(&mut registry.voters, target_address);
-            
-            // Check if user has already voted
-            if (table::contains(voter_table, caller)) {
-                let previous_vote = *table::borrow(voter_table, caller);
-                
-                // If same vote, do nothing
-                if (previous_vote == upvote) {
-                    try_update_delegate_panel_if_due(registry, ctx);
-                    return
-                };
-                
-                // Different vote - remove previous vote with underflow protection
-                if (previous_vote) {
-                    assert!(nominee.upvotes > 0, EOverflow);
-                    nominee.upvotes = nominee.upvotes - 1;
-                } else {
-                    assert!(nominee.downvotes > 0, EOverflow);
-                    nominee.downvotes = nominee.downvotes - 1;
-                };
-                
-                // Add new vote
-                if (upvote) {
-                    assert!(nominee.upvotes <= MAX_U64 - 1, EOverflow);
-                    nominee.upvotes = nominee.upvotes + 1;
-                } else {
-                    assert!(nominee.downvotes <= MAX_U64 - 1, EOverflow);
-                    nominee.downvotes = nominee.downvotes + 1;
-                };
-                
-                // Update record
-                *table::borrow_mut(voter_table, caller) = upvote;
-            } else {
-                // First time voting for this nominee
-                if (upvote) {
-                    assert!(nominee.upvotes <= MAX_U64 - 1, EOverflow);
-                    nominee.upvotes = nominee.upvotes + 1;
-                } else {
-                    assert!(nominee.downvotes <= MAX_U64 - 1, EOverflow);
-                    nominee.downvotes = nominee.downvotes + 1;
-                };
-                
-                // Record vote
-                table::add(voter_table, caller, upvote);
+            let result = {
+                let nominee = table::borrow_mut(&mut registry.nominated_delegates, target_address);
+                let voter_table = table::borrow_mut(&mut registry.voters, target_address);
+                apply_generation_vote(
+                    voter_table,
+                    caller,
+                    upvote,
+                    nominee.cycle_id,
+                    &mut nominee.upvotes,
+                    &mut nominee.downvotes,
+                )
             };
-            
+            same_live_vote = result;
+            let nominee = table::borrow(&registry.nominated_delegates, target_address);
+            generation = nominee.cycle_id;
             upvote_count = nominee.upvotes;
             downvote_count = nominee.downvotes;
-        }
-        else { abort ENotDelegate };
-        
+        } else {
+            abort ENotDelegate
+        };
+
+        if (same_live_vote) {
+            try_update_delegate_panel_if_due(registry, ctx);
+            return
+        };
+
         event::emit(DelegateVotedEvent {
             target_address,
             voter: caller,
@@ -1119,13 +1172,69 @@ module social_contracts::governance {
             new_upvote_count: upvote_count,
             new_downvote_count: downvote_count,
             registry_type: registry.registry_type,
+            cycle_id: generation,
+            registry_id: object::id(registry),
         });
 
         try_update_delegate_panel_if_due(registry, ctx);
     }
 
+    /// Apply a vote against counters that belong to `generation`.
+    /// A mark from another generation is treated as a first vote for the current generation.
+    /// Returns `true` when the caller already has the same live vote (no-op).
+    fun apply_generation_vote(
+        voter_table: &mut Table<address, DelegateVoteMark>,
+        caller: address,
+        upvote: bool,
+        generation: u64,
+        upvotes: &mut u64,
+        downvotes: &mut u64,
+    ): bool {
+        if (table::contains(voter_table, caller)) {
+            let previous = table::borrow(voter_table, caller);
+            if (previous.cycle_id == generation) {
+                if (previous.upvote == upvote) {
+                    return true
+                };
+                if (previous.upvote) {
+                    assert!(*upvotes > 0, EOverflow);
+                    *upvotes = *upvotes - 1;
+                } else {
+                    assert!(*downvotes > 0, EOverflow);
+                    *downvotes = *downvotes - 1;
+                };
+                if (upvote) {
+                    assert!(*upvotes <= MAX_U64 - 1, EOverflow);
+                    *upvotes = *upvotes + 1;
+                } else {
+                    assert!(*downvotes <= MAX_U64 - 1, EOverflow);
+                    *downvotes = *downvotes + 1;
+                };
+                let mark = table::borrow_mut(voter_table, caller);
+                mark.upvote = upvote;
+                mark.cycle_id = generation;
+                return false
+            };
+            // Stale mark: overwrite without decrementing current counters.
+            let mark = table::borrow_mut(voter_table, caller);
+            mark.upvote = upvote;
+            mark.cycle_id = generation;
+        } else {
+            table::add(voter_table, caller, DelegateVoteMark { upvote, cycle_id: generation });
+        };
+
+        if (upvote) {
+            assert!(*upvotes <= MAX_U64 - 1, EOverflow);
+            *upvotes = *upvotes + 1;
+        } else {
+            assert!(*downvotes <= MAX_U64 - 1, EOverflow);
+            *downvotes = *downvotes + 1;
+        };
+        false
+    }
+
     /// Remove the caller's up or down vote on a delegate or nominee (neutral / undo).
-    /// Aborts with `ENoExistingVote` if the caller has not voted on this target.
+    /// Aborts with `ENoExistingVote` if the caller has no live vote for the current generation.
     public entry fun clear_vote_for_delegate(
         registry: &mut GovernanceDAO,
         target_address: address,
@@ -1139,43 +1248,66 @@ module social_contracts::governance {
         let is_active_delegate: bool;
         let upvote_count: u64;
         let downvote_count: u64;
+        let generation: u64;
 
         if (table::contains(&registry.delegates, target_address)) {
             is_active_delegate = true;
             assert!(table::contains(&registry.voters, target_address), ENoExistingVote);
-            let voter_table = table::borrow_mut(&mut registry.voters, target_address);
-            assert!(table::contains(voter_table, caller), ENoExistingVote);
+            let generation_tmp = {
+                let delegate = table::borrow(&registry.delegates, target_address);
+                delegate.vote_generation
+            };
+            generation = generation_tmp;
 
-            let previous_vote = *table::borrow(voter_table, caller);
+            let previous = {
+                let voter_table = table::borrow(&registry.voters, target_address);
+                assert!(table::contains(voter_table, caller), ENoExistingVote);
+                let mark = table::borrow(voter_table, caller);
+                assert!(mark.cycle_id == generation, ENoExistingVote);
+                mark.upvote
+            };
+
+            let voter_table = table::borrow_mut(&mut registry.voters, target_address);
+            let _ = table::remove(voter_table, caller);
+
             let delegate = table::borrow_mut(&mut registry.delegates, target_address);
-            if (previous_vote) {
+            if (previous) {
                 assert!(delegate.upvotes > 0, EOverflow);
                 delegate.upvotes = delegate.upvotes - 1;
             } else {
                 assert!(delegate.downvotes > 0, EOverflow);
                 delegate.downvotes = delegate.downvotes - 1;
             };
-            table::remove(voter_table, caller);
-
             upvote_count = delegate.upvotes;
             downvote_count = delegate.downvotes;
         } else if (table::contains(&registry.nominated_delegates, target_address)) {
             is_active_delegate = false;
             assert!(table::contains(&registry.voters, target_address), ENoExistingVote);
-            let voter_table = table::borrow_mut(&mut registry.voters, target_address);
-            assert!(table::contains(voter_table, caller), ENoExistingVote);
+            let generation_tmp = {
+                let nominee = table::borrow(&registry.nominated_delegates, target_address);
+                nominee.cycle_id
+            };
+            generation = generation_tmp;
 
-            let previous_vote = *table::borrow(voter_table, caller);
+            let previous = {
+                let voter_table = table::borrow(&registry.voters, target_address);
+                assert!(table::contains(voter_table, caller), ENoExistingVote);
+                let mark = table::borrow(voter_table, caller);
+                assert!(mark.cycle_id == generation, ENoExistingVote);
+                mark.upvote
+            };
+
+            let voter_table = table::borrow_mut(&mut registry.voters, target_address);
+            let _ = table::remove(voter_table, caller);
+
             let nominee = table::borrow_mut(&mut registry.nominated_delegates, target_address);
-            if (previous_vote) {
+            if (previous) {
                 assert!(nominee.upvotes > 0, EOverflow);
                 nominee.upvotes = nominee.upvotes - 1;
             } else {
                 assert!(nominee.downvotes > 0, EOverflow);
                 nominee.downvotes = nominee.downvotes - 1;
             };
-            table::remove(voter_table, caller);
-
             upvote_count = nominee.upvotes;
             downvote_count = nominee.downvotes;
         } else {
@@ -1189,9 +1321,28 @@ module social_contracts::governance {
             new_upvote_count: upvote_count,
             new_downvote_count: downvote_count,
             registry_type: registry.registry_type,
+            cycle_id: generation,
+            registry_id: object::id(registry),
         });
 
         try_update_delegate_panel_if_due(registry, ctx);
+    }
+
+    /// True when a completed `delegate_term_epochs` boundary is still unapplied, including catch-up.
+    fun panel_refresh_due(registry: &GovernanceDAO, current_epoch: u64): bool {
+        if (current_epoch == 0) {
+            return false
+        };
+        let delegate_term_epochs = registry.delegate_term_epochs;
+        if (delegate_term_epochs == 0) {
+            return false
+        };
+        let latest_completed_boundary =
+            (current_epoch / delegate_term_epochs) * delegate_term_epochs;
+        if (latest_completed_boundary == 0) {
+            return false
+        };
+        registry.last_delegate_panel_boundary_epoch < latest_completed_boundary
     }
 
     /// When `ctx.epoch()` has reached a completed term boundary that has not yet been applied,
@@ -1202,23 +1353,17 @@ module social_contracts::governance {
     ) {
         // Check version compatibility
         assert!(registry.version == upgrade::current_version(), EWrongVersion);
-        
+
         let current_epoch = tx_context::epoch(ctx);
         let delegate_term_epochs = registry.delegate_term_epochs;
         assert!(delegate_term_epochs > 0, EInvalidParameter);
 
-        if (current_epoch == 0) {
+        if (!panel_refresh_due(registry, current_epoch)) {
             return
         };
 
         let latest_completed_boundary =
             (current_epoch / delegate_term_epochs) * delegate_term_epochs;
-        if (latest_completed_boundary == 0) {
-            return
-        };
-        if (registry.last_delegate_panel_boundary_epoch >= latest_completed_boundary) {
-            return
-        };
 
         // --- Gather Candidates Data --- 
         let mut candidate_addresses = vector::empty<address>();
@@ -1226,6 +1371,7 @@ module social_contracts::governance {
         let mut candidate_downvotes = vector::empty<u64>();
         let mut candidate_net_votes = vector::empty<u64>(); // For sorting calculations
         let mut candidate_is_incumbent = vector::empty<bool>(); // Track incumbent status for tie-breaking
+        let mut candidate_generations = vector::empty<u64>();
 
         // Use 1000 as the baseline score where upvotes and downvotes are equal
         let baseline_score: u64 = 1000;
@@ -1244,6 +1390,7 @@ module social_contracts::governance {
                 vector::push_back(&mut candidate_upvotes, delegate.upvotes);
                 vector::push_back(&mut candidate_downvotes, delegate.downvotes);
                 vector::push_back(&mut candidate_is_incumbent, true); // Mark as incumbent
+                vector::push_back(&mut candidate_generations, delegate.vote_generation);
                 
                 // Calculate net votes with baseline offset (allows negative effective scores)
                 let net_votes = if (delegate.upvotes >= delegate.downvotes) {
@@ -1283,6 +1430,7 @@ module social_contracts::governance {
                 vector::push_back(&mut candidate_upvotes, nominee.upvotes);
                 vector::push_back(&mut candidate_downvotes, nominee.downvotes);
                 vector::push_back(&mut candidate_is_incumbent, false); // Mark as non-incumbent
+                vector::push_back(&mut candidate_generations, nominee.cycle_id);
                 
                 // Calculate net votes with baseline offset (allows negative effective scores)
                 let net_votes = if (nominee.upvotes >= nominee.downvotes) {
@@ -1354,6 +1502,10 @@ module social_contracts::governance {
                     let temp_inc = *vector::borrow(&candidate_is_incumbent, a);
                     *vector::borrow_mut(&mut candidate_is_incumbent, a) = *vector::borrow(&candidate_is_incumbent, b);
                     *vector::borrow_mut(&mut candidate_is_incumbent, b) = temp_inc;
+
+                    let temp_gen = *vector::borrow(&candidate_generations, a);
+                    *vector::borrow_mut(&mut candidate_generations, a) = *vector::borrow(&candidate_generations, b);
+                    *vector::borrow_mut(&mut candidate_generations, b) = temp_gen;
                 };
                 b = b + 1;
             };
@@ -1374,7 +1526,7 @@ module social_contracts::governance {
             // Check if it exists before removing (might have been removed if somehow duplicated)
             if (table::contains(&registry.delegates, addr)) {
                  let old_delegate = table::remove(&mut registry.delegates, addr);
-                 let Delegate { address: _, upvotes: _, downvotes: _, proposals_reviewed: _, proposals_submitted: _, sided_winning_proposals: _, sided_losing_proposals: _, term_start: _, term_end: _ } = old_delegate;
+                 let Delegate { address: _, upvotes: _, downvotes: _, proposals_reviewed: _, proposals_submitted: _, sided_winning_proposals: _, sided_losing_proposals: _, term_start: _, term_end: _, vote_generation: _ } = old_delegate;
             };
             k = k + 1;
         };
@@ -1385,7 +1537,7 @@ module social_contracts::governance {
             let addr = *vector::borrow(&nominee_keys_vec, l);
             if (table::contains(&registry.nominated_delegates, addr)) { 
                 let old_nominee = table::remove(&mut registry.nominated_delegates, addr);
-                let NominatedDelegate { address: _, scheduled_term_start_epoch: _, upvotes: _, downvotes: _ } = old_nominee;
+                let NominatedDelegate { address: _, scheduled_term_start_epoch: _, upvotes: _, downvotes: _, cycle_id: _ } = old_nominee;
              };
              l = l + 1;
         };
@@ -1397,6 +1549,7 @@ module social_contracts::governance {
             let winner_addr = *vector::borrow(&candidate_addresses, m);
             let winner_upvotes = *vector::borrow(&candidate_upvotes, m);
             let winner_downvotes = *vector::borrow(&candidate_downvotes, m);
+            let winner_generation = *vector::borrow(&candidate_generations, m);
             
             let term_start = current_epoch;
             let term_end = term_start + delegate_term_epochs;
@@ -1411,6 +1564,7 @@ module social_contracts::governance {
                 sided_losing_proposals: 0,
                 term_start: term_start,
                 term_end: term_end,
+                vote_generation: winner_generation,
             };
             // Add winner to the (previously emptied) delegates table
             table::add(&mut registry.delegates, winner_addr, new_delegate);
@@ -1424,6 +1578,8 @@ module social_contracts::governance {
                 registry_type: registry.registry_type,
                 upvotes: winner_upvotes,
                 downvotes: winner_downvotes,
+                vote_generation: winner_generation,
+                registry_id: object::id(registry),
             });
             m = m + 1;
         };
@@ -1443,6 +1599,7 @@ module social_contracts::governance {
         candidate_downvotes.destroy!(|_| {});
         candidate_net_votes.destroy!(|_| {});
         candidate_is_incumbent.destroy!(|_| {});
+        candidate_generations.destroy!(|_| {});
         active_delegate_keys_vec.destroy!(|_| {});
         nominee_keys_vec.destroy!(|_| {});
     }
@@ -1453,6 +1610,142 @@ module social_contracts::governance {
         ctx: &mut TxContext
     ) {
         try_update_delegate_panel_if_due(registry, ctx);
+    }
+
+    /// A seated delegate rejects a nominee. When every seated delegate has rejected, the nominee
+    /// is voided for this cycle. Does not walk community voters or `nominee_addresses`.
+    public entry fun reject_nominee(
+        registry: &mut GovernanceDAO,
+        nominee_address: address,
+        ctx: &mut TxContext
+    ) {
+        assert!(registry.version == upgrade::current_version(), EWrongVersion);
+        let caller = tx_context::sender(ctx);
+        assert!(table::contains(&registry.delegates, caller), ENotDelegate);
+        assert!(table::contains(&registry.nominated_delegates, nominee_address), ENotANominee);
+        let current_epoch = tx_context::epoch(ctx);
+        assert!(!panel_refresh_due(registry, current_epoch), ERejectionWindowClosed);
+
+        let cycle_id = {
+            let nominee = table::borrow(&registry.nominated_delegates, nominee_address);
+            nominee.cycle_id
+        };
+        let seated_count = table::length(&registry.delegates);
+
+        if (table::contains(&registry.nominee_ballots, nominee_address)) {
+            let existing_cycle = {
+                let ballot = table::borrow(&registry.nominee_ballots, nominee_address);
+                ballot.cycle_id
+            };
+            if (existing_cycle != cycle_id) {
+                let _ = table::remove(&mut registry.nominee_ballots, nominee_address);
+                table::add(&mut registry.nominee_ballots, nominee_address, NomineeBallot {
+                    cycle_id,
+                    voters: vec_set::empty<address>(),
+                });
+            };
+        } else {
+            table::add(&mut registry.nominee_ballots, nominee_address, NomineeBallot {
+                cycle_id,
+                voters: vec_set::empty<address>(),
+            });
+        };
+
+        let rejection_count = {
+            let ballot = table::borrow_mut(&mut registry.nominee_ballots, nominee_address);
+            assert!(!vec_set::contains(&ballot.voters, &caller), EAlreadyRejectedNominee);
+            vec_set::insert(&mut ballot.voters, caller);
+            vec_set::length(&ballot.voters)
+        };
+
+        event::emit(NomineeRejectionCastEvent {
+            nominee_address,
+            delegate_address: caller,
+            cycle_id,
+            rejection_count,
+            seated_count,
+            registry_type: registry.registry_type,
+            registry_id: object::id(registry),
+        });
+
+        if (rejection_count == seated_count) {
+            void_nominee(registry, nominee_address);
+        };
+    }
+
+    /// Withdraw a rejection before unanimity. Cannot undo a completed void.
+    public entry fun withdraw_nominee_rejection(
+        registry: &mut GovernanceDAO,
+        nominee_address: address,
+        ctx: &mut TxContext
+    ) {
+        assert!(registry.version == upgrade::current_version(), EWrongVersion);
+        let caller = tx_context::sender(ctx);
+        assert!(table::contains(&registry.delegates, caller), ENotDelegate);
+        assert!(table::contains(&registry.nominated_delegates, nominee_address), ENotANominee);
+        let current_epoch = tx_context::epoch(ctx);
+        assert!(!panel_refresh_due(registry, current_epoch), ERejectionWindowClosed);
+
+        let cycle_id = {
+            let nominee = table::borrow(&registry.nominated_delegates, nominee_address);
+            nominee.cycle_id
+        };
+        assert!(table::contains(&registry.nominee_ballots, nominee_address), ENoRejectionVote);
+        let ballot_cycle = {
+            let ballot = table::borrow(&registry.nominee_ballots, nominee_address);
+            ballot.cycle_id
+        };
+        assert!(ballot_cycle == cycle_id, ENoRejectionVote);
+
+        let rejection_count = {
+            let ballot = table::borrow_mut(&mut registry.nominee_ballots, nominee_address);
+            assert!(vec_set::contains(&ballot.voters, &caller), ENoRejectionVote);
+            vec_set::remove(&mut ballot.voters, &caller);
+            vec_set::length(&ballot.voters)
+        };
+        let seated_count = table::length(&registry.delegates);
+
+        event::emit(NomineeRejectionWithdrawnEvent {
+            nominee_address,
+            delegate_address: caller,
+            cycle_id,
+            rejection_count,
+            seated_count,
+            registry_type: registry.registry_type,
+            registry_id: object::id(registry),
+        });
+    }
+
+    /// Drop the nominee record for this cycle. Leaves `nominee_addresses` and community marks in place.
+    fun void_nominee(registry: &mut GovernanceDAO, nominee_address: address) {
+        let nominated = table::remove(&mut registry.nominated_delegates, nominee_address);
+        let NominatedDelegate {
+            address: _,
+            scheduled_term_start_epoch: _,
+            upvotes,
+            downvotes,
+            cycle_id,
+        } = nominated;
+
+        if (table::contains(&registry.nominee_ballots, nominee_address)) {
+            let _ = table::remove(&mut registry.nominee_ballots, nominee_address);
+        };
+
+        let barred_at = registry.last_delegate_panel_boundary_epoch;
+        if (table::contains(&registry.nominee_bars, nominee_address)) {
+            *table::borrow_mut(&mut registry.nominee_bars, nominee_address) = barred_at;
+        } else {
+            table::add(&mut registry.nominee_bars, nominee_address, barred_at);
+        };
+
+        event::emit(NomineeVoidedEvent {
+            nominee_address,
+            cycle_id,
+            registry_type: registry.registry_type,
+            registry_id: object::id(registry),
+            cleared_upvotes: upvotes,
+            cleared_downvotes: downvotes,
+        });
     }
 
     /// Universal function to submit any type of proposal
@@ -2898,6 +3191,75 @@ module social_contracts::governance {
         table::contains(&registry.delegates, addr)
     }
 
+    /// True while `addr` has a live nomination record.
+    public fun is_nominated(registry: &GovernanceDAO, addr: address): bool {
+        table::contains(&registry.nominated_delegates, addr)
+    }
+
+    /// True while `addr` is still listed in `nominee_addresses`, including a void tombstone.
+    public fun nominee_address_tracked(registry: &GovernanceDAO, addr: address): bool {
+        vec_set::contains(&registry.nominee_addresses, &addr)
+    }
+
+    /// Seated delegates who have rejected `addr` on the live nomination cycle. `0` if none.
+    public fun nominee_rejection_count(registry: &GovernanceDAO, addr: address): u64 {
+        if (!table::contains(&registry.nominated_delegates, addr)) {
+            return 0
+        };
+        if (!table::contains(&registry.nominee_ballots, addr)) {
+            return 0
+        };
+        let cycle_id = table::borrow(&registry.nominated_delegates, addr).cycle_id;
+        let ballot = table::borrow(&registry.nominee_ballots, addr);
+        if (ballot.cycle_id != cycle_id) {
+            0
+        } else {
+            vec_set::length(&ballot.voters)
+        }
+    }
+
+    /// True while a void bar still matches the last applied panel boundary.
+    public fun nominee_barred(registry: &GovernanceDAO, addr: address): bool {
+        if (!table::contains(&registry.nominee_bars, addr)) {
+            return false
+        };
+        *table::borrow(&registry.nominee_bars, addr) == registry.last_delegate_panel_boundary_epoch
+    }
+
+    /// Current up and down counts on a live nominee.
+    public fun nominee_vote_counts(registry: &GovernanceDAO, addr: address): (u64, u64) {
+        let nominee = table::borrow(&registry.nominated_delegates, addr);
+        (nominee.upvotes, nominee.downvotes)
+    }
+
+    /// Generation whose counters are live on a seated delegate.
+    public fun delegate_vote_generation(registry: &GovernanceDAO, addr: address): u64 {
+        table::borrow(&registry.delegates, addr).vote_generation
+    }
+
+    /// Stored community mark for `voter` on `target`: `(upvote, cycle_id)`.
+    public fun vote_mark(registry: &GovernanceDAO, target: address, voter: address): (bool, u64) {
+        let voter_table = table::borrow(&registry.voters, target);
+        let mark = table::borrow(voter_table, voter);
+        (mark.upvote, mark.cycle_id)
+    }
+
+    /// Up and down counts on a seated delegate.
+    public fun delegate_vote_counts(registry: &GovernanceDAO, addr: address): (u64, u64) {
+        let delegate = table::borrow(&registry.delegates, addr);
+        (delegate.upvotes, delegate.downvotes)
+    }
+
+    /// Nomination cycle id, or aborts if `addr` is not a live nominee.
+    public fun nominee_cycle_id(registry: &GovernanceDAO, addr: address): u64 {
+        table::borrow(&registry.nominated_delegates, addr).cycle_id
+    }
+
+    /// Scheduled term start stored at nomination. Not rewritten when the term length changes.
+    public fun nominee_scheduled_term_start_epoch(registry: &GovernanceDAO, addr: address): u64 {
+        table::borrow(&registry.nominated_delegates, addr).scheduled_term_start_epoch
+    }
+
     /// Check if delegate term has expired
     public fun is_delegate_term_expired(
         registry: &GovernanceDAO,
@@ -2991,9 +3353,12 @@ module social_contracts::governance {
             nominated_delegates: table::new<address, NominatedDelegate>(ctx),
             delegate_addresses: vec_set::empty<address>(),
             nominee_addresses: vec_set::empty<address>(),
-            voters: table::new<address, Table<address, bool>>(ctx),
+            voters: table::new<address, Table<address, DelegateVoteMark>>(ctx),
             version: upgrade::current_version(),
             last_delegate_panel_boundary_epoch: 0,
+            next_vote_cycle: 1,
+            nominee_ballots: table::new<address, NomineeBallot>(ctx),
+            nominee_bars: table::new<address, u64>(ctx),
         };
         
         // Initialize registry tables
@@ -4116,6 +4481,7 @@ module social_contracts::governance {
             sided_losing_proposals: 0,
             term_start: 0,
             term_end: 1000000,
+            vote_generation: 0,
         });
         vec_set::insert(&mut registry.delegate_addresses, addr);
     }

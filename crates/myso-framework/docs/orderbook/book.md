@@ -16,6 +16,7 @@ All order book operations are defined in this module.
 -  [Function `empty`](#orderbook_book_empty)
 -  [Function `create_order`](#orderbook_book_create_order)
 -  [Function `get_quantity_out`](#orderbook_book_get_quantity_out)
+-  [Function `net_received`](#orderbook_book_net_received)
 -  [Function `get_base_quantity_in`](#orderbook_book_get_base_quantity_in)
 -  [Function `get_quote_quantity_in`](#orderbook_book_get_quote_quantity_in)
 -  [Function `cancel_order`](#orderbook_book_cancel_order)
@@ -35,6 +36,7 @@ All order book operations are defined in this module.
 -  [Function `inject_limit_order`](#orderbook_book_inject_limit_order)
 -  [Function `round_up_to_lot_size`](#orderbook_book_round_up_to_lot_size)
 -  [Function `get_quantity_in`](#orderbook_book_get_quantity_in)
+-  [Function `gross_output_for_net`](#orderbook_book_gross_output_for_net)
 
 
 <pre><code><b>use</b> <a href="../myso/accumulator.md#myso_accumulator">myso::accumulator</a>;
@@ -448,19 +450,8 @@ if base_amount > 0 or quote_amount > 0.
 ): (u64, u64, u64) {
     <b>assert</b>!((base_quantity &gt; 0) != (quote_quantity &gt; 0), <a href="../orderbook/book.md#orderbook_book_EInvalidAmountIn">EInvalidAmountIn</a>);
     <b>let</b> is_bid = quote_quantity &gt; 0;
-    <b>let</b> input_fee_rate = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(
-        <a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>(),
-        taker_fee,
-    );
-    <b>if</b> (base_quantity &gt; 0) {
-        <b>let</b> trading_base_quantity = <b>if</b> (pay_with_myso) {
-            base_quantity
-        } <b>else</b> {
-            <a href="../orderbook/math.md#orderbook_math_div">math::div</a>(base_quantity, <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() + input_fee_rate)
-        };
-        <b>if</b> (trading_base_quantity &lt; self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>) {
-            <b>return</b> (base_quantity, quote_quantity, 0)
-        }
+    <b>if</b> (base_quantity &gt; 0 && base_quantity &lt; self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>) {
+        <b>return</b> (base_quantity, quote_quantity, 0)
     };
     <b>let</b> <b>mut</b> quantity_out = 0;
     <b>let</b> <b>mut</b> quantity_in_left = <b>if</b> (is_bid) quote_quantity <b>else</b> base_quantity;
@@ -474,14 +465,7 @@ if base_amount > 0 or quote_amount > 0.
         <b>let</b> cur_quantity = <a href="../orderbook/order.md#orderbook_order">order</a>.quantity() - <a href="../orderbook/order.md#orderbook_order">order</a>.filled_quantity();
         <b>if</b> (current_timestamp &lt;= <a href="../orderbook/order.md#orderbook_order">order</a>.expire_timestamp()) {
             <b>let</b> <b>mut</b> matched_base_quantity;
-            <b>let</b> quantity_to_match = <b>if</b> (pay_with_myso) {
-                quantity_in_left
-            } <b>else</b> {
-                <a href="../orderbook/math.md#orderbook_math_div">math::div</a>(
-                    quantity_in_left,
-                    <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() + input_fee_rate,
-                )
-            };
+            <b>let</b> quantity_to_match = quantity_in_left;
             <b>if</b> (is_bid) {
                 matched_base_quantity = <a href="../orderbook/math.md#orderbook_math_div">math::div</a>(quantity_to_match, cur_price).min(cur_quantity);
                 matched_base_quantity =
@@ -493,11 +477,6 @@ if base_amount > 0 or quote_amount > 0.
                     cur_price,
                 );
                 quantity_in_left = quantity_in_left - matched_quote_quantity;
-                <b>if</b> (!pay_with_myso) {
-                    quantity_in_left =
-                        quantity_in_left -
-                        <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(matched_quote_quantity, input_fee_rate);
-                };
             } <b>else</b> {
                 matched_base_quantity = quantity_to_match.min(cur_quantity);
                 matched_base_quantity =
@@ -505,11 +484,6 @@ if base_amount > 0 or quote_amount > 0.
                     matched_base_quantity % <a href="../orderbook/book.md#orderbook_book_lot_size">lot_size</a>;
                 quantity_out = quantity_out + <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(matched_base_quantity, cur_price);
                 quantity_in_left = quantity_in_left - matched_base_quantity;
-                <b>if</b> (!pay_with_myso) {
-                    quantity_in_left =
-                        quantity_in_left -
-                        <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(matched_base_quantity, input_fee_rate);
-                };
             };
             <b>if</b> (matched_base_quantity == 0) <b>break</b>;
         };
@@ -517,32 +491,65 @@ if base_amount > 0 or quote_amount > 0.
         <b>else</b> <a href="../orderbook/book.md#orderbook_book_book_side">book_side</a>.prev_slice(ref, offset);
         current_fills = current_fills + 1;
     };
+    <b>let</b> gross_out = quantity_out;
     <b>let</b> myso_fee = <b>if</b> (!pay_with_myso) {
         0
     } <b>else</b> {
         <b>let</b> fee_quantity = <b>if</b> (is_bid) {
             <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.fee_quantity(
-                quantity_out,
+                gross_out,
                 quote_quantity - quantity_in_left,
                 is_bid,
             )
         } <b>else</b> {
             <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.fee_quantity(
                 base_quantity - quantity_in_left,
-                quantity_out,
+                gross_out,
                 is_bid,
             )
         };
         <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(taker_fee, fee_quantity.myso())
     };
     <b>if</b> (is_bid) {
-        <b>if</b> (quantity_out &lt; self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>) {
+        <b>if</b> (gross_out &lt; self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>) {
             (base_quantity, quote_quantity, 0)
         } <b>else</b> {
-            (quantity_out, quantity_in_left, myso_fee)
+            (gross_out, quantity_in_left, myso_fee)
         }
     } <b>else</b> {
-        (quantity_in_left, quantity_out, myso_fee)
+        (quantity_in_left, gross_out, myso_fee)
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_book_net_received"></a>
+
+## Function `net_received`
+
+
+
+<pre><code><b>fun</b> <a href="../orderbook/book.md#orderbook_book_net_received">net_received</a>(gross: u64, taker_fee: u64, pay_with_myso: bool): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/book.md#orderbook_book_net_received">net_received</a>(gross: u64, taker_fee: u64, pay_with_myso: bool): u64 {
+    <b>if</b> (pay_with_myso || gross == 0) {
+        <b>return</b> gross
+    };
+    <b>let</b> fee = <a href="../orderbook/math.md#orderbook_math_received_asset_fee">math::received_asset_fee</a>(gross, taker_fee);
+    <b>if</b> (fee &gt;= gross) {
+        0
+    } <b>else</b> {
+        gross - fee
     }
 }
 </code></pre>
@@ -1237,10 +1244,6 @@ Returns (base_result, quote_result, deep_quantity_required)
 ): (u64, u64, u64) {
     <b>assert</b>!((target_base_quantity &gt; 0) != (target_quote_quantity &gt; 0), <a href="../orderbook/book.md#orderbook_book_EInvalidAmountIn">EInvalidAmountIn</a>);
     <b>let</b> is_bid = target_base_quantity &gt; 0;
-    <b>let</b> input_fee_rate = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(
-        <a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>(),
-        taker_fee,
-    );
     <b>let</b> <a href="../orderbook/book.md#orderbook_book_lot_size">lot_size</a> = self.<a href="../orderbook/book.md#orderbook_book_lot_size">lot_size</a>;
     <b>let</b> <b>mut</b> input_quantity = 0; // This will be quote <b>for</b> bid, base <b>for</b> ask (may include fees)
     <b>let</b> <b>mut</b> output_accumulated = 0; // This will be base <b>for</b> bid, quote <b>for</b> ask
@@ -1252,56 +1255,41 @@ Returns (base_result, quote_result, deep_quantity_required)
     <b>let</b> max_fills = <a href="../orderbook/constants.md#orderbook_constants_max_fills">constants::max_fills</a>();
     <b>let</b> <b>mut</b> current_fills = 0;
     <b>let</b> target = <b>if</b> (is_bid) target_base_quantity <b>else</b> target_quote_quantity;
-    <b>while</b> (!ref.is_null() && output_accumulated &lt; target && current_fills &lt; max_fills) {
+    <b>let</b> required = <a href="../orderbook/book.md#orderbook_book_gross_output_for_net">gross_output_for_net</a>(target, taker_fee, pay_with_myso);
+    <b>if</b> (target &gt; 0 && required == 0) {
+        <b>return</b> (0, 0, 0)
+    };
+    <b>while</b> (!ref.is_null() && output_accumulated &lt; required && current_fills &lt; max_fills) {
         <b>let</b> <a href="../orderbook/order.md#orderbook_order">order</a> = slice_borrow(<a href="../orderbook/book.md#orderbook_book_book_side">book_side</a>.borrow_slice(ref), offset);
         <b>let</b> cur_price = <a href="../orderbook/order.md#orderbook_order">order</a>.price();
         <b>let</b> cur_quantity = <a href="../orderbook/order.md#orderbook_order">order</a>.quantity() - <a href="../orderbook/order.md#orderbook_order">order</a>.filled_quantity();
-        <b>if</b> (current_timestamp &lt;= <a href="../orderbook/order.md#orderbook_order">order</a>.expire_timestamp()) {
-            <b>let</b> output_needed = target - output_accumulated;
+        <b>let</b> expired = current_timestamp &gt; <a href="../orderbook/order.md#orderbook_order">order</a>.expire_timestamp();
+        <b>let</b> <b>mut</b> consumed_level = expired || cur_quantity == 0;
+        <b>if</b> (!expired && cur_quantity &gt; 0) {
+            <b>let</b> before = output_accumulated;
+            <b>let</b> output_needed = required - output_accumulated;
             <b>if</b> (is_bid) {
-                // Buying base with quote: find smallest lot-multiple &gt;= output_needed, capped by cur_quantity
                 <b>let</b> target_lots = <a href="../orderbook/book.md#orderbook_book_round_up_to_lot_size">round_up_to_lot_size</a>(output_needed, <a href="../orderbook/book.md#orderbook_book_lot_size">lot_size</a>);
                 <b>let</b> matched_base = target_lots.min(cur_quantity);
-                <b>if</b> (matched_base &gt; 0) {
-                    output_accumulated = output_accumulated + matched_base;
-                    <b>let</b> matched_quote = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(matched_base, cur_price);
-                    // Calculate quote needed including fees
-                    <b>if</b> (pay_with_myso) {
-                        input_quantity = input_quantity + matched_quote;
-                    } <b>else</b> {
-                        // Need extra quote to cover fees (fees taken from input)
-                        <b>let</b> quote_with_fee = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(
-                            matched_quote,
-                            <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() + input_fee_rate,
-                        );
-                        input_quantity = input_quantity + quote_with_fee;
-                    }
-                };
                 <b>if</b> (matched_base == 0) <b>break</b>;
+                output_accumulated = output_accumulated + matched_base;
+                input_quantity = input_quantity + <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(matched_base, cur_price);
+                consumed_level = matched_base == cur_quantity;
             } <b>else</b> {
-                // Selling base <b>for</b> quote: find smallest lot-multiple of base that yields &gt;= output_needed quote
                 <b>let</b> base_for_quote = <a href="../orderbook/math.md#orderbook_math_div_round_up">math::div_round_up</a>(output_needed, cur_price);
                 <b>let</b> target_lots = <a href="../orderbook/book.md#orderbook_book_round_up_to_lot_size">round_up_to_lot_size</a>(base_for_quote, <a href="../orderbook/book.md#orderbook_book_lot_size">lot_size</a>);
                 <b>let</b> matched_base = target_lots.min(cur_quantity);
-                <b>if</b> (matched_base &gt; 0) {
-                    traded_base = traded_base + matched_base;
-                    <b>let</b> matched_quote = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(matched_base, cur_price);
-                    output_accumulated = output_accumulated + matched_quote;
-                    // Calculate base needed including fees
-                    <b>if</b> (pay_with_myso) {
-                        input_quantity = input_quantity + matched_base;
-                    } <b>else</b> {
-                        // Need extra base to cover fees (fees taken from input)
-                        <b>let</b> base_with_fee = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(
-                            matched_base,
-                            <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() + input_fee_rate,
-                        );
-                        input_quantity = input_quantity + base_with_fee;
-                    }
-                };
                 <b>if</b> (matched_base == 0) <b>break</b>;
-            }
+                traded_base = traded_base + matched_base;
+                output_accumulated = output_accumulated + <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(matched_base, cur_price);
+                input_quantity = input_quantity + matched_base;
+                consumed_level = matched_base == cur_quantity;
+            };
+            // A zero-quote match cannot reach the target. Leave this level instead of spinning.
+            <b>if</b> (output_accumulated == before) <b>break</b>;
         };
+        // A short estimate must not skip size that is still resting on this <a href="../orderbook/order.md#orderbook_order">order</a>.
+        <b>if</b> (!consumed_level && output_accumulated &lt; required) <b>continue</b>;
         (ref, offset) = <b>if</b> (is_bid) <a href="../orderbook/book.md#orderbook_book_book_side">book_side</a>.next_slice(ref, offset)
         <b>else</b> <a href="../orderbook/book.md#orderbook_book_book_side">book_side</a>.prev_slice(ref, offset);
         current_fills = current_fills + 1;
@@ -1325,21 +1313,64 @@ Returns (base_result, quote_result, deep_quantity_required)
         };
         <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(taker_fee, fee_quantity.myso())
     };
-    // Check <b>if</b> we accumulated enough and meets <a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>
+    <b>let</b> net_out = <a href="../orderbook/book.md#orderbook_book_net_received">net_received</a>(output_accumulated, taker_fee, pay_with_myso);
     <b>let</b> sufficient = <b>if</b> (is_bid) {
-        output_accumulated &gt;= target_base_quantity && output_accumulated &gt;= self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>
+        net_out &gt;= target_base_quantity && output_accumulated &gt;= self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>
     } <b>else</b> {
-        output_accumulated &gt;= target_quote_quantity && traded_base &gt;= self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>
+        net_out &gt;= target_quote_quantity && traded_base &gt;= self.<a href="../orderbook/book.md#orderbook_book_min_size">min_size</a>
     };
     <b>if</b> (!sufficient) {
-        (0, 0, 0) // Couldn't satisfy the requirement
+        (0, 0, 0)
+    } <b>else</b> <b>if</b> (is_bid) {
+        (net_out, input_quantity, myso_fee)
     } <b>else</b> {
-        <b>if</b> (is_bid) {
-            (output_accumulated, input_quantity, myso_fee)
-        } <b>else</b> {
-            (input_quantity, output_accumulated, myso_fee)
-        }
+        (input_quantity, net_out, myso_fee)
     }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_book_gross_output_for_net"></a>
+
+## Function `gross_output_for_net`
+
+Smallest gross output whose received-asset net is at least <code>target</code>.
+<code>0</code> means no representable gross can pay the fee and still leave <code>target</code>.
+
+
+<pre><code><b>fun</b> <a href="../orderbook/book.md#orderbook_book_gross_output_for_net">gross_output_for_net</a>(target: u64, taker_fee: u64, pay_with_myso: bool): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/book.md#orderbook_book_gross_output_for_net">gross_output_for_net</a>(target: u64, taker_fee: u64, pay_with_myso: bool): u64 {
+    <b>if</b> (pay_with_myso || target == 0 || taker_fee == 0) {
+        <b>return</b> target
+    };
+    <b>let</b> scale = 1_000_000_000u128;
+    <b>let</b> product = (taker_fee <b>as</b> u128) * (<a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>() <b>as</b> u128);
+    <b>let</b> scale_sq = scale * scale;
+    <b>if</b> (product &gt;= scale_sq) {
+        <b>return</b> 0
+    };
+    <b>let</b> denom = scale_sq - product;
+    <b>let</b> numer = (target <b>as</b> u128) * scale_sq;
+    <b>let</b> rounded = (numer + denom - 1) / denom;
+    <b>if</b> (rounded &gt; 18_446_744_073_709_551_615u128) {
+        <b>return</b> 0
+    };
+    <b>let</b> <b>mut</b> gross = rounded <b>as</b> u64;
+    <b>while</b> (gross &gt; target && <a href="../orderbook/book.md#orderbook_book_net_received">net_received</a>(gross - 1, taker_fee, <b>false</b>) &gt;= target) {
+        gross = gross - 1;
+    };
+    gross
 }
 </code></pre>
 

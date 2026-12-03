@@ -27,6 +27,7 @@ Implements features like comments, reposts, and quotes
 -  [Struct `PostConfig`](#social_contracts_post_PostConfig)
 -  [Struct `PostParametersUpdatedEvent`](#social_contracts_post_PostParametersUpdatedEvent)
 -  [Struct `PostCreatedEvent`](#social_contracts_post_PostCreatedEvent)
+-  [Struct `PostMediaAssetsAttachedEvent`](#social_contracts_post_PostMediaAssetsAttachedEvent)
 -  [Struct `CommentCreatedEvent`](#social_contracts_post_CommentCreatedEvent)
 -  [Struct `RepostEvent`](#social_contracts_post_RepostEvent)
 -  [Struct `RepostRemovedEvent`](#social_contracts_post_RepostRemovedEvent)
@@ -111,6 +112,7 @@ Implements features like comments, reposts, and quotes
 -  [Function `assert_tip_spend_limit`](#social_contracts_post_assert_tip_spend_limit)
 -  [Function `create_post_internal`](#social_contracts_post_create_post_internal)
 -  [Function `emit_post_media_asset_usages`](#social_contracts_post_emit_post_media_asset_usages)
+-  [Function `append_media_asset_ids`](#social_contracts_post_append_media_asset_ids)
 -  [Function `share_post`](#social_contracts_post_share_post)
 -  [Function `assert_post_access_mydata_binding`](#social_contracts_post_assert_post_access_mydata_binding)
 -  [Function `assert_post_access_mydata_object_binding`](#social_contracts_post_assert_post_access_mydata_object_binding)
@@ -153,14 +155,19 @@ Implements features like comments, reposts, and quotes
 -  [Function `validate_binding`](#social_contracts_post_validate_binding)
 -  [Function `write_usage_decision_for_binding`](#social_contracts_post_write_usage_decision_for_binding)
 -  [Function `record_embedded_bindings`](#social_contracts_post_record_embedded_bindings)
+-  [Function `record_embedded_bindings_from_parts`](#social_contracts_post_record_embedded_bindings_from_parts)
 -  [Function `refresh_post_asset_usage_decision`](#social_contracts_post_refresh_post_asset_usage_decision)
 -  [Function `submit_candidate_revenue_manifest`](#social_contracts_post_submit_candidate_revenue_manifest)
+-  [Function `submit_candidate_revenue_manifest_from_parts`](#social_contracts_post_submit_candidate_revenue_manifest_from_parts)
 -  [Function `deny_container_usage`](#social_contracts_post_deny_container_usage)
 -  [Function `lift_container_usage_denial`](#social_contracts_post_lift_container_usage_denial)
 -  [Function `set_composition_result`](#social_contracts_post_set_composition_result)
 -  [Function `clear_composition_data`](#social_contracts_post_clear_composition_data)
 -  [Function `clear_poc_data`](#social_contracts_post_clear_poc_data)
 -  [Function `increment_composition_disputes_submitted`](#social_contracts_post_increment_composition_disputes_submitted)
+-  [Function `open_composition_disputes`](#social_contracts_post_open_composition_disputes)
+-  [Function `mark_composition_dispute_opened`](#social_contracts_post_mark_composition_dispute_opened)
+-  [Function `mark_composition_dispute_closed`](#social_contracts_post_mark_composition_dispute_closed)
 -  [Function `increment_poc_disputes_submitted`](#social_contracts_post_increment_poc_disputes_submitted)
 -  [Function `deposit_coin_to_beneficiary_vault`](#social_contracts_post_deposit_coin_to_beneficiary_vault)
 -  [Function `tip_repost`](#social_contracts_post_tip_repost)
@@ -265,6 +272,8 @@ Implements features like comments, reposts, and quotes
 <b>use</b> <a href="../myso/vec_map.md#myso_vec_map">myso::vec_map</a>;
 <b>use</b> <a href="../myso/vec_set.md#myso_vec_set">myso::vec_set</a>;
 <b>use</b> <a href="../myso/versioned.md#myso_versioned">myso::versioned</a>;
+<b>use</b> <a href="../orderbook/constants.md#orderbook_constants">orderbook::constants</a>;
+<b>use</b> <a href="../orderbook/registry.md#orderbook_registry">orderbook::registry</a>;
 <b>use</b> <a href="../social_contracts/ai_credit.md#social_contracts_ai_credit">social_contracts::ai_credit</a>;
 <b>use</b> <a href="../social_contracts/block_list.md#social_contracts_block_list">social_contracts::block_list</a>;
 <b>use</b> <a href="../social_contracts/media_asset.md#social_contracts_derivative_graph">social_contracts::derivative_graph</a>;
@@ -288,6 +297,7 @@ Implements features like comments, reposts, and quotes
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
 <b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
 <b>use</b> <a href="../std/u128.md#std_u128">std::u128</a>;
+<b>use</b> <a href="../std/u64.md#std_u64">std::u64</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
@@ -1647,6 +1657,43 @@ Post created event
 </dd>
 <dt>
 <code><a href="../social_contracts/post.md#social_contracts_post_action_identity_class">action_identity_class</a>: u8</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_post_PostMediaAssetsAttachedEvent"></a>
+
+## Struct `PostMediaAssetsAttachedEvent`
+
+Oracle appended resolved MediaAsset IDs to an existing post; <code><a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a></code> is the full list after append.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/post.md#social_contracts_post_PostMediaAssetsAttachedEvent">PostMediaAssetsAttachedEvent</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>post_id: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code><a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>: vector&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>timestamp: u64</code>
 </dt>
 <dd>
 </dd>
@@ -3709,6 +3756,16 @@ Event/indexer tags for [<code><a href="../social_contracts/post.md#social_contra
 
 
 
+<a name="social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY"></a>
+
+Count of staked PoC disputes currently in voting; composition re-analysis is blocked while > 0.
+
+
+<pre><code><b>const</b> <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>: vector&lt;u8&gt; = vector[111, 112, 101, 110, 95, 99, 111, 109, 112, 111, 115, 105, 116, 105, 111, 110, 95, 100, 105, 115, 112, 117, 116, 101, 115];
+</code></pre>
+
+
+
 <a name="social_contracts_post_SPOT_ANALYSIS_DF_KEY"></a>
 
 
@@ -5703,6 +5760,63 @@ Internal function to create a post object (not yet shared).
         );
         i = i + 1;
     };
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_post_append_media_asset_ids"></a>
+
+## Function `append_media_asset_ids`
+
+Appends oracle-resolved asset IDs after the existing ones (never removes or reorders).
+IDs already on the post are skipped. Returns the IDs actually appended.
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_append_media_asset_ids">append_media_asset_ids</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>, ids: vector&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): vector&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_append_media_asset_ids">append_media_asset_ids</a>(
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>,
+    ids: vector&lt;ID&gt;,
+    clock: &Clock,
+): vector&lt;ID&gt; {
+    <b>let</b> post_id = object::uid_to_address(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id);
+    <b>let</b> <b>mut</b> appended = vector::empty&lt;ID&gt;();
+    <b>let</b> len = vector::length(&ids);
+    <b>let</b> <b>mut</b> i = 0;
+    <b>while</b> (i &lt; len) {
+        <b>let</b> id = *vector::borrow(&ids, i);
+        <b>if</b> (!vector::contains(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.<a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>, &id)) {
+            <b>assert</b>!(vector::length(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.<a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>) &lt; <a href="../social_contracts/post.md#social_contracts_post_MAX_MEDIA_URLS">MAX_MEDIA_URLS</a>, <a href="../social_contracts/post.md#social_contracts_post_ETooManyMediaUrls">ETooManyMediaUrls</a>);
+            <b>let</b> position = vector::length(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.<a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>);
+            vector::push_back(&<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post">post</a>.<a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>, id);
+            vector::push_back(&<b>mut</b> appended, id);
+            <a href="../social_contracts/media_asset.md#social_contracts_media_asset_emit_media_asset_used">media_asset::emit_media_asset_used</a>(
+                post_id,
+                <a href="../social_contracts/media_asset.md#social_contracts_media_asset_container_post">media_asset::container_post</a>(),
+                id,
+                <a href="../social_contracts/media_asset.md#social_contracts_media_asset_usage_social_post">media_asset::usage_social_post</a>(),
+                (position <b>as</b> u8),
+                clock,
+            );
+        };
+        i = i + 1;
+    };
+    event::emit(<a href="../social_contracts/post.md#social_contracts_post_PostMediaAssetsAttachedEvent">PostMediaAssetsAttachedEvent</a> {
+        post_id,
+        <a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>: <a href="../social_contracts/post.md#social_contracts_post">post</a>.<a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>,
+        timestamp: clock::timestamp_ms(clock),
+    });
+    appended
 }
 </code></pre>
 
@@ -8436,6 +8550,67 @@ Oracle records embedded asset bindings detected during composition analysis.
 
 </details>
 
+<a name="social_contracts_post_record_embedded_bindings_from_parts"></a>
+
+## Function `record_embedded_bindings_from_parts`
+
+<code><a href="../social_contracts/post.md#social_contracts_post_record_embedded_bindings">record_embedded_bindings</a></code> with each binding field as its own list.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_record_embedded_bindings_from_parts">record_embedded_bindings_from_parts</a>(oracle: <b>address</b>, <a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>, binding_ids: vector&lt;u64&gt;, source_asset_ids: vector&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;, usage_classes: vector&lt;u8&gt;, stems: vector&lt;u8&gt;, media_components: vector&lt;u8&gt;, evidence_commitments: vector&lt;<a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;vector&lt;u8&gt;&gt;&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_record_embedded_bindings_from_parts">record_embedded_bindings_from_parts</a>(
+    oracle: <b>address</b>,
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>,
+    binding_ids: vector&lt;u64&gt;,
+    source_asset_ids: vector&lt;ID&gt;,
+    usage_classes: vector&lt;u8&gt;,
+    stems: vector&lt;u8&gt;,
+    media_components: vector&lt;u8&gt;,
+    evidence_commitments: vector&lt;Option&lt;vector&lt;u8&gt;&gt;&gt;,
+    clock: &Clock,
+    ctx: &<b>mut</b> TxContext,
+) {
+    <b>let</b> len = vector::length(&binding_ids);
+    <b>assert</b>!(
+        vector::length(&source_asset_ids) == len
+            && vector::length(&usage_classes) == len
+            && vector::length(&stems) == len
+            && vector::length(&media_components) == len
+            && vector::length(&evidence_commitments) == len,
+        <a href="../social_contracts/post.md#social_contracts_post_EInvalidBinding">EInvalidBinding</a>,
+    );
+    <b>let</b> <b>mut</b> bindings = vector::empty&lt;<a href="../social_contracts/post.md#social_contracts_post_EmbeddedAssetBinding">EmbeddedAssetBinding</a>&gt;();
+    <b>let</b> <b>mut</b> i = 0;
+    <b>while</b> (i &lt; len) {
+        vector::push_back(
+            &<b>mut</b> bindings,
+            <a href="../social_contracts/post.md#social_contracts_post_EmbeddedAssetBinding">EmbeddedAssetBinding</a> {
+                binding_id: *vector::borrow(&binding_ids, i),
+                source_asset_id: *vector::borrow(&source_asset_ids, i),
+                usage_class: *vector::borrow(&usage_classes, i),
+                stem: *vector::borrow(&stems, i),
+                media_component: *vector::borrow(&media_components, i),
+                evidence_commitment: *vector::borrow(&evidence_commitments, i),
+            },
+        );
+        i = i + 1;
+    };
+    <a href="../social_contracts/post.md#social_contracts_post_record_embedded_bindings">record_embedded_bindings</a>(oracle, <a href="../social_contracts/post.md#social_contracts_post">post</a>, bindings, clock, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="social_contracts_post_refresh_post_asset_usage_decision"></a>
 
 ## Function `refresh_post_asset_usage_decision`
@@ -8510,6 +8685,55 @@ Oracle submits a candidate revenue manifest for indexer materialization.
         entries_json: entries,
         timestamp,
     });
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_post_submit_candidate_revenue_manifest_from_parts"></a>
+
+## Function `submit_candidate_revenue_manifest_from_parts`
+
+<code><a href="../social_contracts/post.md#social_contracts_post_submit_candidate_revenue_manifest">submit_candidate_revenue_manifest</a></code> with manifest entries as parallel primitive vectors.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_submit_candidate_revenue_manifest_from_parts">submit_candidate_revenue_manifest_from_parts</a>(oracle: <b>address</b>, <a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>, beneficiaries: vector&lt;<b>address</b>&gt;, share_bps: vector&lt;u64&gt;, source_asset_ids: vector&lt;<a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;&gt;, payout_modes: vector&lt;u8&gt;, manifest_version: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_submit_candidate_revenue_manifest_from_parts">submit_candidate_revenue_manifest_from_parts</a>(
+    oracle: <b>address</b>,
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>,
+    beneficiaries: vector&lt;<b>address</b>&gt;,
+    share_bps: vector&lt;u64&gt;,
+    source_asset_ids: vector&lt;Option&lt;ID&gt;&gt;,
+    payout_modes: vector&lt;u8&gt;,
+    manifest_version: u64,
+    clock: &Clock,
+    ctx: &<b>mut</b> TxContext,
+) {
+    <b>let</b> manifest = <a href="../social_contracts/media_asset.md#social_contracts_media_asset_revenue_manifest_from_parts">media_asset::revenue_manifest_from_parts</a>(
+        beneficiaries,
+        share_bps,
+        source_asset_ids,
+        payout_modes,
+    );
+    <b>assert</b>!(option::is_some(&manifest), <a href="../social_contracts/post.md#social_contracts_post_EInvalidManifest">EInvalidManifest</a>);
+    <a href="../social_contracts/post.md#social_contracts_post_submit_candidate_revenue_manifest">submit_candidate_revenue_manifest</a>(
+        oracle,
+        <a href="../social_contracts/post.md#social_contracts_post">post</a>,
+        option::destroy_some(manifest),
+        manifest_version,
+        clock,
+        ctx,
+    );
 }
 </code></pre>
 
@@ -8771,6 +8995,92 @@ Increment after each successful composition dispute submission.
 
 </details>
 
+<a name="social_contracts_post_open_composition_disputes"></a>
+
+## Function `open_composition_disputes`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_open_composition_disputes">open_composition_disputes</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_open_composition_disputes">open_composition_disputes</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>): u64 {
+    <b>if</b> (df::exists_with_type&lt;vector&lt;u8&gt;, u64&gt;(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>)) {
+        *df::borrow(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>)
+    } <b>else</b> {
+        0
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_post_mark_composition_dispute_opened"></a>
+
+## Function `mark_composition_dispute_opened`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_mark_composition_dispute_opened">mark_composition_dispute_opened</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_mark_composition_dispute_opened">mark_composition_dispute_opened</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>) {
+    <b>if</b> (df::exists_with_type&lt;vector&lt;u8&gt;, u64&gt;(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>)) {
+        <b>let</b> count = df::borrow_mut&lt;vector&lt;u8&gt;, u64&gt;(&<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>);
+        *count = *count + 1;
+    } <b>else</b> {
+        df::add(&<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>, 1u64);
+    };
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_post_mark_composition_dispute_closed"></a>
+
+## Function `mark_composition_dispute_closed`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_mark_composition_dispute_closed">mark_composition_dispute_closed</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_mark_composition_dispute_closed">mark_composition_dispute_closed</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>) {
+    <b>if</b> (df::exists_with_type&lt;vector&lt;u8&gt;, u64&gt;(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>)) {
+        <b>let</b> count = df::borrow_mut&lt;vector&lt;u8&gt;, u64&gt;(&<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_OPEN_COMPOSITION_DISPUTES_DF_KEY">OPEN_COMPOSITION_DISPUTES_DF_KEY</a>);
+        <b>if</b> (*count &gt; 0) {
+            *count = *count - 1;
+        };
+    };
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="social_contracts_post_increment_poc_disputes_submitted"></a>
 
 ## Function `increment_poc_disputes_submitted`
@@ -8996,6 +9306,7 @@ Pass the shared <code>PoCBeneficiaryVault</code> for each post when manifest ent
 ## Function `tip_comment`
 
 Tip a comment; split per <code><a href="../social_contracts/post.md#social_contracts_post_PostConfig">PostConfig</a></code> with manifest-based routing on the post owner's share.
+When the commenter owns the post, the full tip goes to the commenter (no post-owner split).
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_tip_comment">tip_comment</a>&lt;T&gt;(comment: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Comment">social_contracts::post::Comment</a>, <a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>, config: &<a href="../social_contracts/post.md#social_contracts_post_PostConfig">social_contracts::post::PostConfig</a>, beneficiary_vault: &<b>mut</b> <a href="../social_contracts/proof_of_creativity.md#social_contracts_poc_vault_PoCBeneficiaryVault">social_contracts::poc_vault::PoCBeneficiaryVault</a>, coin: &<b>mut</b> <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;T&gt;, amount: u64, min_vault_deposit_amount: u64, memory_account: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryAccount">social_contracts::memory::MemoryAccount</a>, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
@@ -9024,13 +9335,29 @@ Tip a comment; split per <code><a href="../social_contracts/post.md#social_contr
     <a href="../social_contracts/post.md#social_contracts_post_assert_tip_spend_limit">assert_tip_spend_limit</a>(memory_account, amount, ctx);
     <b>assert</b>!(tipper != comment.owner, <a href="../social_contracts/post.md#social_contracts_post_ESelfTipping">ESelfTipping</a>);
     <b>assert</b>!(<a href="../social_contracts/post.md#social_contracts_post_allow_tips">allow_tips</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>), <a href="../social_contracts/post.md#social_contracts_post_ETipsNotAllowed">ETipsNotAllowed</a>);
+    <b>let</b> ct = type_name::with_defining_ids&lt;T&gt;();
+    // <b>Self</b>-comment on own <a href="../social_contracts/post.md#social_contracts_post">post</a>, or the <a href="../social_contracts/post.md#social_contracts_post">post</a> owner tipping: pay the commenter in full; skip <a href="../social_contracts/post.md#social_contracts_post">post</a>-owner / manifest split.
+    <b>if</b> (comment.owner == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner || tipper == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner) {
+        <b>let</b> commenter_tip = coin::split(coin, amount, ctx);
+        transfer::public_transfer(commenter_tip, comment.owner);
+        <b>assert</b>!(comment.tips_received &lt;= <a href="../social_contracts/post.md#social_contracts_post_MAX_U64">MAX_U64</a> - amount, <a href="../social_contracts/post.md#social_contracts_post_EOverflow">EOverflow</a>);
+        comment.tips_received = comment.tips_received + amount;
+        event::emit(<a href="../social_contracts/post.md#social_contracts_post_TipEvent">TipEvent</a> {
+            object_id: object::uid_to_address(&comment.id),
+            from: tipper,
+            to: comment.owner,
+            amount,
+            coin_type: ct,
+            is_post: <b>false</b>,
+        });
+        <b>return</b>
+    };
     <b>let</b> commenter_amount = (amount * config.commenter_tip_percentage) / 100;
     <b>let</b> post_owner_amount = amount - commenter_amount;
     <b>let</b> commenter_tip = coin::split(coin, commenter_amount, ctx);
     transfer::public_transfer(commenter_tip, comment.owner);
     <b>let</b> po = <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner;
     <b>let</b> poid = object::uid_to_address(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id);
-    <b>let</b> ct = type_name::with_defining_ids&lt;T&gt;();
     <b>let</b> post_owner_actual_received = <a href="../social_contracts/post.md#social_contracts_post_apply_revenue_manifest_coin">apply_revenue_manifest_coin</a>&lt;T&gt;(
         <a href="../social_contracts/post.md#social_contracts_post">post</a>,
         beneficiary_vault,
@@ -9078,9 +9405,10 @@ Tip a comment; split per <code><a href="../social_contracts/post.md#social_contr
 ## Function `tip_comment_simple`
 
 Like [<code><a href="../social_contracts/post.md#social_contracts_post_tip_comment">tip_comment</a></code>] but without a <code>PoCBeneficiaryVault</code> / Clock / min vault deposit.
-Only for posts where [<code><a href="../social_contracts/post.md#social_contracts_post_tip_post_requires_beneficiary_vault_for_amount">tip_post_requires_beneficiary_vault_for_amount</a></code>] is false for the
-**post-owner slice** of this tip. If an escrow deposit is required, aborts with
-[<code><a href="../social_contracts/post.md#social_contracts_post_ETipPostRequiresBeneficiaryVault">ETipPostRequiresBeneficiaryVault</a></code>].
+When the commenter owns the post, the full tip goes to the commenter (no post-owner split
+and no vault check). Otherwise only for posts where
+[<code><a href="../social_contracts/post.md#social_contracts_post_tip_post_requires_beneficiary_vault_for_amount">tip_post_requires_beneficiary_vault_for_amount</a></code>] is false for the **post-owner slice** of
+this tip. If an escrow deposit is required, aborts with [<code><a href="../social_contracts/post.md#social_contracts_post_ETipPostRequiresBeneficiaryVault">ETipPostRequiresBeneficiaryVault</a></code>].
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_tip_comment_simple">tip_comment_simple</a>&lt;T&gt;(comment: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Comment">social_contracts::post::Comment</a>, <a href="../social_contracts/post.md#social_contracts_post">post</a>: &<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>, config: &<a href="../social_contracts/post.md#social_contracts_post_PostConfig">social_contracts::post::PostConfig</a>, coin: &<b>mut</b> <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;T&gt;, amount: u64, memory_account: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryAccount">social_contracts::memory::MemoryAccount</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
@@ -9106,6 +9434,23 @@ Only for posts where [<code><a href="../social_contracts/post.md#social_contract
     <a href="../social_contracts/post.md#social_contracts_post_assert_tip_spend_limit">assert_tip_spend_limit</a>(memory_account, amount, ctx);
     <b>assert</b>!(tipper != comment.owner, <a href="../social_contracts/post.md#social_contracts_post_ESelfTipping">ESelfTipping</a>);
     <b>assert</b>!(<a href="../social_contracts/post.md#social_contracts_post_allow_tips">allow_tips</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>), <a href="../social_contracts/post.md#social_contracts_post_ETipsNotAllowed">ETipsNotAllowed</a>);
+    <b>let</b> ct = type_name::with_defining_ids&lt;T&gt;();
+    // <b>Self</b>-comment on own <a href="../social_contracts/post.md#social_contracts_post">post</a>, or the <a href="../social_contracts/post.md#social_contracts_post">post</a> owner tipping: pay the commenter in full; skip <a href="../social_contracts/post.md#social_contracts_post">post</a>-owner / manifest split.
+    <b>if</b> (comment.owner == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner || tipper == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner) {
+        <b>let</b> commenter_tip = coin::split(coin, amount, ctx);
+        transfer::public_transfer(commenter_tip, comment.owner);
+        <b>assert</b>!(comment.tips_received &lt;= <a href="../social_contracts/post.md#social_contracts_post_MAX_U64">MAX_U64</a> - amount, <a href="../social_contracts/post.md#social_contracts_post_EOverflow">EOverflow</a>);
+        comment.tips_received = comment.tips_received + amount;
+        event::emit(<a href="../social_contracts/post.md#social_contracts_post_TipEvent">TipEvent</a> {
+            object_id: object::uid_to_address(&comment.id),
+            from: tipper,
+            to: comment.owner,
+            amount,
+            coin_type: ct,
+            is_post: <b>false</b>,
+        });
+        <b>return</b>
+    };
     <b>let</b> commenter_amount = (amount * config.commenter_tip_percentage) / 100;
     <b>let</b> post_owner_amount = amount - commenter_amount;
     <b>assert</b>!(
@@ -9116,7 +9461,6 @@ Only for posts where [<code><a href="../social_contracts/post.md#social_contract
     transfer::public_transfer(commenter_tip, comment.owner);
     <b>let</b> po = <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner;
     <b>let</b> poid = object::uid_to_address(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id);
-    <b>let</b> ct = type_name::with_defining_ids&lt;T&gt;();
     <b>let</b> post_owner_actual_received = <a href="../social_contracts/post.md#social_contracts_post_apply_revenue_manifest_coin_without_beneficiary_vault">apply_revenue_manifest_coin_without_beneficiary_vault</a>&lt;T&gt;(
         <a href="../social_contracts/post.md#social_contracts_post">post</a>,
         po,
@@ -10261,7 +10605,8 @@ Get the tips received for a post
 
 ## Function `get_comment_tips_received`
 
-Get the tips received for a comment (commenter share of tip_comment / tip_comment_simple).
+Get the tips received for a comment (commenter share of tip_comment / tip_comment_simple;
+the full tip amount when the commenter owns the post).
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_get_comment_tips_received">get_comment_tips_received</a>(comment: &<a href="../social_contracts/post.md#social_contracts_post_Comment">social_contracts::post::Comment</a>): u64

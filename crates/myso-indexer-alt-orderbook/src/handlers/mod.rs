@@ -44,18 +44,18 @@ impl EventMeta {
             sender: tx.transaction.sender().to_string().into(),
             checkpoint: checkpoint.summary.sequence_number as i64,
             checkpoint_timestamp_ms: checkpoint.summary.timestamp_ms as i64,
-            package: try_extract_move_call_package(tx).unwrap_or_default().into(),
+            package: "".into(),
             event_index: 0,
         }
     }
 
-    pub fn with_index(&self, index: usize) -> Self {
+    pub fn with_event(&self, index: usize, event: &myso_types::event::Event) -> Self {
         Self {
             digest: Arc::clone(&self.digest),
             sender: Arc::clone(&self.sender),
             checkpoint: self.checkpoint,
             checkpoint_timestamp_ms: self.checkpoint_timestamp_ms,
-            package: Arc::clone(&self.package),
+            package: event.package_id.to_string().into(),
             event_index: index,
         }
     }
@@ -149,7 +149,7 @@ macro_rules! define_handler {
                     for (index, ev) in events.data.iter().enumerate() {
                         if <$event>::matches_event_type(&ev.type_, self.env) {
                             let $ev: $event = bcs::from_bytes(&ev.contents)?;
-                            let $meta = base_meta.with_index(index);
+                            let $meta = base_meta.with_event(index, ev);
                             results.push($body);
                             tracing::debug!("Observed {} event", $proc_name);
                         }
@@ -193,7 +193,6 @@ pub mod maintainer_fees_withdrawn_handler;
 pub mod margin_manager_created_handler;
 pub mod margin_pool_config_updated_handler;
 pub mod margin_pool_created_handler;
-pub mod myso_burned_handler;
 pub mod order_fill_handler;
 pub mod order_update_handler;
 pub mod orderbook_pool_config_updated_handler;
@@ -203,17 +202,12 @@ pub mod orderbook_pool_updated_registry_handler;
 pub mod pause_cap_updated_handler;
 pub mod pool_created_handler;
 pub mod pool_price_handler;
-pub mod proposals_handler;
 pub mod protocol_fees_increased_handler;
 pub mod protocol_fees_withdrawn_handler;
-pub mod rebates_handler;
-pub mod referral_fee_event_handler;
-pub mod referral_fees_claimed_handler;
-pub mod stakes_handler;
 pub mod supplier_cap_minted_handler;
 pub mod supply_referral_minted_handler;
 pub mod trade_params_update_handler;
-pub mod vote_handler;
+pub mod unrebated_fees_accrued_handler;
 pub mod withdraw_collateral_handler;
 
 pub(crate) fn is_orderbook_tx(
@@ -261,14 +255,4 @@ pub(crate) fn is_orderbook_tx(
     });
 
     has_orderbook_call
-}
-
-pub(crate) fn try_extract_move_call_package(tx: &ExecutedTransaction) -> Option<String> {
-    let txn_kind = tx.transaction.kind();
-    let first_command = txn_kind.iter_commands().next()?;
-    if let Command::MoveCall(move_call) = first_command {
-        Some(move_call.package.to_string())
-    } else {
-        None
-    }
 }

@@ -5,7 +5,7 @@
 /// `Fill` struct represents the results of a match between two orders.
 module orderbook::fill;
 
-use orderbook::{balances::{Self, Balances}, myso_price::OrderMySoPrice};
+use orderbook::{balances::{Self, Balances}, constants, myso_price::OrderMySoPrice};
 
 // === Structs ===
 /// Fill struct represents the results of a match between two orders.
@@ -39,10 +39,16 @@ public struct Fill has copy, drop, store {
     taker_fee: u64,
     // Whether taker_fee is MYSO
     taker_fee_is_myso: bool,
+    // 0 native MYSO, 1 base, 2 quote
+    taker_fee_asset: u8,
+    // Part of taker_fee credited to the maker, in taker_fee_asset
+    maker_rebate: u64,
     // Maker fee paid for fill
     maker_fee: u64,
     // Whether maker_fee is MYSO
     maker_fee_is_myso: bool,
+    // 0 native MYSO, 1 base, 2 quote
+    maker_fee_asset: u8,
 }
 
 // === Public-View Functions ===
@@ -102,12 +108,24 @@ public fun taker_fee_is_myso(self: &Fill): bool {
     self.taker_fee_is_myso
 }
 
+public fun maker_rebate(self: &Fill): u64 {
+    self.maker_rebate
+}
+
 public fun maker_fee(self: &Fill): u64 {
     self.maker_fee
 }
 
 public fun maker_fee_is_myso(self: &Fill): bool {
     self.maker_fee_is_myso
+}
+
+public fun taker_fee_asset(self: &Fill): u8 {
+    self.taker_fee_asset
+}
+
+public fun maker_fee_asset(self: &Fill): u8 {
+    self.maker_fee_asset
 }
 
 // === Public-Package Functions ===
@@ -142,8 +160,11 @@ public(package) fun new(
         maker_myso_price,
         taker_fee: 0,
         taker_fee_is_myso,
+        taker_fee_asset: constants::fee_asset(taker_fee_is_myso, taker_is_bid),
+        maker_rebate: 0,
         maker_fee: 0,
         maker_fee_is_myso,
+        maker_fee_asset: constants::fee_asset(maker_fee_is_myso, !taker_is_bid),
     }
 }
 
@@ -167,21 +188,24 @@ public(package) fun get_settled_maker_quantities(self: &Fill): Balances {
 }
 
 public(package) fun set_fill_maker_fee(self: &mut Fill, fee: &Balances) {
-    if (fee.myso() > 0) {
-        self.maker_fee_is_myso = true;
-    } else {
-        self.maker_fee_is_myso = false;
-    };
-
     self.maker_fee = fee.non_zero_value();
 }
 
 public(package) fun set_fill_taker_fee(self: &mut Fill, fee: &Balances) {
-    if (fee.myso() > 0) {
-        self.taker_fee_is_myso = true;
-    } else {
-        self.taker_fee_is_myso = false;
-    };
-
     self.taker_fee = fee.non_zero_value();
+}
+
+/// The taker fee of this fill as a balance in the asset it was charged in.
+public(package) fun taker_fee_balances(self: &Fill): Balances {
+    if (self.taker_fee_is_myso) {
+        balances::new(0, 0, self.taker_fee)
+    } else if (self.taker_is_bid) {
+        balances::new(self.taker_fee, 0, 0)
+    } else {
+        balances::new(0, self.taker_fee, 0)
+    }
+}
+
+public(package) fun set_fill_maker_rebate(self: &mut Fill, rebate: &Balances) {
+    self.maker_rebate = rebate.non_zero_value();
 }

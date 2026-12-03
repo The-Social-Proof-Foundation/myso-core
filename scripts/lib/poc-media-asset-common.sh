@@ -59,6 +59,21 @@ print(hashlib.sha256(b"fingerprint:" + run_id).hexdigest())
 PY
 }
 
+# macOS /bin/bash is 3.2 and has no mapfile. Fills _commits[0] and _commits[1].
+load_deterministic_commitments() {
+    local run_id="${1:-}"
+    local lines line
+    if [[ -n "$run_id" ]]; then
+        lines="$(deterministic_commitments_for_run "$run_id")"
+    else
+        lines="$(deterministic_commitments_for_run)"
+    fi
+    _commits=()
+    while IFS= read -r line; do
+        [[ -n "$line" ]] && _commits+=("$line")
+    done <<< "$lines"
+}
+
 poc_build_post_metadata_json() {
     local content_hex="$1" fingerprint_hex="$2"
     content_hex="${content_hex#0x}"
@@ -88,7 +103,12 @@ poc_python() {
         export GRAPHQL_URL="${GRAPHQL_URL:-http://127.0.0.1:9125/graphql}"
         export POC_ORACLE_NETWORK="${POC_ORACLE_NETWORK:-localnet}"
         export MYSO_INTEGRATION_ENABLED="${MYSO_INTEGRATION_ENABLED:-true}"
-        PYTHONPATH="${poc_repo}${PYTHONPATH:+:$PYTHONPATH}" python3 "$@"
+        export MYSOCIAL_RPC_URL="${MYSOCIAL_RPC_URL:-http://127.0.0.1:9000}"
+        local py=python3
+        if [[ -x "$poc_repo/.venv/bin/python" ]]; then
+            py="$poc_repo/.venv/bin/python"
+        fi
+        PYTHONPATH="${poc_repo}${PYTHONPATH:+:$PYTHONPATH}" "$py" "$@"
     )
 }
 
@@ -224,7 +244,7 @@ create_post_post_first() {
 
     [[ -n "$media_url" ]] || media_url="$POC_DEFAULT_MEDIA_URL"
     if [[ -z "$content_hex" || -z "$fingerprint_hex" ]]; then
-        mapfile -t _commits < <(deterministic_commitments_for_run)
+        load_deterministic_commitments
         content_hex="${content_hex:-${_commits[0]}}"
         fingerprint_hex="${fingerprint_hex:-${_commits[1]}}"
     fi
@@ -342,7 +362,16 @@ from app.services.composition_submission import (
 from app.services.myso_client import init_myso_client
 
 post_id, asset_id, opts_raw = sys.argv[1:4]
-opts = json.loads(opts_raw or "{}")
+opts_raw = (opts_raw or "{}").strip()
+try:
+    opts = json.loads(opts_raw)
+except json.JSONDecodeError as exc:
+    try:
+        opts, _end = json.JSONDecoder().raw_decode(opts_raw)
+    except json.JSONDecodeError:
+        raise exc
+    if not isinstance(opts, dict):
+        raise exc
 share_bps = int(opts.get("share_bps") or 0)
 beneficiary = opts.get("beneficiary") or None
 payout_mode = int(opts.get("payout_mode") if opts.get("payout_mode") is not None else PAYOUT_WALLET)
@@ -362,7 +391,7 @@ asset = AssetVersionInput(
     share_bps=share_bps,
     beneficiary=beneficiary,
     payout_mode=payout_mode,
-    source_asset_id=opts.get("source_asset_id") or asset_id,
+    source_asset_id="" if opts.get("omit_source") else (opts.get("source_asset_id") or asset_id),
 )
 manifest_entries = [asset] if share_bps > 0 and beneficiary else None
 submission = build_composition_submission_from_assets(
@@ -384,7 +413,7 @@ print(json.dumps(result))
 PY
 )" || return 1
 
-    digest="$(echo "$out" | jq -r '.tx_hash // .digest // empty')"
+    digest="$(printf '%s\n' "$out" | awk 'BEGIN{line=""} /^\{/ {line=$0} END{print line}' | jq -r '.tx_hash // .digest // empty')"
     [[ -n "$digest" ]] || digest="$(extract_tx_digest "$out" 2>/dev/null || true)"
     [[ -n "$digest" ]] || {
         echo "analyze_post_composition did not return a tx digest" >&2

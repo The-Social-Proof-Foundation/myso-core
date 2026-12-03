@@ -22,6 +22,7 @@ module social_contracts::governance_tests {
     const USER1: address = @0x1;
     const USER2: address = @0x2;
     const USER3: address = @0x3;
+    const USER4: address = @0x4;
     const MIN_VOTING_DELAY: u64 = 1000;
     const MIN_VOTING_PERIOD: u64 = 5000;
     const QUORUM_VOTES_PERCENT: u64 = 40; // 40%
@@ -1367,6 +1368,675 @@ module social_contracts::governance_tests {
                 test_scenario::ctx(&mut scenario),
             );
             test_scenario::return_shared(username_registry);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    fun seat(scenario: &mut test_scenario::Scenario, delegate: address) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, ADMIN);
+        {
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(scenario);
+            governance::test_add_delegate(&mut registry, delegate);
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    fun reject_as(scenario: &mut test_scenario::Scenario, delegate: address, nominee: address) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, delegate);
+        {
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(scenario);
+            governance::reject_nominee(&mut registry, nominee, test_scenario::ctx(scenario));
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    fun withdraw_as(scenario: &mut test_scenario::Scenario, delegate: address, nominee: address) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, delegate);
+        {
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(scenario);
+            governance::withdraw_nominee_rejection(&mut registry, nominee, test_scenario::ctx(scenario));
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    fun rate(scenario: &mut test_scenario::Scenario, voter: address, target: address, upvote: bool) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, voter);
+        {
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(scenario);
+            let username_registry = test_scenario::take_shared<UsernameRegistry>(scenario);
+            governance::vote_for_delegate(
+                &mut registry,
+                &username_registry,
+                target,
+                upvote,
+                test_scenario::ctx(scenario),
+            );
+            test_scenario::return_shared(username_registry);
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    fun refresh_panel(scenario: &mut test_scenario::Scenario) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, ADMIN);
+        {
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(scenario);
+            governance::update_delegate_panel(&mut registry, test_scenario::ctx(scenario));
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    fun set_term(scenario: &mut test_scenario::Scenario, term: u64) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, ADMIN);
+        {
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(scenario);
+            let clock = test_scenario::take_shared<Clock>(scenario);
+            governance::update_platform_governance_parameters(
+                &mut registry,
+                ADMIN,
+                7,
+                term,
+                50000000,
+                5,
+                5000000,
+                3,
+                15,
+                &clock,
+                test_scenario::ctx(scenario),
+            );
+            test_scenario::return_shared(clock);
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    #[test]
+    fun test_founder_vote_generation_is_zero() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER2, b"foundervoter");
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::delegate_vote_generation(&registry, ADMIN) == 0, 0);
+            test_scenario::return_shared(registry);
+        };
+        rate(&mut scenario, USER2, ADMIN, true);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let (upvote, cycle) = governance::vote_mark(&registry, ADMIN, USER2);
+            assert!(upvote, 1);
+            assert!(cycle == 0, 2);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_unique_voter_unanimity_voids_nominee() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nom1");
+        seat(&mut scenario, USER2);
+        nominate(&mut scenario, USER1);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::is_nominated(&registry, USER1), 0);
+            assert!(governance::nominee_rejection_count(&registry, USER1) == 1, 1);
+            test_scenario::return_shared(registry);
+        };
+        reject_as(&mut scenario, USER2, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::is_nominated(&registry, USER1), 2);
+            assert!(governance::nominee_address_tracked(&registry, USER1), 3);
+            assert!(governance::nominee_barred(&registry, USER1), 4);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::EAlreadyRejectedNominee)]
+    fun test_duplicate_rejection_aborts() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nomdup");
+        seat(&mut scenario, USER2);
+        nominate(&mut scenario, USER1);
+        reject_as(&mut scenario, ADMIN, USER1);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_withdrawal_then_single_cast_does_not_void() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nomwd");
+        seat(&mut scenario, USER2);
+        nominate(&mut scenario, USER1);
+        reject_as(&mut scenario, ADMIN, USER1);
+        withdraw_as(&mut scenario, ADMIN, USER1);
+        reject_as(&mut scenario, USER2, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::is_nominated(&registry, USER1), 0);
+            assert!(governance::nominee_rejection_count(&registry, USER1) == 1, 1);
+            test_scenario::return_shared(registry);
+        };
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::is_nominated(&registry, USER1), 2);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::ENotDelegate)]
+    fun test_non_delegate_rejection_aborts() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nomnd");
+        nominate(&mut scenario, USER1);
+        reject_as(&mut scenario, USER2, USER1);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_veto_is_isolated_to_one_dao() {
+        use myso::object::ID;
+        use social_contracts::governance;
+
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        let first = {
+            test_scenario::next_tx(&mut scenario, ADMIN);
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let id = object_id(&registry);
+            test_scenario::return_shared(registry);
+            id
+        };
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        let second = {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            let id = governance::create_platform_governance(
+                7, 30, 50000000, 5, 5000000, 3, 15, &clock, test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(clock);
+            id
+        };
+        give_profile(&mut scenario, USER1, b"nomiso");
+        give_profile(&mut scenario, USER2, b"voteriso");
+        nominate_on(&mut scenario, first, USER1);
+        nominate_on(&mut scenario, second, USER1);
+        rate_on(&mut scenario, first, USER2, USER1, true);
+        rate_on(&mut scenario, second, USER2, USER1, true);
+        reject_on(&mut scenario, first, ADMIN, USER1);
+
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared_by_id<governance::GovernanceDAO>(&scenario, first);
+            assert!(!governance::is_nominated(&registry, USER1), 0);
+            test_scenario::return_shared(registry);
+            let registry_b = test_scenario::take_shared_by_id<governance::GovernanceDAO>(&scenario, second);
+            assert!(governance::is_nominated(&registry_b, USER1), 1);
+            let (up, down) = governance::nominee_vote_counts(&registry_b, USER1);
+            assert!(up == 1 && down == 0, 2);
+            test_scenario::return_shared(registry_b);
+        };
+        test_scenario::end(scenario);
+    }
+
+    fun object_id(registry: &social_contracts::governance::GovernanceDAO): myso::object::ID {
+        use myso::object;
+        object::id(registry)
+    }
+
+    fun nominate_on(scenario: &mut test_scenario::Scenario, id: myso::object::ID, nominee: address) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, nominee);
+        {
+            let mut registry = test_scenario::take_shared_by_id<governance::GovernanceDAO>(scenario, id);
+            let username_registry = test_scenario::take_shared<UsernameRegistry>(scenario);
+            governance::nominate_delegate(&mut registry, &username_registry, test_scenario::ctx(scenario));
+            test_scenario::return_shared(username_registry);
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    fun rate_on(
+        scenario: &mut test_scenario::Scenario,
+        id: myso::object::ID,
+        voter: address,
+        target: address,
+        upvote: bool,
+    ) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, voter);
+        {
+            let mut registry = test_scenario::take_shared_by_id<governance::GovernanceDAO>(scenario, id);
+            let username_registry = test_scenario::take_shared<UsernameRegistry>(scenario);
+            governance::vote_for_delegate(
+                &mut registry,
+                &username_registry,
+                target,
+                upvote,
+                test_scenario::ctx(scenario),
+            );
+            test_scenario::return_shared(username_registry);
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    fun reject_on(
+        scenario: &mut test_scenario::Scenario,
+        id: myso::object::ID,
+        delegate: address,
+        nominee: address,
+    ) {
+        use social_contracts::governance;
+        test_scenario::next_tx(scenario, delegate);
+        {
+            let mut registry = test_scenario::take_shared_by_id<governance::GovernanceDAO>(scenario, id);
+            governance::reject_nominee(&mut registry, nominee, test_scenario::ctx(scenario));
+            test_scenario::return_shared(registry);
+        };
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::ERejectionWindowClosed)]
+    fun test_reject_aborts_on_exact_boundary() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"nombound");
+        nominate(&mut scenario, USER1);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::end(scenario);
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::ERejectionWindowClosed)]
+    fun test_reject_aborts_on_catch_up() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"nomcatch");
+        nominate(&mut scenario, USER1);
+        test_scenario::skip_to_epoch(&mut scenario, 8);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_term_change_keeps_partial_ballot_until_window_closes() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nomterm");
+        seat(&mut scenario, USER2);
+        nominate(&mut scenario, USER1);
+        let cycle = {
+            test_scenario::next_tx(&mut scenario, ADMIN);
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let id = governance::nominee_cycle_id(&registry, USER1);
+            let scheduled = governance::nominee_scheduled_term_start_epoch(&registry, USER1);
+            test_scenario::return_shared(registry);
+            assert!(scheduled == 30, 0);
+            id
+        };
+        reject_as(&mut scenario, ADMIN, USER1);
+        set_term(&mut scenario, 60);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::nominee_rejection_count(&registry, USER1) == 1, 1);
+            assert!(governance::nominee_cycle_id(&registry, USER1) == cycle, 2);
+            assert!(governance::nominee_scheduled_term_start_epoch(&registry, USER1) == 30, 3);
+            assert!(governance::is_nominated(&registry, USER1), 4);
+            test_scenario::return_shared(registry);
+        };
+        reject_as(&mut scenario, USER2, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::is_nominated(&registry, USER1), 5);
+            assert!(governance::nominee_barred(&registry, USER1), 6);
+            test_scenario::return_shared(registry);
+        };
+        set_term(&mut scenario, 5);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::nominee_barred(&registry, USER1), 7);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::nominee_barred(&registry, USER1), 8);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::ERejectionWindowClosed)]
+    fun test_term_change_closes_veto_window_when_refresh_is_due() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nomclose");
+        seat(&mut scenario, USER2);
+        nominate(&mut scenario, USER1);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::skip_to_epoch(&mut scenario, 10);
+        set_term(&mut scenario, 5);
+        reject_as(&mut scenario, USER2, USER1);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_void_resets_counts_but_leaves_marks_and_tombstone() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nomreset");
+        give_profile(&mut scenario, USER2, b"upreset");
+        give_profile(&mut scenario, USER3, b"downreset");
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER2, USER1, true);
+        rate(&mut scenario, USER3, USER1, false);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::is_nominated(&registry, USER1), 0);
+            assert!(governance::nominee_address_tracked(&registry, USER1), 1);
+            let (up, cycle) = governance::vote_mark(&registry, USER1, USER2);
+            assert!(up && cycle == 1, 2);
+            let (down, cycle_down) = governance::vote_mark(&registry, USER1, USER3);
+            assert!(!down && cycle_down == 1, 3);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::ENomineeBarredThisCycle)]
+    fun test_barred_nominee_cannot_renominate_before_refresh() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        give_profile(&mut scenario, USER1, b"nombar");
+        nominate(&mut scenario, USER1);
+        reject_as(&mut scenario, ADMIN, USER1);
+        nominate(&mut scenario, USER1);
+        test_scenario::end(scenario);
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::ENoExistingVote)]
+    fun test_stale_clear_aborts_on_next_nomination() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"nomstale");
+        give_profile(&mut scenario, USER2, b"voterstale");
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER2, USER1, true);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        nominate(&mut scenario, USER1);
+        test_scenario::next_tx(&mut scenario, USER2);
+        {
+            use social_contracts::governance;
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            governance::clear_vote_for_delegate(&mut registry, USER1, test_scenario::ctx(&mut scenario));
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_next_term_nomination_starts_at_zero_and_new_vote_is_one() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"nomnext");
+        give_profile(&mut scenario, USER2, b"voternext");
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER2, USER1, true);
+        rate(&mut scenario, USER2, USER1, true);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::nominee_address_tracked(&registry, USER1), 0);
+            assert!(!governance::nominee_barred(&registry, USER1), 1);
+            test_scenario::return_shared(registry);
+        };
+        nominate(&mut scenario, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let (up, down) = governance::nominee_vote_counts(&registry, USER1);
+            assert!(up == 0 && down == 0, 2);
+            assert!(governance::nominee_cycle_id(&registry, USER1) == 2, 3);
+            let (old_up, old_cycle) = governance::vote_mark(&registry, USER1, USER2);
+            assert!(old_up && old_cycle == 1, 4);
+            test_scenario::return_shared(registry);
+        };
+        rate(&mut scenario, USER2, USER1, true);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let (up, down) = governance::nominee_vote_counts(&registry, USER1);
+            assert!(up == 1 && down == 0, 5);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_voided_nominee_is_excluded_from_panel() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"nomex");
+        give_profile(&mut scenario, USER3, b"nomother");
+        nominate(&mut scenario, USER1);
+        reject_as(&mut scenario, ADMIN, USER1);
+        nominate(&mut scenario, USER3);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::is_delegate(&registry, USER1), 0);
+            assert!(governance::is_delegate(&registry, USER3), 1);
+            assert!(!governance::nominee_address_tracked(&registry, USER1), 2);
+            test_scenario::return_shared(registry);
+        };
+        nominate(&mut scenario, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::is_nominated(&registry, USER1), 3);
+            assert!(governance::nominee_cycle_id(&registry, USER1) != 0, 4);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test, expected_failure(abort_code = social_contracts::governance::ENoExistingVote)]
+    fun test_stale_voter_clear_after_election_aborts() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"bob");
+        give_profile(&mut scenario, USER2, b"alice");
+        give_profile(&mut scenario, USER4, b"charlie");
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER2, USER1, true);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER4, USER1, true);
+        test_scenario::skip_to_epoch(&mut scenario, 10);
+        refresh_panel(&mut scenario);
+        test_scenario::next_tx(&mut scenario, USER2);
+        {
+            use social_contracts::governance;
+            let mut registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::delegate_vote_generation(&registry, USER1) == 2, 0);
+            let (up, down) = governance::delegate_vote_counts(&registry, USER1);
+            assert!(up == 1 && down == 0, 1);
+            governance::clear_vote_for_delegate(&mut registry, USER1, test_scenario::ctx(&mut scenario));
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_stale_voter_flip_and_repeat_after_election() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"bob2");
+        give_profile(&mut scenario, USER2, b"alice2");
+        give_profile(&mut scenario, USER3, b"dave2");
+        give_profile(&mut scenario, USER4, b"charlie2");
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER2, USER1, true);
+        rate(&mut scenario, USER3, USER1, true);
+        reject_as(&mut scenario, ADMIN, USER1);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER4, USER1, true);
+        test_scenario::skip_to_epoch(&mut scenario, 10);
+        refresh_panel(&mut scenario);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::is_delegate(&registry, USER1), 0);
+            assert!(governance::delegate_vote_generation(&registry, USER1) == 2, 1);
+            let (up, down) = governance::delegate_vote_counts(&registry, USER1);
+            assert!(up == 1 && down == 0, 2);
+            let (alice_up, alice_cycle) = governance::vote_mark(&registry, USER1, USER2);
+            assert!(alice_up && alice_cycle == 1, 3);
+            test_scenario::return_shared(registry);
+        };
+        rate(&mut scenario, USER2, USER1, false);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let (up, down) = governance::delegate_vote_counts(&registry, USER1);
+            assert!(up == 1 && down == 1, 4);
+            test_scenario::return_shared(registry);
+        };
+        rate(&mut scenario, USER3, USER1, true);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let (up, down) = governance::delegate_vote_counts(&registry, USER1);
+            assert!(up == 2 && down == 1, 5);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    /// Seats the founder plus six more so the 7-seat platform panel is full of incumbents.
+    fun fill_panel(scenario: &mut test_scenario::Scenario) {
+        seat(scenario, @0xA1);
+        seat(scenario, @0xA2);
+        seat(scenario, @0xA3);
+        seat(scenario, @0xA4);
+        seat(scenario, @0xA5);
+        seat(scenario, @0xA6);
+    }
+
+    #[test]
+    fun test_losing_nominee_can_renominate_next_cycle() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"losernom");
+        give_profile(&mut scenario, USER4, b"downvoter");
+        fill_panel(&mut scenario);
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER4, USER1, false);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(!governance::is_delegate(&registry, USER1), 0);
+            assert!(!governance::is_nominated(&registry, USER1), 1);
+            test_scenario::return_shared(registry);
+        };
+        nominate(&mut scenario, USER1);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::is_nominated(&registry, USER1), 2);
+            let (up, down) = governance::nominee_vote_counts(&registry, USER1);
+            assert!(up == 0 && down == 0, 3);
+            test_scenario::return_shared(registry);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    fun test_unseated_delegate_can_renominate_and_receive_votes() {
+        use social_contracts::governance;
+        let mut scenario = test_scenario::begin(ADMIN);
+        setup_platform_dao(&mut scenario);
+        set_term(&mut scenario, 5);
+        give_profile(&mut scenario, USER1, b"challenger");
+        give_profile(&mut scenario, USER2, b"upvoter");
+        give_profile(&mut scenario, USER4, b"rater");
+        give_profile(&mut scenario, @0xA6, b"unseated");
+        fill_panel(&mut scenario);
+        nominate(&mut scenario, USER1);
+        rate(&mut scenario, USER2, USER1, true);
+        rate(&mut scenario, USER4, @0xA6, false);
+        test_scenario::skip_to_epoch(&mut scenario, 5);
+        refresh_panel(&mut scenario);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            assert!(governance::is_delegate(&registry, USER1), 0);
+            assert!(!governance::is_delegate(&registry, @0xA6), 1);
+            test_scenario::return_shared(registry);
+        };
+        nominate(&mut scenario, @0xA6);
+        rate(&mut scenario, USER4, @0xA6, true);
+        test_scenario::next_tx(&mut scenario, ADMIN);
+        {
+            let registry = test_scenario::take_shared<governance::GovernanceDAO>(&scenario);
+            let (up, down) = governance::nominee_vote_counts(&registry, @0xA6);
+            assert!(up == 1 && down == 0, 2);
             test_scenario::return_shared(registry);
         };
         test_scenario::end(scenario);

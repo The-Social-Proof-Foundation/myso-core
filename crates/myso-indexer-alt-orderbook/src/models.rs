@@ -86,8 +86,11 @@ pub mod orderbook {
             pub taker_is_bid: bool,
             pub taker_fee: u64,
             pub taker_fee_is_myso: bool,
+            pub taker_fee_asset: u8,
+            pub maker_rebate: u64,
             pub maker_fee: u64,
             pub maker_fee_is_myso: bool,
+            pub maker_fee_asset: u8,
             pub base_quantity: u64,
             pub quote_quantity: u64,
             pub maker_balance_manager_id: ObjectID,
@@ -107,6 +110,7 @@ pub mod orderbook {
             pub placed_quantity: u64,
             pub expire_timestamp: u64,
             pub timestamp: u64,
+            pub fee_is_myso: bool,
         }
 
         #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -173,75 +177,15 @@ pub mod orderbook {
         }
     }
 
-    pub mod state {
-        use super::*;
-
-        #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct VoteEvent {
-            pub pool_id: ObjectID,
-            pub balance_manager_id: ObjectID,
-            pub epoch: u64,
-            pub from_proposal_id: Option<ObjectID>,
-            pub to_proposal_id: ObjectID,
-            pub stake: u64,
-        }
-
-        #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct StakeEvent {
-            pub pool_id: ObjectID,
-            pub balance_manager_id: ObjectID,
-            pub epoch: u64,
-            pub amount: u64,
-            pub stake: bool,
-        }
-
-        #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct RebateEvent {
-            pub pool_id: ObjectID,
-            pub balance_manager_id: ObjectID,
-            pub epoch: u64,
-            pub claim_amount: u64,
-        }
-
-        #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct ProposalEvent {
-            pub pool_id: ObjectID,
-            pub balance_manager_id: ObjectID,
-            pub epoch: u64,
-            pub taker_fee: u64,
-            pub maker_fee: u64,
-            pub stake_required: u64,
-        }
-
-        impl MoveStruct for VoteEvent {
-            const MODULE: &'static str = "state";
-            const NAME: &'static str = "VoteEvent";
-        }
-
-        impl MoveStruct for StakeEvent {
-            const MODULE: &'static str = "state";
-            const NAME: &'static str = "StakeEvent";
-        }
-
-        impl MoveStruct for RebateEvent {
-            const MODULE: &'static str = "state";
-            const NAME: &'static str = "RebateEvent";
-        }
-
-        impl MoveStruct for ProposalEvent {
-            const MODULE: &'static str = "state";
-            const NAME: &'static str = "ProposalEvent";
-        }
-    }
-
     pub mod governance {
         use super::*;
 
         #[derive(Debug, Clone, Serialize, Deserialize)]
         pub struct TradeParamsUpdateEvent {
+            pub pool_id: ObjectID,
             pub taker_fee: u64,
             pub maker_fee: u64,
-            pub stake_required: u64,
+            pub maker_rebate_share: u64,
         }
 
         impl MoveStruct for TradeParamsUpdateEvent {
@@ -259,6 +203,7 @@ pub mod orderbook {
             pub pool_id: ObjectID,
             pub taker_fee: u64,
             pub maker_fee: u64,
+            pub maker_rebate_share: u64,
             pub tick_size: u64,
             pub lot_size: u64,
             pub min_size: u64,
@@ -276,32 +221,19 @@ pub mod orderbook {
         }
 
         #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct MysoBurned<BaseAsset, QuoteAsset> {
+        pub struct UnrebatedFeesAccrued {
             pub pool_id: ObjectID,
-            pub myso_burned: u64,
-            #[serde(skip)]
-            pub phantom_base: PhantomData<BaseAsset>,
-            #[serde(skip)]
-            pub phantom_quote: PhantomData<QuoteAsset>,
+            pub recipient: Address,
+            pub base_type: crate::models::TypeName,
+            pub quote_type: crate::models::TypeName,
+            pub base_amount: u64,
+            pub quote_amount: u64,
+            pub myso_amount: u64,
         }
 
-        impl<BaseAsset, QuoteAsset> MoveStruct for MysoBurned<BaseAsset, QuoteAsset> {
+        impl MoveStruct for UnrebatedFeesAccrued {
             const MODULE: &'static str = "pool";
-            const NAME: &'static str = "MysoBurned";
-        }
-
-        #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct ReferralFeeEvent {
-            pub pool_id: ObjectID,
-            pub referral_id: ObjectID,
-            pub base_fee: u64,
-            pub quote_fee: u64,
-            pub myso_fee: u64,
-        }
-
-        impl MoveStruct for ReferralFeeEvent {
-            const MODULE: &'static str = "pool";
-            const NAME: &'static str = "ReferralFeeEvent";
+            const NAME: &'static str = "UnrebatedFeesAccrued";
         }
     }
 }
@@ -692,21 +624,9 @@ pub mod orderbook_margin {
             pub protocol_fees: u64,
         }
 
-        #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct ReferralFeesClaimedEvent {
-            pub referral_id: ObjectID,
-            pub owner: Address,
-            pub fees: u64,
-        }
-
         impl MoveStruct for ProtocolFeesIncreasedEvent {
             const MODULE: &'static str = "protocol_fees";
             const NAME: &'static str = "ProtocolFeesIncreasedEvent";
-        }
-
-        impl MoveStruct for ReferralFeesClaimedEvent {
-            const MODULE: &'static str = "protocol_fees";
-            const NAME: &'static str = "ReferralFeesClaimedEvent";
         }
     }
 
@@ -819,5 +739,21 @@ pub mod myso {
             const MODULE: &'static str = "myso";
             const NAME: &'static str = "MYSO";
         }
+    }
+}
+
+#[cfg(test)]
+mod fee_param_tests {
+    use super::orderbook::governance::TradeParamsUpdateEvent;
+    use myso_types::base_types::ObjectID;
+
+    #[tokio::test]
+    async fn decode_trade_params_update_in_move_field_order() {
+        let pool = ObjectID::from_single_byte(1);
+        let update = bcs::to_bytes(&(pool, 100_000u64, 0u64, 600_000_000u64)).unwrap();
+        let decoded: TradeParamsUpdateEvent = bcs::from_bytes(&update).unwrap();
+        assert_eq!(decoded.pool_id, pool);
+        assert_eq!(decoded.taker_fee, 100_000);
+        assert_eq!(decoded.maker_rebate_share, 600_000_000);
     }
 }

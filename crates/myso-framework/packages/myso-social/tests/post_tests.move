@@ -1766,4 +1766,296 @@ module social_contracts::post_tests {
         };
         test_scenario::end(scenario);
     }
+
+    /// Tip a comment authored by the post owner: full tip to commenter, no post-owner split.
+    #[test]
+    fun test_tip_comment_simple_self_comment_no_split() {
+        let mut scenario = test_scenario::begin(USER1);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            post::test_init(test_scenario::ctx(&mut scenario));
+        };
+        init_tip_test_profile(&mut scenario);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            post::test_create_post(
+                USER1,
+                USER1,
+                TEST_PLATFORM_ID,
+                string::utf8(TEST_CONTENT),
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            let post_obj = test_scenario::take_shared<Post>(&scenario);
+            let _ = post::test_create_comment(
+                USER1,
+                USER1,
+                object::uid_to_address(post::get_post_id(&post_obj)),
+                string::utf8(b"own reply"),
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER2);
+        {
+            let mut post_obj = test_scenario::take_shared<Post>(&scenario);
+            let mut comment = test_scenario::take_shared<Comment>(&scenario);
+            let config = test_scenario::take_shared<PostConfig>(&scenario);
+            let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
+            let mut tip_coin = coin::mint_for_testing<MYSO>(100, test_scenario::ctx(&mut scenario));
+            post::tip_comment_simple<MYSO>(
+                &mut comment,
+                &mut post_obj,
+                &config,
+                &mut tip_coin,
+                100,
+                &memory_account,
+                test_scenario::ctx(&mut scenario)
+            );
+            assert!(post::get_comment_tips_received(&comment) == 100, 1);
+            assert!(post::get_tips_received(&post_obj) == 0, 2);
+            test_scenario::return_shared(comment);
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(config);
+            test_scenario::return_shared(memory_account);
+            transfer::public_transfer(tip_coin, USER2);
+        };
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let c = test_scenario::take_from_sender<Coin<MYSO>>(&scenario);
+            assert!(coin::value(&c) == 100, 3);
+            test_scenario::return_to_sender(&scenario, c);
+        };
+        test_scenario::end(scenario);
+    }
+
+    /// The post owner tipping someone else's comment: full tip to the commenter, nothing back to the owner.
+    #[test]
+    fun test_tip_comment_simple_post_owner_tipper_no_split() {
+        let mut scenario = test_scenario::begin(USER1);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            post::test_init(test_scenario::ctx(&mut scenario));
+        };
+        init_tip_test_profile(&mut scenario);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            post::test_create_post(
+                USER1,
+                USER1,
+                TEST_PLATFORM_ID,
+                string::utf8(TEST_CONTENT),
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER2);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            let post_obj = test_scenario::take_shared<Post>(&scenario);
+            let _ = post::test_create_comment(
+                USER2,
+                USER2,
+                object::uid_to_address(post::get_post_id(&post_obj)),
+                string::utf8(b"reply"),
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let mut post_obj = test_scenario::take_shared<Post>(&scenario);
+            let mut comment = test_scenario::take_shared<Comment>(&scenario);
+            let config = test_scenario::take_shared<PostConfig>(&scenario);
+            let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
+            let mut tip_coin = coin::mint_for_testing<MYSO>(100, test_scenario::ctx(&mut scenario));
+            post::tip_comment_simple<MYSO>(
+                &mut comment,
+                &mut post_obj,
+                &config,
+                &mut tip_coin,
+                100,
+                &memory_account,
+                test_scenario::ctx(&mut scenario)
+            );
+            assert!(post::get_comment_tips_received(&comment) == 100, 1);
+            assert!(post::get_tips_received(&post_obj) == 0, 2);
+            assert!(coin::value(&tip_coin) == 0, 3);
+            test_scenario::return_shared(comment);
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(config);
+            test_scenario::return_shared(memory_account);
+            transfer::public_transfer(tip_coin, USER1);
+        };
+        test_scenario::next_tx(&mut scenario, USER2);
+        {
+            let c = test_scenario::take_from_sender<Coin<MYSO>>(&scenario);
+            assert!(coin::value(&c) == 100, 4);
+            test_scenario::return_to_sender(&scenario, c);
+        };
+        test_scenario::end(scenario);
+    }
+
+    /// Self-comment tip with wallet revenue redirect: redirect beneficiary receives nothing.
+    #[test]
+    fun test_tip_comment_simple_self_comment_skips_wallet_redirect() {
+        let mut scenario = test_scenario::begin(USER1);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            post::test_init(test_scenario::ctx(&mut scenario));
+        };
+        init_tip_test_profile(&mut scenario);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            post::test_create_post_with_revenue_redirect(
+                USER1,
+                USER1,
+                TEST_PLATFORM_ID,
+                string::utf8(TEST_CONTENT),
+                USER3,
+                50,
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            let post_obj = test_scenario::take_shared<Post>(&scenario);
+            let _ = post::test_create_comment(
+                USER1,
+                USER1,
+                object::uid_to_address(post::get_post_id(&post_obj)),
+                string::utf8(b"own reply"),
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER2);
+        {
+            let mut post_obj = test_scenario::take_shared<Post>(&scenario);
+            let mut comment = test_scenario::take_shared<Comment>(&scenario);
+            let config = test_scenario::take_shared<PostConfig>(&scenario);
+            let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
+            let mut tip_coin = coin::mint_for_testing<MYSO>(100, test_scenario::ctx(&mut scenario));
+            post::tip_comment_simple<MYSO>(
+                &mut comment,
+                &mut post_obj,
+                &config,
+                &mut tip_coin,
+                100,
+                &memory_account,
+                test_scenario::ctx(&mut scenario)
+            );
+            assert!(post::get_comment_tips_received(&comment) == 100, 1);
+            assert!(post::get_tips_received(&post_obj) == 0, 2);
+            test_scenario::return_shared(comment);
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(config);
+            test_scenario::return_shared(memory_account);
+            transfer::public_transfer(tip_coin, USER2);
+        };
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let c = test_scenario::take_from_sender<Coin<MYSO>>(&scenario);
+            assert!(coin::value(&c) == 100, 3);
+            test_scenario::return_to_sender(&scenario, c);
+        };
+        // USER3 (redirect beneficiary) must not have received any tip coins.
+        test_scenario::next_tx(&mut scenario, USER3);
+        {
+            assert!(!test_scenario::has_most_recent_for_sender<Coin<MYSO>>(&scenario), 4);
+        };
+        test_scenario::end(scenario);
+    }
+
+    /// Self-comment tip with escrow redirect: tip_comment_simple succeeds (no vault required).
+    #[test]
+    fun test_tip_comment_simple_self_comment_skips_escrow_vault() {
+        let mut scenario = test_scenario::begin(USER1);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            post::test_init(test_scenario::ctx(&mut scenario));
+        };
+        init_tip_test_profile(&mut scenario);
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            post::test_create_post_with_escrow_redirect(
+                USER1,
+                USER1,
+                TEST_PLATFORM_ID,
+                string::utf8(TEST_CONTENT),
+                USER3,
+                50,
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+            let post_obj = test_scenario::take_shared<Post>(&scenario);
+            let _ = post::test_create_comment(
+                USER1,
+                USER1,
+                object::uid_to_address(post::get_post_id(&post_obj)),
+                string::utf8(b"own reply"),
+                &clock,
+                test_scenario::ctx(&mut scenario)
+            );
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(clock);
+        };
+        test_scenario::next_tx(&mut scenario, USER2);
+        {
+            let mut post_obj = test_scenario::take_shared<Post>(&scenario);
+            let mut comment = test_scenario::take_shared<Comment>(&scenario);
+            let config = test_scenario::take_shared<PostConfig>(&scenario);
+            let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
+            let mut tip_coin = coin::mint_for_testing<MYSO>(100, test_scenario::ctx(&mut scenario));
+            // Escrow would require vault for a post-owner slice, but self-comment skips that path.
+            assert!(post::tip_post_requires_beneficiary_vault_for_amount(&post_obj, 20), 0);
+            post::tip_comment_simple<MYSO>(
+                &mut comment,
+                &mut post_obj,
+                &config,
+                &mut tip_coin,
+                100,
+                &memory_account,
+                test_scenario::ctx(&mut scenario)
+            );
+            assert!(post::get_comment_tips_received(&comment) == 100, 1);
+            assert!(post::get_tips_received(&post_obj) == 0, 2);
+            test_scenario::return_shared(comment);
+            test_scenario::return_shared(post_obj);
+            test_scenario::return_shared(config);
+            test_scenario::return_shared(memory_account);
+            transfer::public_transfer(tip_coin, USER2);
+        };
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let c = test_scenario::take_from_sender<Coin<MYSO>>(&scenario);
+            assert!(coin::value(&c) == 100, 3);
+            test_scenario::return_to_sender(&scenario, c);
+        };
+        test_scenario::end(scenario);
+    }
 }

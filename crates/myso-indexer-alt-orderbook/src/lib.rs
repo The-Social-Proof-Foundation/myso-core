@@ -10,6 +10,61 @@ pub mod traits;
 
 pub use embedded_indexer::build_orderbook_indexer;
 
+#[cfg(test)]
+mod fee_treasury_tests {
+    #[test]
+    fn fee_pipelines_are_registered() {
+        let src = include_str!("embedded_indexer.rs");
+        assert!(src.contains("UnrebatedFeesAccruedHandler"));
+        assert!(!src.contains("OrderbookTreasuryWithdrawnHandler"));
+        assert!(!src.contains("OrderbookFeesForwardedHandler"));
+        assert!(!src.contains("MysoBurnedHandler"));
+        assert!(src.contains("SupplyReferralMintedHandler"));
+        assert!(!src.contains("ReferralFeeEventHandler"));
+        assert!(!src.contains("ReferralFeesClaimedHandler"));
+    }
+
+    #[test]
+    fn unrebated_event_bcs_round_trip() {
+        use crate::models::orderbook::pool::UnrebatedFeesAccrued;
+        use crate::models::TypeName;
+        use move_core_types::account_address::AccountAddress;
+        use myso_types::base_types::ObjectID;
+        let event = UnrebatedFeesAccrued {
+            pool_id: ObjectID::ZERO,
+            recipient: AccountAddress::ONE,
+            base_type: TypeName {
+                name: "0x2::myso::MYSO".to_string(),
+            },
+            quote_type: TypeName {
+                name: "0x2::myusd::MYUSD".to_string(),
+            },
+            base_amount: 10,
+            quote_amount: 20,
+            myso_amount: 30,
+        };
+        let bytes = bcs::to_bytes(&event).unwrap();
+        let decoded: UnrebatedFeesAccrued = bcs::from_bytes(&bytes).unwrap();
+        assert_eq!(decoded.base_amount, 10);
+        assert_eq!(decoded.quote_amount, 20);
+        assert_eq!(decoded.myso_amount, 30);
+        assert_eq!(decoded.base_type.name, "0x2::myso::MYSO");
+        assert_eq!(decoded.recipient, AccountAddress::ONE);
+    }
+
+    #[test]
+    fn trading_referral_routes_are_gone() {
+        let server = include_str!("../../myso-orderbook-server/src/server.rs");
+        assert!(!server.contains("/referral_fee_events"));
+        assert!(!server.contains("/referral_fees_claimed"));
+        assert!(server.contains("/supply_referral_minted"));
+        let handlers = include_str!("handlers/mod.rs");
+        assert!(!handlers.contains("referral_fee_event_handler"));
+        assert!(!handlers.contains("referral_fees_claimed_handler"));
+        assert!(handlers.contains("supply_referral_minted_handler"));
+    }
+}
+
 pub const NOT_MAINNET_PACKAGE: &str = "<not on mainnet>";
 
 pub const MAINNET_REMOTE_STORE_URL: &str = "https://checkpoints.mainnet.mysocial.network";
@@ -56,6 +111,7 @@ pub const CORE_MODULES: &[&str] = &[
     "state",
     "governance",
     "pool",
+    "registry",
 ];
 
 /// Margin trading modules that handle lending and borrowing
@@ -70,12 +126,16 @@ pub const MARGIN_MODULES: &[&str] = &[
 /// MYSO system modules
 pub const MYSO_MODULES: &[&str] = &["myso"];
 
+/// Social package module that forwards orderbook treasury balances.
+pub const SOCIAL_MODULES: &[&str] = &["bootstrap"];
+
 /// Enum representing different module types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModuleType {
     Core,
     Margin,
     MySo,
+    Social,
     Unknown,
 }
 
@@ -102,6 +162,8 @@ pub fn get_module_type(module: &str) -> ModuleType {
         ModuleType::Margin
     } else if is_myso_module(module) {
         ModuleType::MySo
+    } else if SOCIAL_MODULES.contains(&module) {
+        ModuleType::Social
     } else {
         ModuleType::Unknown
     }
@@ -113,6 +175,7 @@ pub fn get_all_known_modules() -> Vec<&'static str> {
     modules.extend_from_slice(CORE_MODULES);
     modules.extend_from_slice(MARGIN_MODULES);
     modules.extend_from_slice(MYSO_MODULES);
+    modules.extend_from_slice(SOCIAL_MODULES);
     modules
 }
 
@@ -229,3 +292,6 @@ pub fn orderbook_api_config_for_local_myso_start() -> (String, String, String) {
         "0x032abf8948dda67a271bcc18e776dbbcfb0d58c8d288a700ff0d5521e57a1ffe".to_string();
     (orderbook_pkg, token_pkg, treasury_id)
 }
+
+#[cfg(test)]
+mod fee_alignment_tests;

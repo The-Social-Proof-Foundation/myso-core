@@ -1596,6 +1596,7 @@ fun process_collected_orders<BaseAsset, QuoteAsset>(
                 pending_order.pay_with_myso(),
                 pending_order.expire_timestamp().destroy_some(),
                 clock,
+                ctx,
             )
         } else {
             pool.can_place_market_order(
@@ -1604,6 +1605,7 @@ fun process_collected_orders<BaseAsset, QuoteAsset>(
                 pending_order.is_bid(),
                 pending_order.pay_with_myso(),
                 clock,
+                ctx,
             )
         };
 
@@ -1626,6 +1628,8 @@ fun process_collected_orders<BaseAsset, QuoteAsset>(
                     pending_order.quantity(),
                     pending_order.pay_with_myso(),
                     clock,
+                    self.balance_manager(),
+                    ctx,
                 );
                 // Cancel if insufficient liquidity or price out of bounds
                 if (base_out == 0) {
@@ -1644,6 +1648,8 @@ fun process_collected_orders<BaseAsset, QuoteAsset>(
                 let (base_out, quote_out, _) = pool.get_quote_quantity_out(
                     pending_order.quantity(),
                     clock,
+                    self.balance_manager(),
+                    ctx,
                 );
                 let base_used = pending_order.quantity() - base_out;
                 // Cancel if insufficient liquidity or price out of bounds

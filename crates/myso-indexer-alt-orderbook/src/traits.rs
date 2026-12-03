@@ -34,7 +34,7 @@ pub trait MoveStruct: Serialize {
         let all_struct_types = Self::get_all_struct_types(env);
 
         // NOTE: We intentionally ignore type_params.len() because events may have phantom/generic
-        // type parameters that don't affect the actual event structure (e.g., MysoBurned<BaseAsset, QuoteAsset>)
+        // type parameters that don't affect the actual event structure (e.g., PoolCreated<BaseAsset, QuoteAsset>)
         all_struct_types.iter().any(|struct_type| {
             event_type.address == struct_type.address
                 && event_type.module == struct_type.module
@@ -113,6 +113,13 @@ pub fn get_package_addresses_for_module(
                 Ok(addresses)
             }
         }
+        ModuleType::Social => {
+            let hex = myso_types::MYSO_SOCIAL_ADDRESS.to_hex_literal();
+            match parse_address_from_hex(hex.trim_start_matches("0x")) {
+                Ok(addr) => Ok(vec![addr]),
+                Err(err) => Err(err),
+            }
+        }
         ModuleType::MySo => {
             const MYSO_SYSTEM_ADDRESS: &str =
                 "0000000000000000000000000000000000000000000000000000000000000002";
@@ -174,7 +181,8 @@ mod address_parsing_tests {
 
     #[test]
     fn orderbook_core_events_have_an_acceptable_package() {
-        let addrs = get_package_addresses_for_module("order_info", crate::OrderbookEnv::Testnet).unwrap();
+        let addrs =
+            get_package_addresses_for_module("order_info", crate::OrderbookEnv::Testnet).unwrap();
         assert_eq!(addrs, vec![myso_types::ORDERBOOK_ADDRESS]);
     }
 

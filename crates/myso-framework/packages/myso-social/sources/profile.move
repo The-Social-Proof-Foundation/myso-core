@@ -17,6 +17,7 @@ module social_contracts::profile {
         transfer,
         event,
         table::{Self, Table},
+        bag::{Self, Bag},
         coin::{Self, Coin},
         balance::{Self, Balance},
         url::{Self, Url},
@@ -63,6 +64,11 @@ module social_contracts::profile {
     const ETooManyPieces: u64 = 34;
     const EScheduleOverflow: u64 = 35;
     const EInvalidConfig: u64 = 36;
+    const EEmptyTreasuryRecipients: u64 = 48;
+    const ETreasuryAmountsLengthMismatch: u64 = 49;
+    const EInvalidTreasuryAmount: u64 = 50;
+    const EInvalidTreasuryRecipient: u64 = 51;
+    const EInsufficientTreasuryBalance: u64 = 52;
 
     const USERNAME_SALE_FEE_BPS: u64 = 500;
 
@@ -148,9 +154,12 @@ module social_contracts::profile {
         id: UID,
     }
 
-    /// Social Ecosystem Treasury that receives fees from username marketplace sales
+    public struct EcosystemTreasuryKey<phantom T> has copy, drop, store {}
+
+    /// Social Ecosystem Treasury holding received fees and managed per-token balances
     public struct EcosystemTreasury has key {
         id: UID,
+        treasury_balances: Bag,
         /// Treasury address that receives fees
         treasury_address: address,
         /// Version for upgrades
@@ -480,7 +489,25 @@ module social_contracts::profile {
         deleted_at: u64,
     }
 
-    /// Event emitted when Ecosystem Treasury address is updated
+    public struct EcosystemTreasuryDepositEvent has copy, drop {
+        treasury_id: ID,
+        coin_type: TypeName,
+        amount: u64,
+        new_balance: u64,
+        deposited_by: address,
+        timestamp: u64,
+    }
+
+    public struct EcosystemTreasuryWithdrawalEvent has copy, drop {
+        treasury_id: ID,
+        coin_type: TypeName,
+        recipient: address,
+        amount: u64,
+        reason_code: u8,
+        executed_by: address,
+        timestamp: u64,
+    }
+
     public struct EcosystemTreasuryUpdatedEvent has copy, drop {
         updated_by: address,
         new_treasury_address: address,
@@ -488,7 +515,7 @@ module social_contracts::profile {
     }
     
     /// Bootstrap initialization function - creates the username registry and treasury
-    public(package) fun bootstrap_init(clock: &Clock, ctx: &mut TxContext) {
+    public(package) fun bootstrap_init(treasury_address: address, clock: &Clock, ctx: &mut TxContext): ID {
         // Import current version from upgrade module
         let current_version = upgrade::current_version();
         
@@ -501,18 +528,18 @@ module social_contracts::profile {
             version: current_version,
         };
         
-        // Create the Ecosystem treasury owned by the contract deployer
         let sender = tx_context::sender(ctx);
         let treasury = EcosystemTreasury {
             id: object::new(ctx),
-            treasury_address: sender,
+            treasury_balances: bag::new(ctx),
+            treasury_address,
             version: current_version,
         };
 
         // Emit event so indexer can populate ecosystem_treasury table
         event::emit(EcosystemTreasuryUpdatedEvent {
             updated_by: sender,
-            new_treasury_address: sender,
+            new_treasury_address: treasury_address,
             timestamp: clock::timestamp_ms(clock),
         });
         
@@ -520,6 +547,7 @@ module social_contracts::profile {
         transfer::share_object(registry);
         
         // Share the treasury to make it globally accessible
+        let treasury_id = object::id(&treasury);
         transfer::share_object(treasury);
 
         let config = ProfileConfig {
@@ -554,6 +582,7 @@ module social_contracts::profile {
             version: current_version,
         };
         transfer::share_object(marketplace);
+        treasury_id
     }
 
     // === Username Management Functions ===
@@ -1865,6 +1894,87 @@ module social_contracts::profile {
         treasury.treasury_address
     }
 
+    public struct OrderbookFeeRoute has drop {}
+
+    /// Authenticates the live payout wallet for orderbook calls in this transaction.
+    public fun orderbook_fee_recipient(treasury: &EcosystemTreasury): orderbook::registry::FeeRecipient {
+        orderbook::registry::new_fee_recipient(
+            OrderbookFeeRoute {}, object::id(treasury), get_treasury_address(treasury),
+        )
+    }
+
+    /// Balance explicitly funded into the treasury; direct wallet fee payments are separate.
+    public fun ecosystem_treasury_balance<T>(treasury: &EcosystemTreasury): u64 {
+        let key = EcosystemTreasuryKey<T> {};
+        if (!bag::contains_with_type<EcosystemTreasuryKey<T>, Balance<T>>(&treasury.treasury_balances, key)) return 0;
+        let slot: &Balance<T> = bag::borrow(&treasury.treasury_balances, key);
+        balance::value(slot)
+    }
+
+    /// Anyone may donate their own coins; this grants no spending authority.
+    public fun fund_ecosystem_treasury<T>(
+        treasury: &mut EcosystemTreasury,
+        coin: Coin<T>,
+        clock: &Clock,
+        ctx: &TxContext,
+    ) {
+        let amount = coin.value();
+        assert!(amount > 0, EInvalidTreasuryAmount);
+        let incoming = coin::into_balance(coin);
+        let key = EcosystemTreasuryKey<T> {};
+        if (bag::contains(&treasury.treasury_balances, key)) {
+            let slot: &mut Balance<T> = bag::borrow_mut(&mut treasury.treasury_balances, key);
+            balance::join(slot, incoming);
+        } else {
+            bag::add(&mut treasury.treasury_balances, key, incoming);
+        };
+        event::emit(EcosystemTreasuryDepositEvent {
+            treasury_id: object::id(treasury), coin_type: type_name::with_defining_ids<T>(),
+            amount, new_balance: ecosystem_treasury_balance<T>(treasury),
+            deposited_by: ctx.sender(), timestamp: clock::timestamp_ms(clock),
+        });
+    }
+
+    /// Withdraw independently specified amounts; unspent funds stay in the treasury.
+    /// The capability may be held by a wallet or multisig, as with other ecosystem admin actions.
+    public entry fun withdraw_from_ecosystem_treasury<T>(
+        _: &EcosystemTreasuryAdminCap,
+        treasury: &mut EcosystemTreasury,
+        recipients: vector<address>,
+        amounts: vector<u64>,
+        reason_code: u8,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let count = recipients.length();
+        assert!(count > 0, EEmptyTreasuryRecipients);
+        assert!(amounts.length() == count, ETreasuryAmountsLengthMismatch);
+        let mut total = 0;
+        let mut i = 0;
+        while (i < count) {
+            assert!(recipients[i] != @0x0, EInvalidTreasuryRecipient);
+            assert!(amounts[i] > 0, EInvalidTreasuryAmount);
+            assert!(amounts[i] <= 18446744073709551615 - total, EOverflow);
+            total = total + amounts[i];
+            i = i + 1;
+        };
+        assert!(ecosystem_treasury_balance<T>(treasury) >= total, EInsufficientTreasuryBalance);
+        let key = EcosystemTreasuryKey<T> {};
+        let treasury_id = object::id(treasury);
+        let slot: &mut Balance<T> = bag::borrow_mut(&mut treasury.treasury_balances, key);
+        i = 0;
+        while (i < count) {
+            let coin = coin::from_balance(balance::split(slot, amounts[i]), ctx);
+            transfer::public_transfer(coin, recipients[i]);
+            event::emit(EcosystemTreasuryWithdrawalEvent {
+                treasury_id, coin_type: type_name::with_defining_ids<T>(),
+                recipient: recipients[i], amount: amounts[i], reason_code,
+                executed_by: ctx.sender(), timestamp: clock::timestamp_ms(clock),
+            });
+            i = i + 1;
+        };
+    }
+
     /// Update Ecosystem Treasury address (admin only)
     public entry fun update_treasury_address(
         _: &EcosystemTreasuryAdminCap,
@@ -1873,6 +1983,7 @@ module social_contracts::profile {
         clock: &Clock,
         ctx: &mut TxContext
     ) {
+        assert!(new_address != @0x0, 0);
         treasury.treasury_address = new_address;
 
         // Emit event for treasury address update
@@ -2206,6 +2317,22 @@ module social_contracts::profile {
     }
 
     #[test_only]
+    public fun share_treasury_for_testing(treasury_address: address, ctx: &mut TxContext) {
+        let treasury = EcosystemTreasury {
+            id: object::new(ctx),
+            treasury_balances: bag::new(ctx),
+            treasury_address,
+            version: 1,
+        };
+        transfer::share_object(treasury);
+    }
+
+    #[test_only]
+    public fun treasury_admin_for_testing(ctx: &mut TxContext): EcosystemTreasuryAdminCap {
+        create_ecosystem_treasury_admin_cap(ctx)
+    }
+
+    #[test_only]
     /// Initialize test environment for profile module
     public fun test_init(clock: &Clock, ctx: &mut TxContext) {
         let registry = UsernameRegistry {
@@ -2225,7 +2352,7 @@ module social_contracts::profile {
     #[test_only]
     /// Initialize the profile registry for testing
     public fun init_for_testing(clock: &Clock, ctx: &mut TxContext) {
-        bootstrap_init(clock, ctx);
+        bootstrap_init(tx_context::sender(ctx), clock, ctx);
         memory::bootstrap_init(clock, ctx);
         ai_credit::bootstrap_init(
             tx_context::sender(ctx),

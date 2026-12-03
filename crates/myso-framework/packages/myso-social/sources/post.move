@@ -199,6 +199,8 @@ module social_contracts::post {
     const COMPOSITION_ANALYSIS_DF_KEY: vector<u8> = b"composition_analysis";
     const REVENUE_MANIFEST_DF_KEY: vector<u8> = b"revenue_manifest";
     const COMPOSITION_DISPUTES_DF_KEY: vector<u8> = b"composition_disputes_submitted";
+    /// Count of staked PoC disputes currently in voting; composition re-analysis is blocked while > 0.
+    const OPEN_COMPOSITION_DISPUTES_DF_KEY: vector<u8> = b"open_composition_disputes";
     const SPOT_ANALYSIS_DF_KEY: vector<u8> = b"spot_analysis";
     const EMBEDDED_BINDINGS_DF_KEY: vector<u8> = b"embedded_bindings";
     const USAGE_DECISIONS_DF_KEY: vector<u8> = b"usage_decisions";
@@ -919,6 +921,13 @@ module social_contracts::post {
         action_identity_class: u8,
     }
 
+    /// Oracle appended resolved MediaAsset IDs to an existing post; `media_asset_ids` is the full list after append.
+    public struct PostMediaAssetsAttachedEvent has copy, drop {
+        post_id: address,
+        media_asset_ids: vector<ID>,
+        timestamp: u64,
+    }
+
     /// Comment created event
     #[allow(unused_field)]
     public struct CommentCreatedEvent has copy, drop {
@@ -1342,6 +1351,43 @@ module social_contracts::post {
             );
             i = i + 1;
         };
+    }
+
+    /// Appends oracle-resolved asset IDs after the existing ones (never removes or reorders).
+    /// IDs already on the post are skipped. Returns the IDs actually appended.
+    public(package) fun append_media_asset_ids(
+        post: &mut Post,
+        ids: vector<ID>,
+        clock: &Clock,
+    ): vector<ID> {
+        let post_id = object::uid_to_address(&post.id);
+        let mut appended = vector::empty<ID>();
+        let len = vector::length(&ids);
+        let mut i = 0;
+        while (i < len) {
+            let id = *vector::borrow(&ids, i);
+            if (!vector::contains(&post.media_asset_ids, &id)) {
+                assert!(vector::length(&post.media_asset_ids) < MAX_MEDIA_URLS, ETooManyMediaUrls);
+                let position = vector::length(&post.media_asset_ids);
+                vector::push_back(&mut post.media_asset_ids, id);
+                vector::push_back(&mut appended, id);
+                media_asset::emit_media_asset_used(
+                    post_id,
+                    media_asset::container_post(),
+                    id,
+                    media_asset::usage_social_post(),
+                    (position as u8),
+                    clock,
+                );
+            };
+            i = i + 1;
+        };
+        event::emit(PostMediaAssetsAttachedEvent {
+            post_id,
+            media_asset_ids: post.media_asset_ids,
+            timestamp: clock::timestamp_ms(clock),
+        });
+        appended
     }
 
     public(package) fun share_post(post: Post): address {
@@ -3328,6 +3374,47 @@ module social_contracts::post {
         });
     }
 
+    /// `record_embedded_bindings` with each binding field as its own list.
+    public fun record_embedded_bindings_from_parts(
+        oracle: address,
+        post: &mut Post,
+        binding_ids: vector<u64>,
+        source_asset_ids: vector<ID>,
+        usage_classes: vector<u8>,
+        stems: vector<u8>,
+        media_components: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let len = vector::length(&binding_ids);
+        assert!(
+            vector::length(&source_asset_ids) == len
+                && vector::length(&usage_classes) == len
+                && vector::length(&stems) == len
+                && vector::length(&media_components) == len
+                && vector::length(&evidence_commitments) == len,
+            EInvalidBinding,
+        );
+        let mut bindings = vector::empty<EmbeddedAssetBinding>();
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(
+                &mut bindings,
+                EmbeddedAssetBinding {
+                    binding_id: *vector::borrow(&binding_ids, i),
+                    source_asset_id: *vector::borrow(&source_asset_ids, i),
+                    usage_class: *vector::borrow(&usage_classes, i),
+                    stem: *vector::borrow(&stems, i),
+                    media_component: *vector::borrow(&media_components, i),
+                    evidence_commitment: *vector::borrow(&evidence_commitments, i),
+                },
+            );
+            i = i + 1;
+        };
+        record_embedded_bindings(oracle, post, bindings, clock, ctx);
+    }
+
     /// Oracle refreshes a usage decision snapshot for one binding (requires live `MediaAsset`).
     public fun refresh_post_asset_usage_decision(
         oracle: address,
@@ -3367,6 +3454,35 @@ module social_contracts::post {
             entries_json: entries,
             timestamp,
         });
+    }
+
+    /// `submit_candidate_revenue_manifest` with manifest entries as parallel primitive vectors.
+    public fun submit_candidate_revenue_manifest_from_parts(
+        oracle: address,
+        post: &mut Post,
+        beneficiaries: vector<address>,
+        share_bps: vector<u64>,
+        source_asset_ids: vector<Option<ID>>,
+        payout_modes: vector<u8>,
+        manifest_version: u64,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let manifest = media_asset::revenue_manifest_from_parts(
+            beneficiaries,
+            share_bps,
+            source_asset_ids,
+            payout_modes,
+        );
+        assert!(option::is_some(&manifest), EInvalidManifest);
+        submit_candidate_revenue_manifest(
+            oracle,
+            post,
+            option::destroy_some(manifest),
+            manifest_version,
+            clock,
+            ctx,
+        );
     }
 
     /// Rights holder denies container-scoped usage on this post for one binding.
@@ -3502,6 +3618,32 @@ module social_contracts::post {
             *count = next;
         } else {
             df::add(&mut post.id, COMPOSITION_DISPUTES_DF_KEY, next);
+        };
+    }
+
+    public fun open_composition_disputes(post: &Post): u64 {
+        if (df::exists_with_type<vector<u8>, u64>(&post.id, OPEN_COMPOSITION_DISPUTES_DF_KEY)) {
+            *df::borrow(&post.id, OPEN_COMPOSITION_DISPUTES_DF_KEY)
+        } else {
+            0
+        }
+    }
+
+    public(package) fun mark_composition_dispute_opened(post: &mut Post) {
+        if (df::exists_with_type<vector<u8>, u64>(&post.id, OPEN_COMPOSITION_DISPUTES_DF_KEY)) {
+            let count = df::borrow_mut<vector<u8>, u64>(&mut post.id, OPEN_COMPOSITION_DISPUTES_DF_KEY);
+            *count = *count + 1;
+        } else {
+            df::add(&mut post.id, OPEN_COMPOSITION_DISPUTES_DF_KEY, 1u64);
+        };
+    }
+
+    public(package) fun mark_composition_dispute_closed(post: &mut Post) {
+        if (df::exists_with_type<vector<u8>, u64>(&post.id, OPEN_COMPOSITION_DISPUTES_DF_KEY)) {
+            let count = df::borrow_mut<vector<u8>, u64>(&mut post.id, OPEN_COMPOSITION_DISPUTES_DF_KEY);
+            if (*count > 0) {
+                *count = *count - 1;
+            };
         };
     }
 
@@ -3668,6 +3810,7 @@ module social_contracts::post {
     }
 
     /// Tip a comment; split per `PostConfig` with manifest-based routing on the post owner's share.
+    /// When the commenter owns the post, the full tip goes to the commenter (no post-owner split).
     public fun tip_comment<T>(
         comment: &mut Comment,
         post: &mut Post,
@@ -3685,13 +3828,29 @@ module social_contracts::post {
         assert_tip_spend_limit(memory_account, amount, ctx);
         assert!(tipper != comment.owner, ESelfTipping);
         assert!(allow_tips(post), ETipsNotAllowed);
+        let ct = type_name::with_defining_ids<T>();
+        // Self-comment on own post, or the post owner tipping: pay the commenter in full; skip post-owner / manifest split.
+        if (comment.owner == post.owner || tipper == post.owner) {
+            let commenter_tip = coin::split(coin, amount, ctx);
+            transfer::public_transfer(commenter_tip, comment.owner);
+            assert!(comment.tips_received <= MAX_U64 - amount, EOverflow);
+            comment.tips_received = comment.tips_received + amount;
+            event::emit(TipEvent {
+                object_id: object::uid_to_address(&comment.id),
+                from: tipper,
+                to: comment.owner,
+                amount,
+                coin_type: ct,
+                is_post: false,
+            });
+            return
+        };
         let commenter_amount = (amount * config.commenter_tip_percentage) / 100;
         let post_owner_amount = amount - commenter_amount;
         let commenter_tip = coin::split(coin, commenter_amount, ctx);
         transfer::public_transfer(commenter_tip, comment.owner);
         let po = post.owner;
         let poid = object::uid_to_address(&post.id);
-        let ct = type_name::with_defining_ids<T>();
         let post_owner_actual_received = apply_revenue_manifest_coin<T>(
             post,
             beneficiary_vault,
@@ -3730,9 +3889,10 @@ module social_contracts::post {
     }
 
     /// Like [`tip_comment`] but without a `PoCBeneficiaryVault` / Clock / min vault deposit.
-    /// Only for posts where [`tip_post_requires_beneficiary_vault_for_amount`] is false for the
-    /// **post-owner slice** of this tip. If an escrow deposit is required, aborts with
-    /// [`ETipPostRequiresBeneficiaryVault`].
+    /// When the commenter owns the post, the full tip goes to the commenter (no post-owner split
+    /// and no vault check). Otherwise only for posts where
+    /// [`tip_post_requires_beneficiary_vault_for_amount`] is false for the **post-owner slice** of
+    /// this tip. If an escrow deposit is required, aborts with [`ETipPostRequiresBeneficiaryVault`].
     public fun tip_comment_simple<T>(
         comment: &mut Comment,
         post: &mut Post,
@@ -3747,6 +3907,23 @@ module social_contracts::post {
         assert_tip_spend_limit(memory_account, amount, ctx);
         assert!(tipper != comment.owner, ESelfTipping);
         assert!(allow_tips(post), ETipsNotAllowed);
+        let ct = type_name::with_defining_ids<T>();
+        // Self-comment on own post, or the post owner tipping: pay the commenter in full; skip post-owner / manifest split.
+        if (comment.owner == post.owner || tipper == post.owner) {
+            let commenter_tip = coin::split(coin, amount, ctx);
+            transfer::public_transfer(commenter_tip, comment.owner);
+            assert!(comment.tips_received <= MAX_U64 - amount, EOverflow);
+            comment.tips_received = comment.tips_received + amount;
+            event::emit(TipEvent {
+                object_id: object::uid_to_address(&comment.id),
+                from: tipper,
+                to: comment.owner,
+                amount,
+                coin_type: ct,
+                is_post: false,
+            });
+            return
+        };
         let commenter_amount = (amount * config.commenter_tip_percentage) / 100;
         let post_owner_amount = amount - commenter_amount;
         assert!(
@@ -3757,7 +3934,6 @@ module social_contracts::post {
         transfer::public_transfer(commenter_tip, comment.owner);
         let po = post.owner;
         let poid = object::uid_to_address(&post.id);
-        let ct = type_name::with_defining_ids<T>();
         let post_owner_actual_received = apply_revenue_manifest_coin_without_beneficiary_vault<T>(
             post,
             po,
@@ -4481,7 +4657,8 @@ module social_contracts::post {
         post.tips_received
     }
 
-    /// Get the tips received for a comment (commenter share of tip_comment / tip_comment_simple).
+    /// Get the tips received for a comment (commenter share of tip_comment / tip_comment_simple;
+    /// the full tip amount when the commenter owns the post).
     public fun get_comment_tips_received(comment: &Comment): u64 {
         comment.tips_received
     }
@@ -4620,6 +4797,42 @@ module social_contracts::post {
             PostAccess::Public,
             option::none(), // promotion_id
             false, // enable_spt - default to opt-out
+            owner,
+            option::none(),
+            option::none(),
+            memory::class_human(),
+            clock,
+            ctx
+        ))
+    }
+
+    /// Test-only: post created with an initial `media_asset_ids` list (e.g. owner's soundtrack only).
+    #[test_only]
+    public fun test_create_post_with_media_asset_ids(
+        owner: address,
+        media_asset_ids: vector<ID>,
+        clock: &Clock,
+        ctx: &mut TxContext
+    ): address {
+        share_post(create_post_internal(
+            owner,
+            owner,
+            owner,
+            string::utf8(b"post"),
+            media_asset_ids,
+            option::none(),
+            option::none(),
+            option::none(),
+            string::utf8(POST_TYPE_STANDARD),
+            option::none(),
+            true,
+            true,
+            true,
+            true,
+            true,
+            PostAccess::Public,
+            option::none(),
+            false,
             owner,
             option::none(),
             option::none(),

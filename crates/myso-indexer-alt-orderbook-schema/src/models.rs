@@ -23,7 +23,6 @@ use crate::schema::{
     margin_pool_created,
     // snapshots for analytics
     margin_pool_snapshots,
-    myso_burned,
     myso_error_transactions,
     order_fills,
     order_updates,
@@ -36,17 +35,12 @@ use crate::schema::{
     pool_created,
     pool_prices,
     pools,
-    proposals,
     protocol_fees_increased,
     protocol_fees_withdrawn,
-    rebates,
-    referral_fee_events,
-    referral_fees_claimed,
-    stakes,
     supplier_cap_minted,
     supply_referral_minted,
     trade_params_update,
-    votes,
+    unrebated_fees_accrued,
 };
 use bigdecimal::BigDecimal;
 use diesel::deserialize::FromSql;
@@ -100,6 +94,7 @@ pub struct OrderUpdate {
     pub onchain_timestamp: i64,
     pub trader: String,
     pub balance_manager_id: String,
+    pub fee_is_myso: Option<bool>,
 }
 
 #[derive(Debug, AsExpression, EnumString, AsRefStr)]
@@ -165,8 +160,12 @@ pub struct OrderFill {
     pub price: i64,
     pub taker_fee: i64,
     pub taker_fee_is_myso: bool,
+    pub taker_fee_asset: i16,
     pub maker_fee: i64,
     pub maker_fee_is_myso: bool,
+    pub maker_fee_asset: i16,
+    /// Part of `taker_fee` credited to the maker, in `taker_fee_asset`.
+    pub maker_rebate: i64,
     pub taker_is_bid: bool,
     pub base_quantity: i64,
     pub quote_quantity: i64,
@@ -237,19 +236,6 @@ pub struct Balances {
     pub deposit: bool,
 }
 
-#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount)]
-#[diesel(table_name = myso_burned, primary_key(event_digest))]
-pub struct MysoBurned {
-    pub event_digest: String,
-    pub digest: String,
-    pub sender: String,
-    pub checkpoint: i64,
-    pub checkpoint_timestamp_ms: i64,
-    pub package: String,
-    pub pool_id: String,
-    pub burned_amount: i64,
-}
-
 #[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount, Serialize)]
 #[diesel(table_name = pool_created, primary_key(event_digest))]
 pub struct PoolCreated {
@@ -262,6 +248,7 @@ pub struct PoolCreated {
     pub pool_id: String,
     pub taker_fee: i64,
     pub maker_fee: i64,
+    pub maker_rebate_share: i64,
     pub tick_size: i64,
     pub lot_size: i64,
     pub min_size: i64,
@@ -269,9 +256,9 @@ pub struct PoolCreated {
     pub treasury_address: String,
 }
 
-#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount)]
-#[diesel(table_name = proposals, primary_key(event_digest))]
-pub struct Proposals {
+#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount, Serialize)]
+#[diesel(table_name = unrebated_fees_accrued, primary_key(event_digest))]
+pub struct UnrebatedFeesAccrued {
     pub event_digest: String,
     pub digest: String,
     pub sender: String,
@@ -279,61 +266,15 @@ pub struct Proposals {
     pub checkpoint_timestamp_ms: i64,
     pub package: String,
     pub pool_id: String,
-    pub balance_manager_id: String,
-    pub epoch: i64,
-    pub taker_fee: i64,
-    pub maker_fee: i64,
-    pub stake_required: i64,
-}
-
-#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount)]
-#[diesel(table_name = rebates, primary_key(event_digest))]
-pub struct Rebates {
-    pub event_digest: String,
-    pub digest: String,
-    pub sender: String,
-    pub checkpoint: i64,
-    pub checkpoint_timestamp_ms: i64,
-    pub package: String,
-    pub pool_id: String,
-    pub balance_manager_id: String,
-    pub epoch: i64,
-    pub claim_amount: i64,
+    pub recipient: String,
+    pub base_type: String,
+    pub quote_type: String,
+    pub base_amount: BigDecimal,
+    pub quote_amount: BigDecimal,
+    pub myso_amount: BigDecimal,
 }
 
 #[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount, Serialize)]
-#[diesel(table_name = referral_fee_events, primary_key(event_digest))]
-pub struct ReferralFeeEvent {
-    pub event_digest: String,
-    pub digest: String,
-    pub sender: String,
-    pub checkpoint: i64,
-    pub checkpoint_timestamp_ms: i64,
-    pub package: String,
-    pub pool_id: String,
-    pub referral_id: String,
-    pub base_fee: i64,
-    pub quote_fee: i64,
-    pub myso_fee: i64,
-}
-
-#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount)]
-#[diesel(table_name = stakes, primary_key(event_digest))]
-pub struct Stakes {
-    pub event_digest: String,
-    pub digest: String,
-    pub sender: String,
-    pub checkpoint: i64,
-    pub checkpoint_timestamp_ms: i64,
-    pub package: String,
-    pub pool_id: String,
-    pub balance_manager_id: String,
-    pub epoch: i64,
-    pub amount: i64,
-    pub stake: bool,
-}
-
-#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount)]
 #[diesel(table_name = trade_params_update, primary_key(event_digest))]
 pub struct TradeParamsUpdate {
     pub event_digest: String,
@@ -345,24 +286,7 @@ pub struct TradeParamsUpdate {
     pub pool_id: String,
     pub taker_fee: i64,
     pub maker_fee: i64,
-    pub stake_required: i64,
-}
-
-#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount)]
-#[diesel(table_name = votes, primary_key(event_digest))]
-pub struct Votes {
-    pub event_digest: String,
-    pub digest: String,
-    pub sender: String,
-    pub checkpoint: i64,
-    pub checkpoint_timestamp_ms: i64,
-    pub package: String,
-    pub pool_id: String,
-    pub balance_manager_id: String,
-    pub epoch: i64,
-    pub from_proposal_id: Option<String>,
-    pub to_proposal_id: String,
-    pub stake: i64,
+    pub maker_rebate_share: i64,
 }
 
 #[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount, Serialize)]
@@ -711,21 +635,6 @@ pub struct ProtocolFeesIncreasedEvent {
     pub referral_fees: i64,
     pub maintainer_fees: i64,
     pub protocol_fees: i64,
-    pub onchain_timestamp: i64,
-}
-
-#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount, Serialize)]
-#[diesel(table_name = referral_fees_claimed, primary_key(event_digest))]
-pub struct ReferralFeesClaimedEvent {
-    pub event_digest: String,
-    pub digest: String,
-    pub sender: String,
-    pub checkpoint: i64,
-    pub checkpoint_timestamp_ms: i64,
-    pub package: String,
-    pub referral_id: String,
-    pub owner: String,
-    pub fees: i64,
     pub onchain_timestamp: i64,
 }
 

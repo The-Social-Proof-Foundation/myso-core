@@ -13,7 +13,6 @@ use orderbook_indexer::handlers::maintainer_fees_withdrawn_handler::MaintainerFe
 use orderbook_indexer::handlers::margin_manager_created_handler::MarginManagerCreatedHandler;
 use orderbook_indexer::handlers::margin_pool_config_updated_handler::MarginPoolConfigUpdatedHandler;
 use orderbook_indexer::handlers::margin_pool_created_handler::MarginPoolCreatedHandler;
-use orderbook_indexer::handlers::myso_burned_handler::MysoBurnedHandler;
 use orderbook_indexer::handlers::order_fill_handler::OrderFillHandler;
 use orderbook_indexer::handlers::order_update_handler::OrderUpdateHandler;
 use orderbook_indexer::handlers::orderbook_pool_config_updated_handler::OrderbookPoolConfigUpdatedHandler;
@@ -25,8 +24,6 @@ use orderbook_indexer::handlers::pool_created_handler::PoolCreatedHandler;
 use orderbook_indexer::handlers::pool_price_handler::PoolPriceHandler;
 use orderbook_indexer::handlers::protocol_fees_increased_handler::ProtocolFeesIncreasedHandler;
 use orderbook_indexer::handlers::protocol_fees_withdrawn_handler::ProtocolFeesWithdrawnHandler;
-use orderbook_indexer::handlers::referral_fee_event_handler::ReferralFeeEventHandler;
-use orderbook_indexer::handlers::referral_fees_claimed_handler::ReferralFeesClaimedHandler;
 use orderbook_indexer::handlers::supplier_cap_minted_handler::SupplierCapMintedHandler;
 use orderbook_indexer::handlers::supply_referral_minted_handler::SupplyReferralMintedHandler;
 
@@ -53,6 +50,8 @@ use myso_pg_db::DbArgs;
 use myso_storage::blob::Blob;
 use myso_types::full_checkpoint_content::Checkpoint;
 use myso_types::full_checkpoint_content::CheckpointData;
+use move_core_types::identifier::Identifier;
+use myso_types::{ORDERBOOK_ADDRESS, ORDERBOOK_PACKAGE_ID};
 use orderbook_indexer::OrderbookEnv;
 use serde_json::Value;
 use sqlx::{Column, PgPool, Row, ValueRef};
@@ -92,13 +91,6 @@ async fn order_update_test() -> Result<(), anyhow::Error> {
 async fn pool_price_test() -> Result<(), anyhow::Error> {
     let handler = PoolPriceHandler::new(OrderbookEnv::Mainnet);
     data_test("pool_price", handler, ["pool_prices"]).await?;
-    Ok(())
-}
-
-#[tokio::test]
-async fn myso_burned_test() -> Result<(), anyhow::Error> {
-    let handler = MysoBurnedHandler::new(OrderbookEnv::Mainnet);
-    data_test("myso_burned", handler, ["myso_burned"]).await?;
     Ok(())
 }
 
@@ -329,20 +321,6 @@ async fn protocol_fees_increased_test() -> Result<(), anyhow::Error> {
     Ok(())
 }
 
-#[tokio::test]
-async fn referral_fee_event_test() -> Result<(), anyhow::Error> {
-    let handler = ReferralFeeEventHandler::new(OrderbookEnv::Mainnet);
-    data_test("referral_fee_events", handler, ["referral_fee_events"]).await?;
-    Ok(())
-}
-
-#[tokio::test]
-async fn referral_fees_claimed_test() -> Result<(), anyhow::Error> {
-    let handler = ReferralFeesClaimedHandler::new(OrderbookEnv::Testnet);
-    data_test("referral_fees_claimed", handler, ["referral_fees_claimed"]).await?;
-    Ok(())
-}
-
 // === Collateral Events Tests ===
 // Checkpoint 234918188 - TX: GSNpevf2UcTeq3ACPMGRsvLFRRGB9w2H4KB9BR1cEYcQ
 #[tokio::test]
@@ -482,10 +460,119 @@ where
 {
     let bytes = fs::read(path)?;
     let data = Blob::from_bytes::<CheckpointData>(&bytes)?;
-    let cp: Checkpoint = data.into();
+    let mut cp: Checkpoint = data.into();
+    readdress_upstream_events(&mut cp);
     let result = handler.process(&Arc::new(cp)).await?;
     handler.commit(&result, conn).await?;
     Ok(())
+}
+
+/// The fixtures are upstream DeepBook checkpoints. Adapt their events to the MySocial
+/// orderbook before the handlers see them:
+/// - DeepBook's packages become the system package at `ORDERBOOK_ADDRESS`, which every
+///   network uses.
+/// - Upstream module and event names (`deep_price`, `Deepbook*`) take their MySocial names.
+/// - Events whose layout grew since the port are re-encoded with the new fields set to what
+///   an upstream event implies.
+/// - The upstream chain's native coin becomes `0x2::myso::MYSO`.
+fn readdress_upstream_events(checkpoint: &mut Checkpoint) {
+    let orderbook_modules: Vec<&str> = orderbook_indexer::get_core_modules()
+        .iter()
+        .chain(orderbook_indexer::get_margin_modules())
+        .copied()
+        .chain(["deep_price"])
+        .collect();
+    for tx in &mut checkpoint.transactions {
+        let Some(events) = &mut tx.events else {
+            continue;
+        };
+        for event in &mut events.data {
+            let module = event.type_.module.as_str();
+            if !orderbook_modules.contains(&module) {
+                continue;
+            }
+            if module == "deep_price" {
+                event.type_.module = Identifier::new("myso_price").unwrap();
+            }
+            if let Some(rest) = event.type_.name.as_str().strip_prefix("Deepbook") {
+                event.type_.name = Identifier::new(format!("Orderbook{rest}")).unwrap();
+            }
+            event.type_.address = ORDERBOOK_ADDRESS;
+            event.package_id = ORDERBOOK_PACKAGE_ID;
+            upgrade_layout(event.type_.module.as_str(), event.type_.name.as_str(), &mut event.contents);
+            rename_native_coin(&mut event.contents);
+        }
+    }
+}
+
+const NATIVE_COIN_PREFIX: &str = "0000000000000000000000000000000000000000000000000000000000000002::";
+/// Module and struct of the upstream chain's native coin, as recorded in the fixtures.
+const UPSTREAM_NATIVE_COIN: &str = "sui::SUI";
+const MYSO_NATIVE_COIN: &str = "myso::MYSO";
+
+/// Replace every BCS string naming the upstream native coin with `0x2::myso::MYSO`. Both
+/// names are under 128 bytes, so each length prefix is a single ULEB128 byte.
+fn rename_native_coin(contents: &mut Vec<u8>) {
+    let encode = |coin: &str| {
+        let name = format!("{NATIVE_COIN_PREFIX}{coin}");
+        let mut bytes = vec![name.len() as u8];
+        bytes.extend_from_slice(name.as_bytes());
+        bytes
+    };
+    let (from, to) = (encode(UPSTREAM_NATIVE_COIN), encode(MYSO_NATIVE_COIN));
+    let mut at = 0;
+    while let Some(offset) = contents[at..].windows(from.len()).position(|w| w == from) {
+        let start = at + offset;
+        contents.splice(start..start + from.len(), to.iter().copied());
+        at = start + to.len();
+    }
+}
+
+const FEE_ASSET_MYSO: u8 = 0;
+const FEE_ASSET_BASE: u8 = 1;
+const FEE_ASSET_QUOTE: u8 = 2;
+
+/// Asset a fee is charged in: native MYSO, or the asset the payer receives.
+fn fee_asset(is_myso: bool, receives_base: bool) -> u8 {
+    if is_myso {
+        FEE_ASSET_MYSO
+    } else if receives_base {
+        FEE_ASSET_BASE
+    } else {
+        FEE_ASSET_QUOTE
+    }
+}
+
+fn upgrade_layout(module: &str, name: &str, contents: &mut Vec<u8>) {
+    match (module, name) {
+        // pool_id, maker/taker order ids, maker/taker client ids, price, taker_is_bid,
+        // taker_fee, taker_fee_is_myso | maker_fee, maker_fee_is_myso | ...
+        ("order_info", "OrderFilled") => {
+            const TAKER_IS_BID: usize = 32 + 16 + 16 + 8 + 8 + 8;
+            const AFTER_TAKER_FEE: usize = TAKER_IS_BID + 1 + 8 + 1;
+            const AFTER_MAKER_FEE: usize = AFTER_TAKER_FEE + 8 + 1;
+            let taker_is_bid = contents[TAKER_IS_BID] == 1;
+            let taker_fee_is_myso = contents[AFTER_TAKER_FEE - 1] == 1;
+            let maker_fee_is_myso = contents[AFTER_MAKER_FEE - 1] == 1;
+            // Inserted back to front so earlier offsets stay valid.
+            contents.insert(AFTER_MAKER_FEE, fee_asset(maker_fee_is_myso, !taker_is_bid));
+            let mut taker_fields = vec![fee_asset(taker_fee_is_myso, taker_is_bid)];
+            // Upstream rebates were paid per epoch, never per fill.
+            taker_fields.extend_from_slice(&0u64.to_le_bytes());
+            contents.splice(AFTER_TAKER_FEE..AFTER_TAKER_FEE, taker_fields);
+        }
+        // Upstream orders always paid fees in the native token.
+        ("order_info", "OrderPlaced") => contents.push(1),
+        // pool_id, taker_fee, maker_fee | tick_size, ...
+        ("pool", "PoolCreated") => {
+            const AFTER_MAKER_FEE: usize = 32 + 8 + 8;
+            contents.splice(
+                AFTER_MAKER_FEE..AFTER_MAKER_FEE,
+                700_000_000u64.to_le_bytes(),
+            );
+        }
+        _ => {}
+    }
 }
 
 /// Read the entire table from database as json value.

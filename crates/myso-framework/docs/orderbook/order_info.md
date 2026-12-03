@@ -42,6 +42,7 @@ All order matching happens in this module.
 -  [Function `fills_ref`](#orderbook_order_info_fills_ref)
 -  [Function `paid_fees_balances`](#orderbook_order_info_paid_fees_balances)
 -  [Function `calculate_partial_fill_balances`](#orderbook_order_info_calculate_partial_fill_balances)
+-  [Function `debit_received_fee`](#orderbook_order_info_debit_received_fee)
 -  [Function `to_order`](#orderbook_order_info_to_order)
 -  [Function `validate_inputs`](#orderbook_order_info_validate_inputs)
 -  [Function `assert_execution`](#orderbook_order_info_assert_execution)
@@ -301,12 +302,28 @@ Emitted when a maker order is filled.
 <dd>
 </dd>
 <dt>
+<code>taker_fee_asset: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>maker_rebate: u64</code>
+</dt>
+<dd>
+ Part of <code>taker_fee</code> credited to the maker in the same transaction.
+</dd>
+<dt>
 <code>maker_fee: u64</code>
 </dt>
 <dd>
 </dd>
 <dt>
 <code>maker_fee_is_myso: bool</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>maker_fee_asset: u8</code>
 </dt>
 <dd>
 </dd>
@@ -404,6 +421,11 @@ Emitted when a maker order is injected into the order book.
 </dd>
 <dt>
 <code>timestamp: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code><a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>: bool</code>
 </dt>
 <dd>
 </dd>
@@ -623,6 +645,15 @@ Emitted when an order is fully filled.
 
 
 <pre><code><b>const</b> <a href="../orderbook/order_info.md#orderbook_order_info_ESelfMatchingCancelTaker">ESelfMatchingCancelTaker</a>: u64 = 8;
+</code></pre>
+
+
+
+<a name="orderbook_order_info_EFeeConsumesOutput"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/order_info.md#orderbook_order_info_EFeeConsumesOutput">EFeeConsumesOutput</a>: u64 = 9;
 </code></pre>
 
 
@@ -1359,9 +1390,9 @@ Emitted when an order is fully filled.
     <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>) {
         <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, 0, self.<a href="../orderbook/order_info.md#orderbook_order_info_paid_fees">paid_fees</a>)
     } <b>else</b> <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>) {
-        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, self.<a href="../orderbook/order_info.md#orderbook_order_info_paid_fees">paid_fees</a>, 0)
-    } <b>else</b> {
         <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(self.<a href="../orderbook/order_info.md#orderbook_order_info_paid_fees">paid_fees</a>, 0, 0)
+    } <b>else</b> {
+        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, self.<a href="../orderbook/order_info.md#orderbook_order_info_paid_fees">paid_fees</a>, 0)
     }
 }
 </code></pre>
@@ -1401,31 +1432,34 @@ and the remaining quantity is multiplied by the maker_fee to get the MYSO fee.
             self.<a href="../orderbook/order_info.md#orderbook_order_info_cumulative_quote_quantity">cumulative_quote_quantity</a>,
             self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>,
         );
-    taker_fee_quantity.mul(taker_fee);
+    taker_fee_quantity.apply_fee_rate(taker_fee, !self.<a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>);
     self.<a href="../orderbook/order_info.md#orderbook_order_info_paid_fees">paid_fees</a> = taker_fee_quantity.non_zero_value();
+    // Attribute the actual aggregate fee across <a href="../orderbook/order_info.md#orderbook_order_info_fills">fills</a> without creating fees through
+    // per-<a href="../orderbook/fill.md#orderbook_fill">fill</a> rounding. Prefix allocation conserves every charged unit.
+    <b>let</b> weight_is_base = <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>) self.<a href="../orderbook/order_info.md#orderbook_order_info_order_myso_price">order_myso_price</a>.asset_is_base() <b>else</b> self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>;
+    <b>let</b> total_weight = <b>if</b> (weight_is_base) self.<a href="../orderbook/order_info.md#orderbook_order_info_executed_quantity">executed_quantity</a> <b>else</b> self.<a href="../orderbook/order_info.md#orderbook_order_info_cumulative_quote_quantity">cumulative_quote_quantity</a>;
+    <b>let</b> <b>mut</b> cumulative_weight = 0u128;
+    <b>let</b> <b>mut</b> allocated = 0;
     <b>let</b> <a href="../orderbook/order_info.md#orderbook_order_info_fills">fills</a> = &<b>mut</b> self.<a href="../orderbook/order_info.md#orderbook_order_info_fills">fills</a>;
     <b>let</b> <b>mut</b> i = 0;
-    <b>let</b> num_fills = <a href="../orderbook/order_info.md#orderbook_order_info_fills">fills</a>.length();
-    <b>while</b> (i &lt; num_fills) {
+    <b>while</b> (i &lt; <a href="../orderbook/order_info.md#orderbook_order_info_fills">fills</a>.length()) {
         <b>let</b> <a href="../orderbook/fill.md#orderbook_fill">fill</a> = &<b>mut</b> <a href="../orderbook/order_info.md#orderbook_order_info_fills">fills</a>[i];
         <b>if</b> (!<a href="../orderbook/fill.md#orderbook_fill">fill</a>.expired()) {
-            <b>let</b> base_quantity = <a href="../orderbook/fill.md#orderbook_fill">fill</a>.base_quantity();
-            <b>let</b> quote_quantity = <a href="../orderbook/fill.md#orderbook_fill">fill</a>.quote_quantity();
-            <b>let</b> <b>mut</b> fill_taker_fee_quantity = self
-                .<a href="../orderbook/order_info.md#orderbook_order_info_order_myso_price">order_myso_price</a>
-                .fee_quantity(
-                    base_quantity,
-                    quote_quantity,
-                    self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>,
-                );
-            fill_taker_fee_quantity.mul(taker_fee);
-            <a href="../orderbook/fill.md#orderbook_fill">fill</a>.set_fill_taker_fee(&fill_taker_fee_quantity);
+            <b>let</b> weight = <b>if</b> (weight_is_base) <a href="../orderbook/fill.md#orderbook_fill">fill</a>.base_quantity() <b>else</b> <a href="../orderbook/fill.md#orderbook_fill">fill</a>.quote_quantity();
+            cumulative_weight = cumulative_weight + (weight <b>as</b> u128);
+            <b>let</b> cumulative_fee = <b>if</b> (total_weight == 0) 0 <b>else</b>
+                (((self.<a href="../orderbook/order_info.md#orderbook_order_info_paid_fees">paid_fees</a> <b>as</b> u128) * cumulative_weight) / (total_weight <b>as</b> u128)) <b>as</b> u64;
+            <b>let</b> amount = cumulative_fee - allocated;
+            allocated = cumulative_fee;
+            <b>let</b> fee = <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>) <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, 0, amount)
+                <b>else</b> <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>) <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(amount, 0, 0)
+                <b>else</b> <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, amount, 0);
+            <a href="../orderbook/fill.md#orderbook_fill">fill</a>.set_fill_taker_fee(&fee);
         };
         i = i + 1;
     };
     <b>let</b> <b>mut</b> settled_balances = <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, 0, 0);
     <b>let</b> <b>mut</b> owed_balances = <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, 0, 0);
-    owed_balances.add_balances(taker_fee_quantity);
     <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>) {
         settled_balances.add_base(self.<a href="../orderbook/order_info.md#orderbook_order_info_executed_quantity">executed_quantity</a>);
         owed_balances.add_quote(self.<a href="../orderbook/order_info.md#orderbook_order_info_cumulative_quote_quantity">cumulative_quote_quantity</a>);
@@ -1433,18 +1467,25 @@ and the remaining quantity is multiplied by the maker_fee to get the MYSO fee.
         settled_balances.add_quote(self.<a href="../orderbook/order_info.md#orderbook_order_info_cumulative_quote_quantity">cumulative_quote_quantity</a>);
         owed_balances.add_base(self.<a href="../orderbook/order_info.md#orderbook_order_info_executed_quantity">executed_quantity</a>);
     };
+    <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>) {
+        owed_balances.add_balances(taker_fee_quantity);
+    } <b>else</b> {
+        <a href="../orderbook/order_info.md#orderbook_order_info_debit_received_fee">debit_received_fee</a>(&<b>mut</b> settled_balances, &taker_fee_quantity);
+    };
     <b>let</b> <a href="../orderbook/order_info.md#orderbook_order_info_remaining_quantity">remaining_quantity</a> = self.<a href="../orderbook/order_info.md#orderbook_order_info_remaining_quantity">remaining_quantity</a>();
     <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_order_inserted">order_inserted</a>()) {
-        <b>let</b> <b>mut</b> maker_fee_quantity = self
-            .<a href="../orderbook/order_info.md#orderbook_order_info_order_myso_price">order_myso_price</a>
-            .fee_quantity(
-                <a href="../orderbook/order_info.md#orderbook_order_info_remaining_quantity">remaining_quantity</a>,
-                <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/order_info.md#orderbook_order_info_remaining_quantity">remaining_quantity</a>, self.<a href="../orderbook/order_info.md#orderbook_order_info_price">price</a>()),
-                self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>,
-            );
-        maker_fee_quantity.mul(maker_fee);
-        self.<a href="../orderbook/order_info.md#orderbook_order_info_maker_fees">maker_fees</a> = maker_fee_quantity.non_zero_value();
-        owed_balances.add_balances(maker_fee_quantity);
+        <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>) {
+            <b>let</b> <b>mut</b> maker_fee_quantity = self
+                .<a href="../orderbook/order_info.md#orderbook_order_info_order_myso_price">order_myso_price</a>
+                .fee_quantity(
+                    <a href="../orderbook/order_info.md#orderbook_order_info_remaining_quantity">remaining_quantity</a>,
+                    <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/order_info.md#orderbook_order_info_remaining_quantity">remaining_quantity</a>, self.<a href="../orderbook/order_info.md#orderbook_order_info_price">price</a>()),
+                    self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>,
+                );
+            maker_fee_quantity.apply_fee_rate(maker_fee, <b>false</b>);
+            self.<a href="../orderbook/order_info.md#orderbook_order_info_maker_fees">maker_fees</a> = maker_fee_quantity.non_zero_value();
+            owed_balances.add_balances(maker_fee_quantity);
+        };
         <b>if</b> (self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>) {
             owed_balances.add_quote(
                 <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/order_info.md#orderbook_order_info_remaining_quantity">remaining_quantity</a>, self.<a href="../orderbook/order_info.md#orderbook_order_info_price">price</a>()),
@@ -1454,6 +1495,37 @@ and the remaining quantity is multiplied by the maker_fee to get the MYSO fee.
         };
     };
     (settled_balances, owed_balances)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_order_info_debit_received_fee"></a>
+
+## Function `debit_received_fee`
+
+
+
+<pre><code><b>fun</b> <a href="../orderbook/order_info.md#orderbook_order_info_debit_received_fee">debit_received_fee</a>(settled: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>, fee: &<a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/order_info.md#orderbook_order_info_debit_received_fee">debit_received_fee</a>(settled: &<b>mut</b> Balances, fee: &Balances) {
+    <b>if</b> (fee.base() &gt; 0) {
+        <b>assert</b>!(settled.base() &gt; fee.base(), <a href="../orderbook/order_info.md#orderbook_order_info_EFeeConsumesOutput">EFeeConsumesOutput</a>);
+        settled.sub_base(fee.base());
+    };
+    <b>if</b> (fee.quote() &gt; 0) {
+        <b>assert</b>!(settled.quote() &gt; fee.quote(), <a href="../orderbook/order_info.md#orderbook_order_info_EFeeConsumesOutput">EFeeConsumesOutput</a>);
+        settled.sub_quote(fee.quote());
+    };
 }
 </code></pre>
 
@@ -1775,6 +1847,7 @@ fills can be emitted in a single call.
         <a href="../orderbook/order_info.md#orderbook_order_info_price">price</a>: self.<a href="../orderbook/order_info.md#orderbook_order_info_price">price</a>,
         <a href="../orderbook/order_info.md#orderbook_order_info_expire_timestamp">expire_timestamp</a>: self.<a href="../orderbook/order_info.md#orderbook_order_info_expire_timestamp">expire_timestamp</a>,
         timestamp: self.timestamp,
+        <a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>: self.<a href="../orderbook/order_info.md#orderbook_order_info_fee_is_myso">fee_is_myso</a>,
     });
 }
 </code></pre>
@@ -1954,8 +2027,11 @@ fills can be emitted in a single call.
         taker_is_bid: self.<a href="../orderbook/order_info.md#orderbook_order_info_is_bid">is_bid</a>,
         taker_fee: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.taker_fee(),
         taker_fee_is_myso: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.taker_fee_is_myso(),
+        taker_fee_asset: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.taker_fee_asset(),
+        maker_rebate: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.maker_rebate(),
         maker_fee: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.maker_fee(),
         maker_fee_is_myso: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.maker_fee_is_myso(),
+        maker_fee_asset: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.maker_fee_asset(),
         base_quantity: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.base_quantity(),
         quote_quantity: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.quote_quantity(),
         maker_balance_manager_id: <a href="../orderbook/fill.md#orderbook_fill">fill</a>.<a href="../orderbook/order_info.md#orderbook_order_info_balance_manager_id">balance_manager_id</a>(),

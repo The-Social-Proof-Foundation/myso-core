@@ -21,7 +21,11 @@ const PUBLISHED_API_FILE: &str = "published_api.txt";
 #[tokio::test]
 async fn build_system_packages() {
     let tempdir = tempfile::tempdir().unwrap();
-    let out_dir = if std::env::var_os("UPDATE").is_some() {
+    let explicit_output =
+        std::env::var_os("SYSTEM_PACKAGES_OUTPUT_DIR").map(std::path::PathBuf::from);
+    let out_dir = if let Some(output) = explicit_output.as_ref() {
+        output.as_path()
+    } else if std::env::var_os("UPDATE").is_some() {
         let crate_root = Path::new(CRATE_ROOT);
         let _ = std::fs::remove_dir_all(crate_root.join(COMPILED_PACKAGES_DIR));
         let _ = std::fs::remove_dir_all(crate_root.join(DOCS_DIR));
@@ -117,7 +121,9 @@ async fn build_system_packages() {
         out_dir,
     )
     .await;
-    check_diff(Path::new(CRATE_ROOT), out_dir)
+    if explicit_output.is_none() {
+        check_diff(Path::new(CRATE_ROOT), out_dir)
+    }
 }
 
 // Verify that checked-in values are the same as the generated ones

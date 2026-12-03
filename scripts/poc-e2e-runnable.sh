@@ -8,7 +8,7 @@
 # Prerequisites:
 #   - ./scripts/bootstrap.sh completed
 #   - GraphQL :9125, fullnode :9000
-#   - PoC API :8000 (`myso start --with-poc` or manual docker compose --profile app)
+#   - PoC API :8001 (`myso start --with-poc` or manual docker compose --profile app)
 #
 # Session: network.config/poc/poc-e2e-session.env
 #
@@ -138,6 +138,13 @@ step_graphql_cross_check() {
     resp="$(gql_cross_check_post_poc "$POST_ID")" || true
     if [[ -n "$resp" ]]; then
         log_step "GraphQL post snapshot: $(echo "$resp" | jq -c '.data.post // empty')"
+        if [[ -z "${MEDIA_ASSET_ID:-}" ]]; then
+            local asset
+            asset="$(echo "$resp" | jq -r '.data.post.mediaAssetIds[0] // empty')"
+            if [[ -n "$asset" && "$asset" != "null" ]]; then
+                MEDIA_ASSET_ID="$(normalize_hex_id "$asset")"
+            fi
+        fi
     fi
 }
 
@@ -157,17 +164,20 @@ step_tip_and_reserve() {
 
 step_discovery_embed() {
     log_step "Off-network discovery embed leg (self-contained PoC discovery-worker)"
-    POC_ORACLE_URL="${POC_ORACLE_URL:-http://127.0.0.1:8000}" \
+    POC_ORACLE_URL="${POC_ORACLE_URL:-http://127.0.0.1:8001}" \
         MYSO_POC_REPO="${MYSO_POC_REPO:-$REPO_ROOT/../proof-of-creativity}" \
         "$SCRIPT_DIR/discovery-poc-runnable.sh"
 }
 
 step_username_provision_and_claim() {
     log_step "Username provision + mock claim (proof-of-creativity-runnable --username-flow)"
+    # This step is invoked as `step || return`, which disables errexit for the whole function.
+    local rc=0
     SOCIAL_SESSION_SAVE_PATH="$SOCIAL_SESSION_SAVE_PATH" \
         ASSUME_YES="$ASSUME_YES" SKIP_CONFIRM_RUN="$SKIP_CONFIRM_RUN" \
-        "$SCRIPT_DIR/proof-of-creativity-runnable.sh" --username-flow
+        "$SCRIPT_DIR/proof-of-creativity-runnable.sh" --username-flow || rc=$?
     load_e2e_session
+    [[ "$rc" -eq 0 ]] || return "$rc"
 }
 
 step_media_asset_rights() {

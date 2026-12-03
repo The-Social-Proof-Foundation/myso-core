@@ -12,6 +12,7 @@ The state is disabled by default and can be configured with different parameters
 -  [Struct `EWMAState`](#orderbook_ewma_EWMAState)
 -  [Struct `EWMAUpdate`](#orderbook_ewma_EWMAUpdate)
 -  [Function `init_ewma_state`](#orderbook_ewma_init_ewma_state)
+-  [Function `preview`](#orderbook_ewma_preview)
 -  [Function `update`](#orderbook_ewma_update)
 -  [Function `z_score`](#orderbook_ewma_z_score)
 -  [Function `set_alpha`](#orderbook_ewma_set_alpha)
@@ -195,15 +196,67 @@ additional taker fee, and whether the state is enabled.
 
 </details>
 
-<a name="orderbook_ewma_update"></a>
+<a name="orderbook_ewma_preview"></a>
 
-## Function `update`
+## Function `preview`
 
 Updates the EWMA state with the current gas price
 It calculates the new mean and variance based on the current gas price
 and the previous mean and variance using the EWMA formula.
 The alpha parameter controls the weight of the current gas price in the calculation.
 The mean and variance are updated in the state.
+The EWMA state execution will use after <code><a href="../orderbook/ewma.md#orderbook_ewma_update">update</a></code>, without writing it or emitting.
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/ewma.md#orderbook_ewma_preview">preview</a>(self: &<a href="../orderbook/ewma.md#orderbook_ewma_EWMAState">orderbook::ewma::EWMAState</a>, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/ewma.md#orderbook_ewma_EWMAState">orderbook::ewma::EWMAState</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/ewma.md#orderbook_ewma_preview">preview</a>(self: &<a href="../orderbook/ewma.md#orderbook_ewma_EWMAState">EWMAState</a>, clock: &Clock, ctx: &TxContext): <a href="../orderbook/ewma.md#orderbook_ewma_EWMAState">EWMAState</a> {
+    <b>let</b> current_timestamp = clock.timestamp_ms();
+    <b>if</b> (current_timestamp == self.<a href="../orderbook/ewma.md#orderbook_ewma_last_updated_timestamp">last_updated_timestamp</a>) {
+        <b>return</b> *self
+    };
+    <b>let</b> <a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a> = self.<a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>;
+    <b>let</b> one_minute_alpha = <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() - <a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>;
+    <b>let</b> gas_price = ctx.gas_price() * <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>();
+    <b>let</b> mean_new = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>, gas_price) + <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(one_minute_alpha, self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>);
+    <b>let</b> diff = <b>if</b> (gas_price &gt; self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>) {
+        gas_price - self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>
+    } <b>else</b> {
+        self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a> - gas_price
+    };
+    <b>let</b> diff_squared = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(diff, diff);
+    <b>let</b> variance_new = <b>if</b> (self.<a href="../orderbook/ewma.md#orderbook_ewma_variance">variance</a> == 0) {
+        diff_squared
+    } <b>else</b> {
+        <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(self.<a href="../orderbook/ewma.md#orderbook_ewma_variance">variance</a>, one_minute_alpha) + <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>, diff_squared)
+    };
+    <a href="../orderbook/ewma.md#orderbook_ewma_EWMAState">EWMAState</a> {
+        <a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>: mean_new,
+        <a href="../orderbook/ewma.md#orderbook_ewma_variance">variance</a>: variance_new,
+        <a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>: self.<a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>,
+        <a href="../orderbook/ewma.md#orderbook_ewma_z_score_threshold">z_score_threshold</a>: self.<a href="../orderbook/ewma.md#orderbook_ewma_z_score_threshold">z_score_threshold</a>,
+        <a href="../orderbook/ewma.md#orderbook_ewma_additional_taker_fee">additional_taker_fee</a>: self.<a href="../orderbook/ewma.md#orderbook_ewma_additional_taker_fee">additional_taker_fee</a>,
+        <a href="../orderbook/ewma.md#orderbook_ewma_last_updated_timestamp">last_updated_timestamp</a>: current_timestamp,
+        <a href="../orderbook/ewma.md#orderbook_ewma_enabled">enabled</a>: self.<a href="../orderbook/ewma.md#orderbook_ewma_enabled">enabled</a>,
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_ewma_update"></a>
+
+## Function `update`
+
 
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/ewma.md#orderbook_ewma_update">update</a>(self: &<b>mut</b> <a href="../orderbook/ewma.md#orderbook_ewma_EWMAState">orderbook::ewma::EWMAState</a>, pool_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
@@ -220,24 +273,8 @@ The mean and variance are updated in the state.
     <b>if</b> (current_timestamp == self.<a href="../orderbook/ewma.md#orderbook_ewma_last_updated_timestamp">last_updated_timestamp</a>) {
         <b>return</b>
     };
-    self.<a href="../orderbook/ewma.md#orderbook_ewma_last_updated_timestamp">last_updated_timestamp</a> = current_timestamp;
-    <b>let</b> <a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a> = self.<a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>;
-    <b>let</b> one_minute_alpha = <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() - <a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>;
     <b>let</b> gas_price = ctx.gas_price() * <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>();
-    <b>let</b> mean_new = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>, gas_price) + <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(one_minute_alpha, self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>);
-    <b>let</b> diff = <b>if</b> (gas_price &gt; self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>) {
-        gas_price - self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>
-    } <b>else</b> {
-        self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a> - gas_price
-    };
-    <b>let</b> diff_squared = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(diff, diff);
-    <b>let</b> variance_new = <b>if</b> (self.<a href="../orderbook/ewma.md#orderbook_ewma_variance">variance</a> == 0) {
-        diff_squared
-    } <b>else</b> {
-        <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(self.<a href="../orderbook/ewma.md#orderbook_ewma_variance">variance</a>, one_minute_alpha) + <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/ewma.md#orderbook_ewma_alpha">alpha</a>, diff_squared)
-    };
-    self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a> = mean_new;
-    self.<a href="../orderbook/ewma.md#orderbook_ewma_variance">variance</a> = variance_new;
+    *self = self.<a href="../orderbook/ewma.md#orderbook_ewma_preview">preview</a>(clock, ctx);
     event::emit(<a href="../orderbook/ewma.md#orderbook_ewma_EWMAUpdate">EWMAUpdate</a> {
         pool_id,
         gas_price,
@@ -433,6 +470,9 @@ If the gas price is below the mean, the taker fee is not applied.
 
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/ewma.md#orderbook_ewma_apply_taker_penalty">apply_taker_penalty</a>(self: &<a href="../orderbook/ewma.md#orderbook_ewma_EWMAState">EWMAState</a>, taker_fee: u64, ctx: &TxContext): u64 {
+    <b>if</b> (taker_fee == 0) {
+        <b>return</b> 0
+    };
     <b>let</b> gas_price = ctx.gas_price() * <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>();
     <b>if</b> (!self.<a href="../orderbook/ewma.md#orderbook_ewma_enabled">enabled</a> || gas_price &lt; self.<a href="../orderbook/ewma.md#orderbook_ewma_mean">mean</a>) {
         <b>return</b> taker_fee

@@ -12,6 +12,7 @@ Handles user identity, profile creation, management, and username registration
 -  [Struct `EcosystemTreasuryAdminCap`](#social_contracts_profile_EcosystemTreasuryAdminCap)
 -  [Struct `EcosystemBadgeAdminCap`](#social_contracts_profile_EcosystemBadgeAdminCap)
 -  [Struct `UsernameAdminCap`](#social_contracts_profile_UsernameAdminCap)
+-  [Struct `EcosystemTreasuryKey`](#social_contracts_profile_EcosystemTreasuryKey)
 -  [Struct `EcosystemTreasury`](#social_contracts_profile_EcosystemTreasury)
 -  [Struct `UsernameRegistry`](#social_contracts_profile_UsernameRegistry)
 -  [Struct `UsernameMarketplace`](#social_contracts_profile_UsernameMarketplace)
@@ -42,7 +43,10 @@ Handles user identity, profile creation, management, and username registration
 -  [Struct `TokensVestedEvent`](#social_contracts_profile_TokensVestedEvent)
 -  [Struct `TokensClaimedEvent`](#social_contracts_profile_TokensClaimedEvent)
 -  [Struct `VestingWalletDeletedEvent`](#social_contracts_profile_VestingWalletDeletedEvent)
+-  [Struct `EcosystemTreasuryDepositEvent`](#social_contracts_profile_EcosystemTreasuryDepositEvent)
+-  [Struct `EcosystemTreasuryWithdrawalEvent`](#social_contracts_profile_EcosystemTreasuryWithdrawalEvent)
 -  [Struct `EcosystemTreasuryUpdatedEvent`](#social_contracts_profile_EcosystemTreasuryUpdatedEvent)
+-  [Struct `OrderbookFeeRoute`](#social_contracts_profile_OrderbookFeeRoute)
 -  [Constants](#@Constants_0)
 -  [Function `bootstrap_init`](#social_contracts_profile_bootstrap_init)
 -  [Function `is_reserved_name`](#social_contracts_profile_is_reserved_name)
@@ -111,6 +115,10 @@ Handles user identity, profile creation, management, and username registration
 -  [Function `is_username_listed`](#social_contracts_profile_is_username_listed)
 -  [Function `listing_min_price`](#social_contracts_profile_listing_min_price)
 -  [Function `get_treasury_address`](#social_contracts_profile_get_treasury_address)
+-  [Function `orderbook_fee_recipient`](#social_contracts_profile_orderbook_fee_recipient)
+-  [Function `ecosystem_treasury_balance`](#social_contracts_profile_ecosystem_treasury_balance)
+-  [Function `fund_ecosystem_treasury`](#social_contracts_profile_fund_ecosystem_treasury)
+-  [Function `withdraw_from_ecosystem_treasury`](#social_contracts_profile_withdraw_from_ecosystem_treasury)
 -  [Function `update_treasury_address`](#social_contracts_profile_update_treasury_address)
 -  [Function `update_ecosystem_treasury_config`](#social_contracts_profile_update_ecosystem_treasury_config)
 -  [Function `username_sale_fee_bps`](#social_contracts_profile_username_sale_fee_bps)
@@ -198,6 +206,9 @@ Handles user identity, profile creation, management, and username registration
 <b>use</b> <a href="../myso/url.md#myso_url">myso::url</a>;
 <b>use</b> <a href="../myso/vec_map.md#myso_vec_map">myso::vec_map</a>;
 <b>use</b> <a href="../myso/vec_set.md#myso_vec_set">myso::vec_set</a>;
+<b>use</b> <a href="../myso/versioned.md#myso_versioned">myso::versioned</a>;
+<b>use</b> <a href="../orderbook/constants.md#orderbook_constants">orderbook::constants</a>;
+<b>use</b> <a href="../orderbook/registry.md#orderbook_registry">orderbook::registry</a>;
 <b>use</b> <a href="../social_contracts/ai_credit.md#social_contracts_ai_credit">social_contracts::ai_credit</a>;
 <b>use</b> <a href="../social_contracts/media_asset.md#social_contracts_derivative_graph">social_contracts::derivative_graph</a>;
 <b>use</b> <a href="../social_contracts/media_asset.md#social_contracts_license_template">social_contracts::license_template</a>;
@@ -213,6 +224,7 @@ Handles user identity, profile creation, management, and username registration
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
 <b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
 <b>use</b> <a href="../std/u128.md#std_u128">std::u128</a>;
+<b>use</b> <a href="../std/u64.md#std_u64">std::u64</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
@@ -470,11 +482,32 @@ Admin capability for username registry management (reserve, revoke, reassign)
 
 </details>
 
+<a name="social_contracts_profile_EcosystemTreasuryKey"></a>
+
+## Struct `EcosystemTreasuryKey`
+
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryKey">EcosystemTreasuryKey</a>&lt;<b>phantom</b> T&gt; <b>has</b> <b>copy</b>, drop, store
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+</dl>
+
+
+</details>
+
 <a name="social_contracts_profile_EcosystemTreasury"></a>
 
 ## Struct `EcosystemTreasury`
 
-Social Ecosystem Treasury that receives fees from username marketplace sales
+Social Ecosystem Treasury holding received fees and managed per-token balances
 
 
 <pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">EcosystemTreasury</a> <b>has</b> key
@@ -489,6 +522,11 @@ Social Ecosystem Treasury that receives fees from username marketplace sales
 <dl>
 <dt>
 <code><a href="../social_contracts/profile.md#social_contracts_profile_id">id</a>: <a href="../myso/object.md#myso_object_UID">myso::object::UID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>treasury_balances: <a href="../myso/bag.md#myso_bag_Bag">myso::bag::Bag</a></code>
 </dt>
 <dd>
 </dd>
@@ -2037,11 +2075,117 @@ Event emitted when a vesting wallet is deleted
 
 </details>
 
+<a name="social_contracts_profile_EcosystemTreasuryDepositEvent"></a>
+
+## Struct `EcosystemTreasuryDepositEvent`
+
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryDepositEvent">EcosystemTreasuryDepositEvent</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>treasury_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>coin_type: <a href="../std/type_name.md#std_type_name_TypeName">std::type_name::TypeName</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>amount: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>new_balance: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>deposited_by: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>timestamp: u64</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_profile_EcosystemTreasuryWithdrawalEvent"></a>
+
+## Struct `EcosystemTreasuryWithdrawalEvent`
+
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryWithdrawalEvent">EcosystemTreasuryWithdrawalEvent</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>treasury_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>coin_type: <a href="../std/type_name.md#std_type_name_TypeName">std::type_name::TypeName</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>recipient: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>amount: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>reason_code: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>executed_by: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>timestamp: u64</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
 <a name="social_contracts_profile_EcosystemTreasuryUpdatedEvent"></a>
 
 ## Struct `EcosystemTreasuryUpdatedEvent`
 
-Event emitted when Ecosystem Treasury address is updated
 
 
 <pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryUpdatedEvent">EcosystemTreasuryUpdatedEvent</a> <b>has</b> <b>copy</b>, drop
@@ -2069,6 +2213,27 @@ Event emitted when Ecosystem Treasury address is updated
 </dt>
 <dd>
 </dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_profile_OrderbookFeeRoute"></a>
+
+## Struct `OrderbookFeeRoute`
+
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/profile.md#social_contracts_profile_OrderbookFeeRoute">OrderbookFeeRoute</a> <b>has</b> drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
 </dl>
 
 
@@ -2377,6 +2542,51 @@ Error codes
 
 
 
+<a name="social_contracts_profile_EEmptyTreasuryRecipients"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/profile.md#social_contracts_profile_EEmptyTreasuryRecipients">EEmptyTreasuryRecipients</a>: u64 = 48;
+</code></pre>
+
+
+
+<a name="social_contracts_profile_ETreasuryAmountsLengthMismatch"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/profile.md#social_contracts_profile_ETreasuryAmountsLengthMismatch">ETreasuryAmountsLengthMismatch</a>: u64 = 49;
+</code></pre>
+
+
+
+<a name="social_contracts_profile_EInvalidTreasuryAmount"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/profile.md#social_contracts_profile_EInvalidTreasuryAmount">EInvalidTreasuryAmount</a>: u64 = 50;
+</code></pre>
+
+
+
+<a name="social_contracts_profile_EInvalidTreasuryRecipient"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/profile.md#social_contracts_profile_EInvalidTreasuryRecipient">EInvalidTreasuryRecipient</a>: u64 = 51;
+</code></pre>
+
+
+
+<a name="social_contracts_profile_EInsufficientTreasuryBalance"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/profile.md#social_contracts_profile_EInsufficientTreasuryBalance">EInsufficientTreasuryBalance</a>: u64 = 52;
+</code></pre>
+
+
+
 <a name="social_contracts_profile_USERNAME_SALE_FEE_BPS"></a>
 
 
@@ -2540,7 +2750,7 @@ Reserved usernames that cannot be registered
 Bootstrap initialization function - creates the username registry and treasury
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_bootstrap_init">bootstrap_init</a>(clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_bootstrap_init">bootstrap_init</a>(treasury_address: <b>address</b>, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
 </code></pre>
 
 
@@ -2549,7 +2759,7 @@ Bootstrap initialization function - creates the username registry and treasury
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_bootstrap_init">bootstrap_init</a>(clock: &Clock, ctx: &<b>mut</b> TxContext) {
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_bootstrap_init">bootstrap_init</a>(treasury_address: <b>address</b>, clock: &Clock, ctx: &<b>mut</b> TxContext): ID {
     // Import current <a href="../social_contracts/profile.md#social_contracts_profile_version">version</a> from <a href="../social_contracts/upgrade.md#social_contracts_upgrade">upgrade</a> <b>module</b>
     <b>let</b> current_version = <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>();
     <b>let</b> registry = <a href="../social_contracts/profile.md#social_contracts_profile_UsernameRegistry">UsernameRegistry</a> {
@@ -2560,22 +2770,23 @@ Bootstrap initialization function - creates the username registry and treasury
         username_locks: table::new(ctx),
         <a href="../social_contracts/profile.md#social_contracts_profile_version">version</a>: current_version,
     };
-    // Create the Ecosystem treasury owned by the contract deployer
     <b>let</b> sender = tx_context::sender(ctx);
     <b>let</b> treasury = <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">EcosystemTreasury</a> {
         <a href="../social_contracts/profile.md#social_contracts_profile_id">id</a>: object::new(ctx),
-        treasury_address: sender,
+        treasury_balances: bag::new(ctx),
+        treasury_address,
         <a href="../social_contracts/profile.md#social_contracts_profile_version">version</a>: current_version,
     };
     // Emit event so indexer can populate ecosystem_treasury table
     event::emit(<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryUpdatedEvent">EcosystemTreasuryUpdatedEvent</a> {
         updated_by: sender,
-        new_treasury_address: sender,
+        new_treasury_address: treasury_address,
         timestamp: clock::timestamp_ms(clock),
     });
     // Share the registry to make it globally accessible
     transfer::share_object(registry);
     // Share the treasury to make it globally accessible
+    <b>let</b> treasury_id = object::id(&treasury);
     transfer::share_object(treasury);
     <b>let</b> config = <a href="../social_contracts/profile.md#social_contracts_profile_ProfileConfig">ProfileConfig</a> {
         <a href="../social_contracts/profile.md#social_contracts_profile_id">id</a>: object::new(ctx),
@@ -2608,6 +2819,7 @@ Bootstrap initialization function - creates the username registry and treasury
         <a href="../social_contracts/profile.md#social_contracts_profile_version">version</a>: current_version,
     };
     transfer::share_object(marketplace);
+    treasury_id
 }
 </code></pre>
 
@@ -5162,6 +5374,165 @@ Get the treasury address from the EcosystemTreasury
 
 </details>
 
+<a name="social_contracts_profile_orderbook_fee_recipient"></a>
+
+## Function `orderbook_fee_recipient`
+
+Authenticates the live payout wallet for orderbook calls in this transaction.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_orderbook_fee_recipient">orderbook_fee_recipient</a>(treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>): <a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_orderbook_fee_recipient">orderbook_fee_recipient</a>(treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">EcosystemTreasury</a>): <a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a> {
+    <a href="../orderbook/registry.md#orderbook_registry_new_fee_recipient">orderbook::registry::new_fee_recipient</a>(
+        <a href="../social_contracts/profile.md#social_contracts_profile_OrderbookFeeRoute">OrderbookFeeRoute</a> {}, object::id(treasury), <a href="../social_contracts/profile.md#social_contracts_profile_get_treasury_address">get_treasury_address</a>(treasury),
+    )
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_profile_ecosystem_treasury_balance"></a>
+
+## Function `ecosystem_treasury_balance`
+
+Balance explicitly funded into the treasury; direct wallet fee payments are separate.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_ecosystem_treasury_balance">ecosystem_treasury_balance</a>&lt;T&gt;(treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_ecosystem_treasury_balance">ecosystem_treasury_balance</a>&lt;T&gt;(treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">EcosystemTreasury</a>): u64 {
+    <b>let</b> key = <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryKey">EcosystemTreasuryKey</a>&lt;T&gt; {};
+    <b>if</b> (!bag::contains_with_type&lt;<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryKey">EcosystemTreasuryKey</a>&lt;T&gt;, Balance&lt;T&gt;&gt;(&treasury.treasury_balances, key)) <b>return</b> 0;
+    <b>let</b> slot: &Balance&lt;T&gt; = bag::borrow(&treasury.treasury_balances, key);
+    balance::value(slot)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_profile_fund_ecosystem_treasury"></a>
+
+## Function `fund_ecosystem_treasury`
+
+Anyone may donate their own coins; this grants no spending authority.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_fund_ecosystem_treasury">fund_ecosystem_treasury</a>&lt;T&gt;(treasury: &<b>mut</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>, coin: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;T&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_fund_ecosystem_treasury">fund_ecosystem_treasury</a>&lt;T&gt;(
+    treasury: &<b>mut</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">EcosystemTreasury</a>,
+    coin: Coin&lt;T&gt;,
+    clock: &Clock,
+    ctx: &TxContext,
+) {
+    <b>let</b> amount = coin.value();
+    <b>assert</b>!(amount &gt; 0, <a href="../social_contracts/profile.md#social_contracts_profile_EInvalidTreasuryAmount">EInvalidTreasuryAmount</a>);
+    <b>let</b> incoming = coin::into_balance(coin);
+    <b>let</b> key = <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryKey">EcosystemTreasuryKey</a>&lt;T&gt; {};
+    <b>if</b> (bag::contains(&treasury.treasury_balances, key)) {
+        <b>let</b> slot: &<b>mut</b> Balance&lt;T&gt; = bag::borrow_mut(&<b>mut</b> treasury.treasury_balances, key);
+        balance::join(slot, incoming);
+    } <b>else</b> {
+        bag::add(&<b>mut</b> treasury.treasury_balances, key, incoming);
+    };
+    event::emit(<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryDepositEvent">EcosystemTreasuryDepositEvent</a> {
+        treasury_id: object::id(treasury), coin_type: type_name::with_defining_ids&lt;T&gt;(),
+        amount, new_balance: <a href="../social_contracts/profile.md#social_contracts_profile_ecosystem_treasury_balance">ecosystem_treasury_balance</a>&lt;T&gt;(treasury),
+        deposited_by: ctx.sender(), timestamp: clock::timestamp_ms(clock),
+    });
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_profile_withdraw_from_ecosystem_treasury"></a>
+
+## Function `withdraw_from_ecosystem_treasury`
+
+Withdraw independently specified amounts; unspent funds stay in the treasury.
+The capability may be held by a wallet or multisig, as with other ecosystem admin actions.
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_withdraw_from_ecosystem_treasury">withdraw_from_ecosystem_treasury</a>&lt;T&gt;(_: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryAdminCap">social_contracts::profile::EcosystemTreasuryAdminCap</a>, treasury: &<b>mut</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>, recipients: vector&lt;<b>address</b>&gt;, amounts: vector&lt;u64&gt;, reason_code: u8, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/profile.md#social_contracts_profile_withdraw_from_ecosystem_treasury">withdraw_from_ecosystem_treasury</a>&lt;T&gt;(
+    _: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryAdminCap">EcosystemTreasuryAdminCap</a>,
+    treasury: &<b>mut</b> <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">EcosystemTreasury</a>,
+    recipients: vector&lt;<b>address</b>&gt;,
+    amounts: vector&lt;u64&gt;,
+    reason_code: u8,
+    clock: &Clock,
+    ctx: &<b>mut</b> TxContext,
+) {
+    <b>let</b> count = recipients.length();
+    <b>assert</b>!(count &gt; 0, <a href="../social_contracts/profile.md#social_contracts_profile_EEmptyTreasuryRecipients">EEmptyTreasuryRecipients</a>);
+    <b>assert</b>!(amounts.length() == count, <a href="../social_contracts/profile.md#social_contracts_profile_ETreasuryAmountsLengthMismatch">ETreasuryAmountsLengthMismatch</a>);
+    <b>let</b> <b>mut</b> total = 0;
+    <b>let</b> <b>mut</b> i = 0;
+    <b>while</b> (i &lt; count) {
+        <b>assert</b>!(recipients[i] != @0x0, <a href="../social_contracts/profile.md#social_contracts_profile_EInvalidTreasuryRecipient">EInvalidTreasuryRecipient</a>);
+        <b>assert</b>!(amounts[i] &gt; 0, <a href="../social_contracts/profile.md#social_contracts_profile_EInvalidTreasuryAmount">EInvalidTreasuryAmount</a>);
+        <b>assert</b>!(amounts[i] &lt;= 18446744073709551615 - total, <a href="../social_contracts/profile.md#social_contracts_profile_EOverflow">EOverflow</a>);
+        total = total + amounts[i];
+        i = i + 1;
+    };
+    <b>assert</b>!(<a href="../social_contracts/profile.md#social_contracts_profile_ecosystem_treasury_balance">ecosystem_treasury_balance</a>&lt;T&gt;(treasury) &gt;= total, <a href="../social_contracts/profile.md#social_contracts_profile_EInsufficientTreasuryBalance">EInsufficientTreasuryBalance</a>);
+    <b>let</b> key = <a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryKey">EcosystemTreasuryKey</a>&lt;T&gt; {};
+    <b>let</b> treasury_id = object::id(treasury);
+    <b>let</b> slot: &<b>mut</b> Balance&lt;T&gt; = bag::borrow_mut(&<b>mut</b> treasury.treasury_balances, key);
+    i = 0;
+    <b>while</b> (i &lt; count) {
+        <b>let</b> coin = coin::from_balance(balance::split(slot, amounts[i]), ctx);
+        transfer::public_transfer(coin, recipients[i]);
+        event::emit(<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryWithdrawalEvent">EcosystemTreasuryWithdrawalEvent</a> {
+            treasury_id, coin_type: type_name::with_defining_ids&lt;T&gt;(),
+            recipient: recipients[i], amount: amounts[i], reason_code,
+            executed_by: ctx.sender(), timestamp: clock::timestamp_ms(clock),
+        });
+        i = i + 1;
+    };
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="social_contracts_profile_update_treasury_address"></a>
 
 ## Function `update_treasury_address`
@@ -5185,6 +5556,7 @@ Update Ecosystem Treasury address (admin only)
     clock: &Clock,
     ctx: &<b>mut</b> TxContext
 ) {
+    <b>assert</b>!(new_address != @0x0, 0);
     treasury.treasury_address = new_address;
     // Emit event <b>for</b> treasury <b>address</b> update
     event::emit(<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasuryUpdatedEvent">EcosystemTreasuryUpdatedEvent</a> {

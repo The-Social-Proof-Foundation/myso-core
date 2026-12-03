@@ -104,27 +104,6 @@ impl From<i16> for DerivativeRelationshipType {
     }
 }
 
-/// Move `proof_of_creativity` detected relationship status constants.
-#[derive(Enum, Copy, Clone, Eq, PartialEq)]
-#[graphql(rename_items = "SCREAMING_SNAKE_CASE")]
-pub(crate) enum DetectedAssetRelationshipStatus {
-    Proposed,
-    Accepted,
-    Rejected,
-    Finalized,
-}
-
-impl From<i16> for DetectedAssetRelationshipStatus {
-    fn from(v: i16) -> Self {
-        match v {
-            1 => Self::Accepted,
-            2 => Self::Rejected,
-            3 => Self::Finalized,
-            _ => Self::Proposed,
-        }
-    }
-}
-
 /// Move `media_asset::composition_*` constants.
 #[derive(Enum, Copy, Clone, Eq, PartialEq)]
 #[graphql(rename_items = "SCREAMING_SNAKE_CASE")]

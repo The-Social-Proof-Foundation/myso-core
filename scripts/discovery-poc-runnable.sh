@@ -6,7 +6,7 @@
 # lifecycle inside proof-of-creativity (no discovery-service).
 #
 # Prerequisites:
-#   - PoC docker stack with discovery-worker (default :8000)
+#   - PoC docker stack with discovery-worker (default :8001)
 #   - docker, curl, python3 on PATH
 #
 # Usage:
@@ -20,8 +20,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$REPO_ROOT"
 
-POC_URL="${POC_ORACLE_URL:-http://127.0.0.1:8000}"
+POC_URL="${POC_ORACLE_URL:-http://127.0.0.1:8001}"
 POC_REPO="${MYSO_POC_REPO:-$(cd "${REPO_ROOT}/../proof-of-creativity" 2>/dev/null && pwd || true)}"
+# Compose publishes PoC Postgres on POSTGRES_PORT (5433 when local Postgres owns 5432).
+if [[ -z "${POSTGRES_PORT:-}" && -n "$POC_REPO" && -f "${POC_REPO}/.env" ]]; then
+  POSTGRES_PORT="$(grep -E '^POSTGRES_PORT=' "${POC_REPO}/.env" | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'")"
+fi
 PG_PORT="${POSTGRES_PORT:-5432}"
 PG_USER="${POSTGRES_USER:-poc}"
 PG_PASSWORD="${POSTGRES_PASSWORD:-poc}"
@@ -31,6 +35,16 @@ EXPECTED="${DISCOVERY_EXPECTED_ASSETS:-3}"
 POLL_INTERVAL="${DISCOVERY_POLL_INTERVAL_SECONDS:-30}"
 
 log() { echo ">>> $*" >&2; }
+
+poc_python() {
+  if [[ -n "${POC_PYTHON:-}" && -x "${POC_PYTHON}" ]]; then
+    printf '%s\n' "$POC_PYTHON"
+  elif [[ -n "$POC_REPO" && -x "${POC_REPO}/.venv/bin/python" ]]; then
+    printf '%s\n' "${POC_REPO}/.venv/bin/python"
+  else
+    printf '%s\n' python3
+  fi
+}
 
 psql_exec() {
   PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -p "$PG_PORT" -U "$PG_USER" -d "$PG_DB" -tAc "$1"
@@ -59,9 +73,10 @@ trigger_poll() {
   (
     cd "$POC_REPO"
     DATABASE_URL="$DB_URL" \
+    PYTHONPATH="${POC_REPO}${PYTHONPATH:+:$PYTHONPATH}" \
     DISCOVERY_SOURCES_CONFIG="${DISCOVERY_SOURCES_CONFIG:-config/discovery/sources.localnet.yaml}" \
     POC_USE_MANUAL_CURATED="${POC_USE_MANUAL_CURATED:-1}" \
-    python3 scripts/run_discovery_poll_once.py
+    "$(poc_python)" scripts/run_discovery_poll_once.py
   ) || true
 }
 
@@ -106,7 +121,7 @@ simulate_lifecycle_transition() {
     log "Transitioning asset $asset_id to matched via DiscoveryStore"
     (
       cd "$POC_REPO"
-      DATABASE_URL="$DB_URL" python3 -c "
+      DATABASE_URL="$DB_URL" PYTHONPATH="${POC_REPO}${PYTHONPATH:+:$PYTHONPATH}" "$(poc_python)" -c "
 from app.discovery.store import DiscoveryStore
 DiscoveryStore().transition_asset('${asset_id}', 'match_detected')
 "

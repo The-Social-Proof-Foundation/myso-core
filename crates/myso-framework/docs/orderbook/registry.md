@@ -12,13 +12,19 @@ Registry holds all created pools.
 -  [Struct `StableCoinKey`](#orderbook_registry_StableCoinKey)
 -  [Struct `BalanceManagerKey`](#orderbook_registry_BalanceManagerKey)
 -  [Struct `AppKey`](#orderbook_registry_AppKey)
+-  [Struct `FeeRecipient`](#orderbook_registry_FeeRecipient)
 -  [Constants](#@Constants_0)
 -  [Function `authorize_app`](#orderbook_registry_authorize_app)
 -  [Function `deauthorize_app`](#orderbook_registry_deauthorize_app)
 -  [Function `assert_app_is_authorized`](#orderbook_registry_assert_app_is_authorized)
 -  [Function `create_orderbook_admin_cap_for_bootstrap`](#orderbook_registry_create_orderbook_admin_cap_for_bootstrap)
 -  [Function `create`](#orderbook_registry_create)
--  [Function `set_treasury_address`](#orderbook_registry_set_treasury_address)
+-  [Function `assert_social_route`](#orderbook_registry_assert_social_route)
+-  [Function `bind_ecosystem_treasury`](#orderbook_registry_bind_ecosystem_treasury)
+-  [Function `ecosystem_treasury_id`](#orderbook_registry_ecosystem_treasury_id)
+-  [Function `new_fee_recipient`](#orderbook_registry_new_fee_recipient)
+-  [Function `bound_treasury`](#orderbook_registry_bound_treasury)
+-  [Function `recipient`](#orderbook_registry_recipient)
 -  [Function `enable_version`](#orderbook_registry_enable_version)
 -  [Function `disable_version`](#orderbook_registry_disable_version)
 -  [Function `add_stablecoin`](#orderbook_registry_add_stablecoin)
@@ -32,7 +38,7 @@ Registry holds all created pools.
 -  [Function `load_inner`](#orderbook_registry_load_inner)
 -  [Function `add_balance_manager`](#orderbook_registry_add_balance_manager)
 -  [Function `get_pool_id`](#orderbook_registry_get_pool_id)
--  [Function `treasury_address`](#orderbook_registry_treasury_address)
+-  [Function `pool_ids`](#orderbook_registry_pool_ids)
 -  [Function `allowed_versions`](#orderbook_registry_allowed_versions)
 
 
@@ -56,6 +62,7 @@ Registry holds all created pools.
 <b>use</b> <a href="../std/option.md#std_option">std::option</a>;
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
 <b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
+<b>use</b> <a href="../std/u64.md#std_u64">std::u64</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
@@ -146,7 +153,12 @@ OrderbookAdminCap is used to call admin functions.
 <dd>
 </dd>
 <dt>
-<code><a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>: <b>address</b></code>
+<code><a href="../orderbook/registry.md#orderbook_registry_pool_ids">pool_ids</a>: vector&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>ecosystem_treasury: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;</code>
 </dt>
 <dd>
 </dd>
@@ -251,6 +263,39 @@ The <code>App</code> type parameter is a witness which should be defined in the 
 
 </details>
 
+<a name="orderbook_registry_FeeRecipient"></a>
+
+## Struct `FeeRecipient`
+
+A transaction-scoped lookup of Social's configured payout wallet. It cannot be stored
+or supplied as a pure transaction argument; only Social can authenticate its contents.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">FeeRecipient</a> <b>has</b> drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>treasury: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>wallet: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
 <a name="@Constants_0"></a>
 
 ## Constants
@@ -346,20 +391,29 @@ The <code>App</code> type parameter is a witness which should be defined in the 
 
 
 
-<a name="orderbook_registry_EInvalidTreasuryAddress"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/registry.md#orderbook_registry_EInvalidTreasuryAddress">EInvalidTreasuryAddress</a>: u64 = 11;
-</code></pre>
-
-
-
 <a name="orderbook_registry_ENotSystemAddress"></a>
 
 
 
 <pre><code><b>const</b> <a href="../orderbook/registry.md#orderbook_registry_ENotSystemAddress">ENotSystemAddress</a>: u64 = 12;
+</code></pre>
+
+
+
+<a name="orderbook_registry_EInvalidFeeRoute"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>: u64 = 14;
+</code></pre>
+
+
+
+<a name="orderbook_registry_ETreasuryNotBound"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/registry.md#orderbook_registry_ETreasuryNotBound">ETreasuryNotBound</a>: u64 = 15;
 </code></pre>
 
 
@@ -490,7 +544,8 @@ Requires BootstrapKey parameter for security; bootstrap entry asserts single use
     <b>let</b> registry_inner = <a href="../orderbook/registry.md#orderbook_registry_RegistryInner">RegistryInner</a> {
         <a href="../orderbook/registry.md#orderbook_registry_allowed_versions">allowed_versions</a>: vec_set::singleton(<a href="../orderbook/constants.md#orderbook_constants_current_version">constants::current_version</a>()),
         pools: bag::new(ctx),
-        <a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>: @0x0,
+        <a href="../orderbook/registry.md#orderbook_registry_pool_ids">pool_ids</a>: vector[],
+        ecosystem_treasury: option::none(),
     };
     <b>let</b> <a href="../orderbook/registry.md#orderbook_registry">registry</a> = <a href="../orderbook/registry.md#orderbook_registry_Registry">Registry</a> {
         id,
@@ -508,15 +563,13 @@ Requires BootstrapKey parameter for security; bootstrap entry asserts single use
 
 </details>
 
-<a name="orderbook_registry_set_treasury_address"></a>
+<a name="orderbook_registry_assert_social_route"></a>
 
-## Function `set_treasury_address`
-
-Sets the treasury address where pool creation fees are sent.
-At genesis the treasury is <code>@0x0</code> until bootstrap or an admin sets a real address.
+## Function `assert_social_route`
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_set_treasury_address">set_treasury_address</a>(self: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, <a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>: <b>address</b>, _cap: &<a href="../orderbook/registry.md#orderbook_registry_OrderbookAdminCap">orderbook::registry::OrderbookAdminCap</a>)
+
+<pre><code><b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_assert_social_route">assert_social_route</a>&lt;Route&gt;()
 </code></pre>
 
 
@@ -525,14 +578,144 @@ At genesis the treasury is <code>@0x0</code> until bootstrap or an admin sets a 
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_set_treasury_address">set_treasury_address</a>(
-    self: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">Registry</a>,
-    <a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>: <b>address</b>,
-    _cap: &<a href="../orderbook/registry.md#orderbook_registry_OrderbookAdminCap">OrderbookAdminCap</a>,
-) {
-    <b>assert</b>!(<a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a> != @0x0, <a href="../orderbook/registry.md#orderbook_registry_EInvalidTreasuryAddress">EInvalidTreasuryAddress</a>);
-    <b>let</b> self = self.<a href="../orderbook/registry.md#orderbook_registry_load_inner_mut">load_inner_mut</a>();
-    self.<a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a> = <a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>;
+<pre><code><b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_assert_social_route">assert_social_route</a>&lt;Route&gt;() {
+    <b>let</b> name = type_name::with_original_ids&lt;Route&gt;();
+    <b>assert</b>!(type_name::original_id&lt;Route&gt;() == @0x50c1, <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    <b>assert</b>!(name.module_string().as_bytes() == &b"bootstrap", <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    <b>assert</b>!(name.datatype_string().as_bytes() == &b"OrderbookFeeRoute", <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_registry_bind_ecosystem_treasury"></a>
+
+## Function `bind_ecosystem_treasury`
+
+Social bootstrap binds the treasury identity once. Payout wallets are resolved
+per transaction, and an orderbook admin cannot substitute a different treasury.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_bind_ecosystem_treasury">bind_ecosystem_treasury</a>&lt;Route: drop&gt;(self: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, _route: Route, treasury: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_bind_ecosystem_treasury">bind_ecosystem_treasury</a>&lt;Route: drop&gt;(self: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">Registry</a>, _route: Route, treasury: ID) {
+    <a href="../orderbook/registry.md#orderbook_registry_assert_social_route">assert_social_route</a>&lt;Route&gt;();
+    <b>let</b> inner = self.<a href="../orderbook/registry.md#orderbook_registry_load_inner_mut">load_inner_mut</a>();
+    <b>assert</b>!(inner.ecosystem_treasury.is_none(), <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    inner.ecosystem_treasury = option::some(treasury);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_registry_ecosystem_treasury_id"></a>
+
+## Function `ecosystem_treasury_id`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_ecosystem_treasury_id">ecosystem_treasury_id</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>): <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_ecosystem_treasury_id">ecosystem_treasury_id</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">Registry</a>): Option&lt;ID&gt; {
+    self.<a href="../orderbook/registry.md#orderbook_registry_load_inner">load_inner</a>().ecosystem_treasury
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_registry_new_fee_recipient"></a>
+
+## Function `new_fee_recipient`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_new_fee_recipient">new_fee_recipient</a>&lt;Route: drop&gt;(_route: Route, treasury: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, wallet: <b>address</b>): <a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_new_fee_recipient">new_fee_recipient</a>&lt;Route: drop&gt;(_route: Route, treasury: ID, wallet: <b>address</b>): <a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">FeeRecipient</a> {
+    <b>let</b> name = type_name::with_original_ids&lt;Route&gt;();
+    <b>assert</b>!(type_name::original_id&lt;Route&gt;() == @0x50c1, <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    <b>assert</b>!(name.module_string().as_bytes() == &b"profile", <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    <b>assert</b>!(name.datatype_string().as_bytes() == &b"OrderbookFeeRoute", <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    <b>assert</b>!(wallet != @0x0, <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    <a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">FeeRecipient</a> { treasury, wallet }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_registry_bound_treasury"></a>
+
+## Function `bound_treasury`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_bound_treasury">bound_treasury</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_bound_treasury">bound_treasury</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">Registry</a>): ID {
+    <b>let</b> treasury = &self.<a href="../orderbook/registry.md#orderbook_registry_load_inner">load_inner</a>().ecosystem_treasury;
+    <b>assert</b>!(treasury.is_some(), <a href="../orderbook/registry.md#orderbook_registry_ETreasuryNotBound">ETreasuryNotBound</a>);
+    *treasury.borrow()
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_registry_recipient"></a>
+
+## Function `recipient`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_recipient">recipient</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, treasury: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>): <b>address</b>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_recipient">recipient</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">FeeRecipient</a>, treasury: ID): <b>address</b> {
+    <b>assert</b>!(self.treasury == treasury, <a href="../orderbook/registry.md#orderbook_registry_EInvalidFeeRoute">EInvalidFeeRoute</a>);
+    self.wallet
 }
 </code></pre>
 
@@ -856,6 +1039,7 @@ Asserts if (Base, Quote) pool already exists or
     };
     <b>assert</b>!(!self.pools.contains(key), <a href="../orderbook/registry.md#orderbook_registry_EPoolAlreadyExists">EPoolAlreadyExists</a>);
     self.pools.add(key, pool_id);
+    self.<a href="../orderbook/registry.md#orderbook_registry_pool_ids">pool_ids</a>.push_back(pool_id);
 }
 </code></pre>
 
@@ -887,6 +1071,8 @@ Only admin can call this function
     };
     <b>assert</b>!(self.pools.contains(key), <a href="../orderbook/registry.md#orderbook_registry_EPoolDoesNotExist">EPoolDoesNotExist</a>);
     self.pools.remove&lt;<a href="../orderbook/registry.md#orderbook_registry_PoolKey">PoolKey</a>, ID&gt;(key);
+    // Keep the collection catalog: unregistering does not remove <a href="../orderbook/vault.md#orderbook_vault">vault</a> fees or
+    // prevent existing <a href="../orderbook/pool.md#orderbook_pool">pool</a> objects from requiring settlement.
 }
 </code></pre>
 
@@ -992,14 +1178,14 @@ Get the pool id for the given base and quote assets.
 
 </details>
 
-<a name="orderbook_registry_treasury_address"></a>
+<a name="orderbook_registry_pool_ids"></a>
 
-## Function `treasury_address`
+## Function `pool_ids`
 
-Get the treasury address
+Enumerate every created pool, including unregistered pools with outstanding fees.
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>): <b>address</b>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_pool_ids">pool_ids</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, start: u64, limit: u64): vector&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;
 </code></pre>
 
 
@@ -1008,9 +1194,16 @@ Get the treasury address
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">Registry</a>): <b>address</b> {
-    <b>let</b> self = self.<a href="../orderbook/registry.md#orderbook_registry_load_inner">load_inner</a>();
-    self.<a href="../orderbook/registry.md#orderbook_registry_treasury_address">treasury_address</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/registry.md#orderbook_registry_pool_ids">pool_ids</a>(self: &<a href="../orderbook/registry.md#orderbook_registry_Registry">Registry</a>, start: u64, limit: u64): vector&lt;ID&gt; {
+    <b>let</b> ids = &self.<a href="../orderbook/registry.md#orderbook_registry_load_inner">load_inner</a>().<a href="../orderbook/registry.md#orderbook_registry_pool_ids">pool_ids</a>;
+    <b>let</b> <b>mut</b> page = vector[];
+    <b>let</b> <b>mut</b> i = start;
+    <b>let</b> end = ids.length().min(start + limit.min(100));
+    <b>while</b> (i &lt; end) {
+        page.push_back(ids[i]);
+        i = i + 1;
+    };
+    page
 }
 </code></pre>
 

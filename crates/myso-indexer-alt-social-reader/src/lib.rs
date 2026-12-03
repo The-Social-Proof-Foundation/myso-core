@@ -3,7 +3,9 @@
 
 pub mod governance;
 
-pub use governance::{DelegateRatingViewerTarget, delegate_rating_viewer_lookup_key};
+pub use governance::{
+    DelegateRatingViewerTarget, NomineeRejectionVoteRow, delegate_rating_viewer_lookup_key,
+};
 pub mod access;
 pub mod agent_pnl;
 pub mod ai_credit;
@@ -58,7 +60,7 @@ pub use insurance::{
 pub use jury::{
     JuryCaseSummaryRow, ProposalJuryReferralRow, ProposalJuryReviewRow, RegistryJuryPolicyRow,
 };
-pub use memory::MemoryConfigRow;
+pub use memory::{MemoryAccountUsageRow, MemoryConfigRow};
 pub use memory::{SocialAttributionRow, SubAgentListResult};
 pub use messaging::{MessagingAgentGroupRow, MessagingConfigRow, PaidMessageEscrowRow};
 pub use metrics::standalone_reader_metrics;
@@ -66,7 +68,7 @@ pub use myso_indexer_alt_social_schema::models::{
     AgenticOrganizationRow, MemoryAccountRow, SubAgentRow,
 };
 pub use myso_indexer_alt_social_schema::models::{
-    AncestrySnapshotRow, CompositionAnalysisRow, DerivativeEdgeRow, DetectedRelationshipRow,
+    AncestrySnapshotRow, CompositionAnalysisRow, DerivativeEdgeRow, LicenseOfferDisableRow,
     MediaAssetGovernanceLinkRow, MediaAssetRightsUpdateRow, MediaAssetRow, MediaAssetUsageRow,
     ResolvedObligationRow, ResolvedPolicyRow, RevenueManifestRow,
 };

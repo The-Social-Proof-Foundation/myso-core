@@ -133,11 +133,15 @@ public(package) fun settle_balance_manager_permissionless<BaseAsset, QuoteAsset>
     };
 }
 
-public(package) fun withdraw_myso_to_burn<BaseAsset, QuoteAsset>(
+public(package) fun withdraw_ecosystem_fees<BaseAsset, QuoteAsset>(
     self: &mut Vault<BaseAsset, QuoteAsset>,
-    amount_to_burn: u64,
-): Balance<MYSO> {
-    self.myso_balance.split(amount_to_burn)
+    amounts: Balances,
+): (Balance<BaseAsset>, Balance<QuoteAsset>, Balance<MYSO>) {
+    (
+        self.base_balance.split(amounts.base()),
+        self.quote_balance.split(amounts.quote()),
+        self.myso_balance.split(amounts.myso()),
+    )
 }
 
 public(package) fun borrow_flashloan_base<BaseAsset, QuoteAsset>(

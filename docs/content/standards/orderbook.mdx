@@ -23,7 +23,7 @@ pagination_prev: null
 
 OrderbookV3 is a next-generation decentralized central limit order book (CLOB) built on MySo. OrderbookV3 leveragesMySo's parallel execution and low transaction fees to bring a highly performant, low-latency exchange on chain.
 
-The latest version delivers new features including flash loans, governance, improved account abstraction, and enhancements to the existing matching engine. This version also introduces its own tokenomics with the [DEEP token](https://suivision.xyz/coin/0xdeeb7a4662eec9f2f3def03fb937a663dddaa2e215b8078a284d026b7946c270::deep::DEEP), which you can stake for additional benefits.
+The latest version delivers new features including flash loans, governance, improved account abstraction, and enhancements to the existing matching engine. MYSO pays trading fees and can be staked to qualify for maker rebates and taker discounts.
 
 OrderbookV3 does not include an end-user interface for token trading. Rather, it offers built-in trading functionality that can support token trades from decentralized exchanges, wallets, or other apps. The available SDK abstracts away a lot of the complexities of interacting with the chain and building programmable transaction blocks, lowering the barrier of entry for active market making.
 
@@ -35,11 +35,38 @@ The documentation refers to the Orderbook standard as "OrderbookV3" to avoid con
 
 ## OrderbookV3 tokenomics
 
-The DEEP token pays for trading fees on the exchange. Users can pay trading fees using DEEP tokens or input tokens, but owning, using, and staking DEEP continues to provide the most benefits to active OrderbookV3 traders on the MySo network.
+Maker fees are permanently zero for all pools. Governance can adjust taker fees, the maker rebate share, and
+the stake threshold, but cannot introduce a maker fee. Fee-free whitelisted pools
+continue to charge zero taker fees and therefore generate no fee rebates.
 
-As an example, governance determines the fee for paying in DEEP tokens, which is 20% lower than the fee for using input tokens.
+Takers may pay in MYSO at the applicable rate, or in the asset they receive at
+1.25 times that rate. Existing stake/volume discounts and volatility penalties
+still apply before that payment-mode premium.
 
-Users that stake DEEP can enjoy taker and maker incentives. Taker incentives can reduce trading fees by half, dropping them to as low as 0.25 basis points (bps) on stable pairs and 2.5 bps on volatile pairs. Maker incentives are rebates earned based on maker volume generated.
+By default, each eligible maker earns 70% of the taker fee attributed to **their own matched
+fills**, rounded down in the fee's token. The remaining 30%, plus rounding dust, goes
+to the ecosystem treasury. Pool governance can change the maker share from 0% to
+100%; the treasury receives the complement. Proposals use `maker_rebate_share`
+scaled by 1,000,000,000 (700,000,000 = 70%), and winning changes take effect next
+epoch. Earned credits retain the share in effect when their fills executed. If the maker lacks the pool's required active stake at
+the fill, that fill's entire taker fee goes to the treasury. Stake becomes active
+in the following epoch. Later unstaking does not erase rewards already earned.
+The rebate mechanism has no age limit: there is no 28-epoch bootstrap,
+rolling-median phaseout, or volume-based redistribution of other makers' fees.
+
+A taker order spanning multiple makers allocates its actual charged fee across
+fills by fee notional. Cumulative integer allocation conserves the charged amount;
+it cannot manufacture rewards by rounding each fill's fee independently. Each
+fill's maker reward is then rounded down independently.
+
+Self-trading is not a source of new money. If you control both sides, you can
+recover the eligible maker's governed rebate on your fills while the treasury still
+receives its share. Controlling the treasury as well makes those shares internal
+transfers, apart from gas, and can still inflate reported volume. The contracts
+cannot reliably identify common ownership across wallets. The existing explicit
+self-match modes remain available for the same balance manager. Per-fill rebates
+prevent manufactured trading volume from earning a share of unrelated users' fees;
+they do not constitute Sybil detection or a guarantee of profitable market making.
 
 ## Liquidity support
 
@@ -68,3 +95,47 @@ OrderbookV3 is open for community development. You can use the [MySo Improvement
 	label="OrderbookV3 repository"
 	desc="The OrderbookV3 repository on GitHub."
 />
+
+
+## Ecosystem trading fees
+
+Trading fees are held in each pool vault. At epoch close, epochs without eligible
+maker volume release all collected fees to the ecosystem. Eligible fills reserve their earned maker credits; at epoch close, the exact
+non-rebated remainder, including rounding dust, is released even if some makers
+have not yet claimed or finalized their credits. Eligibility is recorded at each fill; later
+unstaking does not change the accounting for earlier fills.
+
+Each trade first closes elapsed epochs, finalizes a bounded number of queued
+maker records, and transfers released base, quote, and MYSO fees **directly to
+Social's configured ecosystem payout wallet**. Pool creation fees use the same
+wallet. No fee coins need to be received or forwarded by the treasury object.
+
+Social bootstrap binds the treasury identity once. In each transaction,
+`profile::orderbook_fee_recipient(treasury)` reads its current configured wallet
+and returns an authenticated `FeeRecipient`. Pass a reference to this result as
+the second argument to pool creation, order placement, swaps, or settlement.
+It cannot be stored between transactions or forged by supplying an arbitrary
+wallet address. Pools verify the treasury identity, and existing pools pick up
+wallet changes without a sync job or per-pool updates. Only the Social treasury
+admin can change the configured wallet.
+
+`pool::accrue_unrebated_fees<Base, Quote>(pool, fee_route, max_makers)` lets anyone
+flush an idle pool or drain a large rebate queue. An epoch ending alone does not
+submit a transaction. Maker credits remain in the vault until claimed through
+the maker's BalanceManager; the same fees cannot be paid twice. The split still
+defaults to 70% makers / 30% ecosystem and remains configurable by pool governance.
+Direct wallet receipts bypass the treasury object's managed-balance withdrawal
+controls. Its ordinary funding and admin withdrawal functions remain available
+for independently deposited funds; other Social payment routes are unchanged.
+
+```mermaid
+flowchart LR
+    A[Taker fee in pool vault] --> B[Eligible maker share reserved]
+    B --> C[Maker claims into BalanceManager]
+    C --> D[Maker withdraws]
+    A --> E[Non-rebated remainder after epoch]
+    E --> F[Configured ecosystem wallet]
+    G[Pool creation fee] --> F
+    H[Social wallet setting] --> I[Authenticated lookup in transaction]
+    I --> F
+```

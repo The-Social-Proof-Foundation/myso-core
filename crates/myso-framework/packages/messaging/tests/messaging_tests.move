@@ -745,9 +745,9 @@ fun encryption_history_encrypted_key_invalid_version_fails() {
 
 // === EEncryptedDEKTooLarge error tests ===
 
-/// Generate a vector of bytes larger than MAX_ENCRYPTED_DEK_BYTES (1024).
+/// Generate a vector of bytes larger than MAX_ENCRYPTED_DEK_BYTES (65536).
 fun make_oversized_dek(): vector<u8> {
-    vector::tabulate!(1025, |_| 0x42u8)
+    vector::tabulate!(65537, |_| 0x42u8)
 }
 
 #[test, expected_failure(abort_code = encryption_history::EEncryptedDEKTooLarge)]

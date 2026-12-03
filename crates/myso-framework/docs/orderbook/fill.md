@@ -20,12 +20,17 @@ title: Module `orderbook::fill`
 -  [Function `maker_myso_price`](#orderbook_fill_maker_myso_price)
 -  [Function `taker_fee`](#orderbook_fill_taker_fee)
 -  [Function `taker_fee_is_myso`](#orderbook_fill_taker_fee_is_myso)
+-  [Function `maker_rebate`](#orderbook_fill_maker_rebate)
 -  [Function `maker_fee`](#orderbook_fill_maker_fee)
 -  [Function `maker_fee_is_myso`](#orderbook_fill_maker_fee_is_myso)
+-  [Function `taker_fee_asset`](#orderbook_fill_taker_fee_asset)
+-  [Function `maker_fee_asset`](#orderbook_fill_maker_fee_asset)
 -  [Function `new`](#orderbook_fill_new)
 -  [Function `get_settled_maker_quantities`](#orderbook_fill_get_settled_maker_quantities)
 -  [Function `set_fill_maker_fee`](#orderbook_fill_set_fill_maker_fee)
 -  [Function `set_fill_taker_fee`](#orderbook_fill_set_fill_taker_fee)
+-  [Function `taker_fee_balances`](#orderbook_fill_taker_fee_balances)
+-  [Function `set_fill_maker_rebate`](#orderbook_fill_set_fill_maker_rebate)
 
 
 <pre><code><b>use</b> <a href="../myso/accumulator.md#myso_accumulator">myso::accumulator</a>;
@@ -146,12 +151,27 @@ It is used to update the state.
 <dd>
 </dd>
 <dt>
+<code><a href="../orderbook/fill.md#orderbook_fill_taker_fee_asset">taker_fee_asset</a>: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code><a href="../orderbook/fill.md#orderbook_fill_maker_rebate">maker_rebate</a>: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
 <code><a href="../orderbook/fill.md#orderbook_fill_maker_fee">maker_fee</a>: u64</code>
 </dt>
 <dd>
 </dd>
 <dt>
 <code><a href="../orderbook/fill.md#orderbook_fill_maker_fee_is_myso">maker_fee_is_myso</a>: bool</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code><a href="../orderbook/fill.md#orderbook_fill_maker_fee_asset">maker_fee_asset</a>: u8</code>
 </dt>
 <dd>
 </dd>
@@ -496,6 +516,30 @@ It is used to update the state.
 
 </details>
 
+<a name="orderbook_fill_maker_rebate"></a>
+
+## Function `maker_rebate`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_maker_rebate">maker_rebate</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">orderbook::fill::Fill</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_maker_rebate">maker_rebate</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>): u64 {
+    self.<a href="../orderbook/fill.md#orderbook_fill_maker_rebate">maker_rebate</a>
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="orderbook_fill_maker_fee"></a>
 
 ## Function `maker_fee`
@@ -537,6 +581,54 @@ It is used to update the state.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_maker_fee_is_myso">maker_fee_is_myso</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>): bool {
     self.<a href="../orderbook/fill.md#orderbook_fill_maker_fee_is_myso">maker_fee_is_myso</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_fill_taker_fee_asset"></a>
+
+## Function `taker_fee_asset`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_taker_fee_asset">taker_fee_asset</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">orderbook::fill::Fill</a>): u8
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_taker_fee_asset">taker_fee_asset</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>): u8 {
+    self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee_asset">taker_fee_asset</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_fill_maker_fee_asset"></a>
+
+## Function `maker_fee_asset`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_maker_fee_asset">maker_fee_asset</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">orderbook::fill::Fill</a>): u8
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_maker_fee_asset">maker_fee_asset</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>): u8 {
+    self.<a href="../orderbook/fill.md#orderbook_fill_maker_fee_asset">maker_fee_asset</a>
 }
 </code></pre>
 
@@ -590,8 +682,11 @@ It is used to update the state.
         <a href="../orderbook/fill.md#orderbook_fill_maker_myso_price">maker_myso_price</a>,
         <a href="../orderbook/fill.md#orderbook_fill_taker_fee">taker_fee</a>: 0,
         <a href="../orderbook/fill.md#orderbook_fill_taker_fee_is_myso">taker_fee_is_myso</a>,
+        <a href="../orderbook/fill.md#orderbook_fill_taker_fee_asset">taker_fee_asset</a>: <a href="../orderbook/constants.md#orderbook_constants_fee_asset">constants::fee_asset</a>(<a href="../orderbook/fill.md#orderbook_fill_taker_fee_is_myso">taker_fee_is_myso</a>, <a href="../orderbook/fill.md#orderbook_fill_taker_is_bid">taker_is_bid</a>),
+        <a href="../orderbook/fill.md#orderbook_fill_maker_rebate">maker_rebate</a>: 0,
         <a href="../orderbook/fill.md#orderbook_fill_maker_fee">maker_fee</a>: 0,
         <a href="../orderbook/fill.md#orderbook_fill_maker_fee_is_myso">maker_fee_is_myso</a>,
+        <a href="../orderbook/fill.md#orderbook_fill_maker_fee_asset">maker_fee_asset</a>: <a href="../orderbook/constants.md#orderbook_constants_fee_asset">constants::fee_asset</a>(<a href="../orderbook/fill.md#orderbook_fill_maker_fee_is_myso">maker_fee_is_myso</a>, !<a href="../orderbook/fill.md#orderbook_fill_taker_is_bid">taker_is_bid</a>),
     }
 }
 </code></pre>
@@ -654,11 +749,6 @@ Calculate the quantities to settle for the maker.
 
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_set_fill_maker_fee">set_fill_maker_fee</a>(self: &<b>mut</b> <a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>, fee: &Balances) {
-    <b>if</b> (fee.myso() &gt; 0) {
-        self.<a href="../orderbook/fill.md#orderbook_fill_maker_fee_is_myso">maker_fee_is_myso</a> = <b>true</b>;
-    } <b>else</b> {
-        self.<a href="../orderbook/fill.md#orderbook_fill_maker_fee_is_myso">maker_fee_is_myso</a> = <b>false</b>;
-    };
     self.<a href="../orderbook/fill.md#orderbook_fill_maker_fee">maker_fee</a> = fee.non_zero_value();
 }
 </code></pre>
@@ -683,12 +773,62 @@ Calculate the quantities to settle for the maker.
 
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_set_fill_taker_fee">set_fill_taker_fee</a>(self: &<b>mut</b> <a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>, fee: &Balances) {
-    <b>if</b> (fee.myso() &gt; 0) {
-        self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee_is_myso">taker_fee_is_myso</a> = <b>true</b>;
-    } <b>else</b> {
-        self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee_is_myso">taker_fee_is_myso</a> = <b>false</b>;
-    };
     self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee">taker_fee</a> = fee.non_zero_value();
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_fill_taker_fee_balances"></a>
+
+## Function `taker_fee_balances`
+
+The taker fee of this fill as a balance in the asset it was charged in.
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_taker_fee_balances">taker_fee_balances</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">orderbook::fill::Fill</a>): <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_taker_fee_balances">taker_fee_balances</a>(self: &<a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>): Balances {
+    <b>if</b> (self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee_is_myso">taker_fee_is_myso</a>) {
+        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, 0, self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee">taker_fee</a>)
+    } <b>else</b> <b>if</b> (self.<a href="../orderbook/fill.md#orderbook_fill_taker_is_bid">taker_is_bid</a>) {
+        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee">taker_fee</a>, 0, 0)
+    } <b>else</b> {
+        <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(0, self.<a href="../orderbook/fill.md#orderbook_fill_taker_fee">taker_fee</a>, 0)
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_fill_set_fill_maker_rebate"></a>
+
+## Function `set_fill_maker_rebate`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_set_fill_maker_rebate">set_fill_maker_rebate</a>(self: &<b>mut</b> <a href="../orderbook/fill.md#orderbook_fill_Fill">orderbook::fill::Fill</a>, rebate: &<a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/fill.md#orderbook_fill_set_fill_maker_rebate">set_fill_maker_rebate</a>(self: &<b>mut</b> <a href="../orderbook/fill.md#orderbook_fill_Fill">Fill</a>, rebate: &Balances) {
+    self.<a href="../orderbook/fill.md#orderbook_fill_maker_rebate">maker_rebate</a> = rebate.non_zero_value();
 }
 </code></pre>
 

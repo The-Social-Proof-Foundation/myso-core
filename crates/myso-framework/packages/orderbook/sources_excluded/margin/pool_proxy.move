@@ -4,7 +4,12 @@
 
 module orderbook::pool_proxy;
 
-use orderbook::{math, order_info::OrderInfo, pool::Pool};
+use orderbook::{
+    balance_manager::BalanceManager,
+    math,
+    order_info::OrderInfo,
+    pool::Pool,
+};
 use orderbook::{
     margin_manager::MarginManager,
     margin_pool::MarginPool,
@@ -103,10 +108,12 @@ public fun place_market_order<BaseAsset, QuoteAsset>(
 
     let (effective_price, _) = calculate_effective_price(
         pool,
+        margin_manager.balance_manager(),
         quantity,
         is_bid,
         pay_with_myso,
         clock,
+        ctx,
     );
     registry.assert_price(pool.id(), effective_price, is_bid, clock);
 
@@ -208,10 +215,12 @@ public fun place_reduce_only_market_order<BaseAsset, QuoteAsset, DebtAsset>(
 
     let (effective_price, quote_quantity) = calculate_effective_price(
         pool,
+        margin_manager.balance_manager(),
         quantity,
         is_bid,
         pay_with_myso,
         clock,
+        ctx,
     );
 
     // The order is a bid, and quantity is less than the net base debt.
@@ -417,6 +426,7 @@ public fun submit_proposal<BaseAsset, QuoteAsset>(
     taker_fee: u64,
     maker_fee: u64,
     stake_required: u64,
+    maker_rebate_share: u64,
     ctx: &TxContext,
 ) {
     registry.load_inner();
@@ -430,6 +440,7 @@ public fun submit_proposal<BaseAsset, QuoteAsset>(
         taker_fee,
         maker_fee,
         stake_required,
+        maker_rebate_share,
         ctx,
     );
 }
@@ -475,17 +486,30 @@ public fun claim_rebates<BaseAsset, QuoteAsset>(
 /// Returns (effective_price, quote_amount) where quote_amount is quote_in for bids and quote_out for asks.
 fun calculate_effective_price<BaseAsset, QuoteAsset>(
     pool: &Pool<BaseAsset, QuoteAsset>,
+    balance_manager: &BalanceManager,
     quantity: u64,
     is_bid: bool,
     pay_with_myso: bool,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64) {
     if (is_bid) {
-        let (base_out, quote_in, _) = pool.get_quote_quantity_in(quantity, pay_with_myso, clock);
+        let (base_out, quote_in, _) = pool.get_quote_quantity_in(
+            quantity,
+            pay_with_myso,
+            clock,
+            balance_manager,
+            ctx,
+        );
         assert!(base_out > 0, ENoLiquidityInOrderbook);
         (math::div(quote_in, base_out), quote_in)
     } else {
-        let (base_out, quote_out, _) = pool.get_quote_quantity_out(quantity, clock);
+        let (base_out, quote_out, _) = pool.get_quote_quantity_out(
+            quantity,
+            clock,
+            balance_manager,
+            ctx,
+        );
         let base_used = quantity - base_out;
         assert!(base_used > 0, ENoLiquidityInOrderbook);
         (math::div(quote_out, base_used), quote_out)

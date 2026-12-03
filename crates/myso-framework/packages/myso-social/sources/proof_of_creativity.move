@@ -65,9 +65,6 @@ module social_contracts::proof_of_creativity {
     const EInsufficientFunds: u64 = 9;
     const EWrongVersion: u64 = 11;
     const ENotOracle: u64 = 12;
-    const EInvalidProposalStatus: u64 = 200;
-    const EProposalUnauthorized: u64 = 201;
-    const EInvalidSimilarityBps: u64 = 202;
     const EInvalidStakeAmount: u64 = 14;
     const EVotingNotActive: u64 = 15;
     const EVotingEnded: u64 = 16;
@@ -88,6 +85,7 @@ module social_contracts::proof_of_creativity {
     const EInvalidGovernanceRegistry: u64 = 31;
     const EProposalNotApproved: u64 = 32;
     const EInvalidRightsTarget: u64 = 33;
+    const EDisputeInProgress: u64 = 34;
 
     /// PoC governance proposal kinds (metadata `poc_proposal_kind`).
     const POC_PROPOSAL_KIND_GENERAL: u8 = 0;
@@ -905,6 +903,8 @@ module social_contracts::proof_of_creativity {
         poc_vault::assert_vault_directory_version(vault_directory);
         let caller = tx_context::sender(ctx);
         assert!(caller == config.oracle_address, ENotOracle);
+        // The result under a staked dispute must not change while people are voting on it.
+        assert!(social_contracts::post::open_composition_disputes(post) == 0, EDisputeInProgress);
         let timestamp = clock::timestamp_ms(clock);
         let post_id = social_contracts::post::get_id_address(post);
 
@@ -961,6 +961,9 @@ module social_contracts::proof_of_creativity {
             contains_unresolved_assets,
         );
 
+        // Re-runs (late clips, post-dispute retries) must not inflate registry stats.
+        let first_result = option::is_none(social_contracts::post::composition_badge(post));
+
         social_contracts::post::set_composition_result(
             post,
             composition_status,
@@ -970,16 +973,20 @@ module social_contracts::proof_of_creativity {
             manifest,
         );
 
-        if (derived_monetization == media_asset::monetization_enabled()) {
-            registry.total_redirections_created = registry.total_redirections_created + 1;
-        } else if (composition_status == media_asset::composition_verified()) {
-            registry.total_badges_issued = registry.total_badges_issued + 1;
+        if (first_result) {
+            if (derived_monetization == media_asset::monetization_enabled()) {
+                registry.total_redirections_created = registry.total_redirections_created + 1;
+            } else if (composition_status == media_asset::composition_verified()) {
+                registry.total_badges_issued = registry.total_badges_issued + 1;
+            };
         };
 
         media_asset::emit_post_composition_analyzed(
             post_id,
             composition_status,
             derived_monetization,
+            contains_derivatives,
+            contains_unresolved_assets,
             timestamp,
         );
     }
@@ -1016,6 +1023,120 @@ module social_contracts::proof_of_creativity {
         );
     }
 
+    /// `finalize_media_asset` with claims, grants, and splits as parallel primitive vectors.
+    public fun finalize_media_asset_from_parts(
+        config: &PoCConfig,
+        request: MediaResolutionRequest,
+        link_to_existing_id: Option<ID>,
+        originality_status: u8,
+        lineage_parent_id: Option<ID>,
+        asset_kind: u8,
+        related_work_id: Option<ID>,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        split_beneficiaries: vector<address>,
+        split_share_bps: vector<u64>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types,
+            claimants,
+            claim_asset_ids,
+            rights_masks,
+            claim_scopes,
+            verification_statuses,
+            evidence_commitments,
+            usage_classes,
+            granted_rights,
+            license_types,
+            compensation_types,
+            compensation_bps,
+            attribution_required,
+            derivatives_permitted,
+            commercial_use_permitted,
+            effective_from,
+            expires_at,
+            revocable,
+        );
+        finalize_media_asset(
+            config,
+            request,
+            link_to_existing_id,
+            originality_status,
+            lineage_parent_id,
+            asset_kind,
+            related_work_id,
+            claims,
+            usage_grants,
+            media_asset::beneficiary_splits_from_parts(split_beneficiaries, split_share_bps),
+            clock,
+            ctx,
+        );
+    }
+
+    fun rights_lists_from_parts(
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+    ): (vector<Claim>, vector<UsageGrant>) {
+        (
+            media_asset::claims_from_parts(
+                claim_types,
+                claimants,
+                claim_asset_ids,
+                rights_masks,
+                claim_scopes,
+                verification_statuses,
+                evidence_commitments,
+            ),
+            media_asset::usage_grants_from_parts(
+                usage_classes,
+                granted_rights,
+                license_types,
+                compensation_types,
+                compensation_bps,
+                attribution_required,
+                derivatives_permitted,
+                commercial_use_permitted,
+                effective_from,
+                expires_at,
+                revocable,
+            ),
+        )
+    }
+
     /// Public wrapper: oracle replaces verified claims on an existing asset (dispute/provenance).
     public fun oracle_update_media_asset_claims(
         config: &PoCConfig,
@@ -1034,6 +1155,40 @@ module social_contracts::proof_of_creativity {
             clock,
             ctx,
         );
+    }
+
+    /// `oracle_update_media_asset_claims` with claims and grants as parallel primitive vectors.
+    public fun oracle_update_media_asset_claims_from_parts(
+        config: &PoCConfig,
+        asset: &mut media_asset::MediaAsset,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        oracle_update_media_asset_claims(config, asset, claims, usage_grants, clock, ctx);
     }
 
     fun assert_poc_governance_registry(config: &PoCConfig, registry: &GovernanceDAO) {
@@ -1787,6 +1942,464 @@ module social_contracts::proof_of_creativity {
         );
     }
 
+    /// `finalize_media_asset_rights_via_dao` with claims and grants as parallel primitive vectors.
+    public fun finalize_media_asset_rights_via_dao_from_parts(
+        config: &PoCConfig,
+        registry_gov: &mut GovernanceDAO,
+        proposal: &mut Proposal,
+        asset: &mut MediaAsset,
+        treasury: &EcosystemTreasury,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        reasoning: Option<String>,
+        evidence_urls: Option<vector<String>>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        finalize_media_asset_rights_via_dao(
+            config, registry_gov, proposal, asset, treasury,
+            claims, usage_grants, reasoning, evidence_urls, clock, ctx,
+        );
+    }
+
+    public fun implement_media_asset_rights_to_beneficiary_from_parts(
+        config: &PoCConfig,
+        registry_gov: &mut GovernanceDAO,
+        proposal: &mut Proposal,
+        asset: &mut MediaAsset,
+        vault: &poc_vault::PoCBeneficiaryVault,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        reasoning: String,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        implement_media_asset_rights_to_beneficiary(
+            config, registry_gov, proposal, asset, vault, claims, usage_grants, reasoning, clock, ctx,
+        );
+    }
+
+    public fun implement_media_asset_rights_to_onchain_username_from_parts(
+        config: &PoCConfig,
+        registry_gov: &mut GovernanceDAO,
+        proposal: &mut Proposal,
+        asset: &mut MediaAsset,
+        directory: &PoCUsernameBeneficiaryDirectory,
+        shard: &PoCUsernameBeneficiaryShard,
+        beneficiary_obj: &PoCUsernameBeneficiary,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        reasoning: String,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        implement_media_asset_rights_to_onchain_username(
+            config, registry_gov, proposal, asset, directory, shard, beneficiary_obj,
+            claims, usage_grants, reasoning, clock, ctx,
+        );
+    }
+
+    public fun implement_media_asset_rights_to_profile_username_from_parts(
+        config: &PoCConfig,
+        registry_gov: &mut GovernanceDAO,
+        proposal: &mut Proposal,
+        asset: &mut MediaAsset,
+        shard: &PoCUsernameBeneficiaryShard,
+        username_registry: &UsernameRegistry,
+        profile: &Profile,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        reasoning: String,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        implement_media_asset_rights_to_profile_username(
+            config, registry_gov, proposal, asset, shard, username_registry, profile,
+            claims, usage_grants, reasoning, clock, ctx,
+        );
+    }
+
+    public fun implement_media_asset_rights_to_offchain_identity_from_parts(
+        config: &PoCConfig,
+        registry_gov: &mut GovernanceDAO,
+        proposal: &mut Proposal,
+        asset: &mut MediaAsset,
+        directory: &PoCUsernameBeneficiaryDirectory,
+        shard: &PoCUsernameBeneficiaryShard,
+        beneficiary_obj: &PoCUsernameBeneficiary,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        reasoning: String,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        implement_media_asset_rights_to_offchain_identity(
+            config, registry_gov, proposal, asset, directory, shard, beneficiary_obj,
+            claims, usage_grants, reasoning, clock, ctx,
+        );
+    }
+
+    public fun submit_media_asset_rights_dispute_for_beneficiary_from_parts(
+        config: &PoCConfig,
+        registry: &mut GovernanceDAO,
+        treasury: &EcosystemTreasury,
+        asset: &mut MediaAsset,
+        vault: &poc_vault::PoCBeneficiaryVault,
+        title: String,
+        description: String,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        evidence_urls: Option<vector<String>>,
+        metadata_json: Option<String>,
+        payment: &mut Coin<MYSO>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        submit_media_asset_rights_dispute_for_beneficiary(
+            config, registry, treasury, asset, vault, title, description,
+            claims, usage_grants, evidence_urls, metadata_json, payment, clock, ctx,
+        );
+    }
+
+    public fun submit_media_asset_rights_dispute_for_onchain_username_from_parts(
+        config: &PoCConfig,
+        registry: &mut GovernanceDAO,
+        treasury: &EcosystemTreasury,
+        asset: &mut MediaAsset,
+        directory: &PoCUsernameBeneficiaryDirectory,
+        shard: &PoCUsernameBeneficiaryShard,
+        beneficiary: &PoCUsernameBeneficiary,
+        title: String,
+        description: String,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        evidence_urls: Option<vector<String>>,
+        metadata_json: Option<String>,
+        payment: &mut Coin<MYSO>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        submit_media_asset_rights_dispute_for_onchain_username(
+            config, registry, treasury, asset, directory, shard, beneficiary, title, description,
+            claims, usage_grants, evidence_urls, metadata_json, payment, clock, ctx,
+        );
+    }
+
+    public fun submit_media_asset_rights_dispute_for_profile_username_from_parts(
+        config: &PoCConfig,
+        registry: &mut GovernanceDAO,
+        treasury: &EcosystemTreasury,
+        asset: &mut MediaAsset,
+        shard: &PoCUsernameBeneficiaryShard,
+        username_registry: &UsernameRegistry,
+        profile: &Profile,
+        username: vector<u8>,
+        title: String,
+        description: String,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        evidence_urls: Option<vector<String>>,
+        metadata_json: Option<String>,
+        payment: &mut Coin<MYSO>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        submit_media_asset_rights_dispute_for_profile_username(
+            config, registry, treasury, asset, shard, username_registry, profile, username,
+            title, description, claims, usage_grants, evidence_urls, metadata_json, payment, clock, ctx,
+        );
+    }
+
+    public fun submit_media_asset_rights_dispute_for_offchain_identity_from_parts(
+        config: &PoCConfig,
+        registry: &mut GovernanceDAO,
+        treasury: &EcosystemTreasury,
+        asset: &mut MediaAsset,
+        directory: &PoCUsernameBeneficiaryDirectory,
+        shard: &PoCUsernameBeneficiaryShard,
+        existing_beneficiary: &PoCUsernameBeneficiary,
+        identity_source: u8,
+        identity_hash: vector<u8>,
+        handle: vector<u8>,
+        title: String,
+        description: String,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        evidence_urls: Option<vector<String>>,
+        metadata_json: Option<String>,
+        payment: &mut Coin<MYSO>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        submit_media_asset_rights_dispute_for_offchain_identity(
+            config, registry, treasury, asset, directory, shard, existing_beneficiary,
+            identity_source, identity_hash, handle, title, description,
+            claims, usage_grants, evidence_urls, metadata_json, payment, clock, ctx,
+        );
+    }
+
+    public fun submit_media_asset_rights_dispute_for_new_offchain_identity_from_parts(
+        config: &PoCConfig,
+        registry: &mut GovernanceDAO,
+        treasury: &EcosystemTreasury,
+        asset: &mut MediaAsset,
+        directory: &PoCUsernameBeneficiaryDirectory,
+        shard: &PoCUsernameBeneficiaryShard,
+        username_registry: &UsernameRegistry,
+        identity_source: u8,
+        identity_hash: vector<u8>,
+        handle: vector<u8>,
+        title: String,
+        description: String,
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        claim_asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        claim_scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+        evidence_urls: Option<vector<String>>,
+        metadata_json: Option<String>,
+        payment: &mut Coin<MYSO>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let (claims, usage_grants) = rights_lists_from_parts(
+            claim_types, claimants, claim_asset_ids, rights_masks, claim_scopes,
+            verification_statuses, evidence_commitments, usage_classes, granted_rights,
+            license_types, compensation_types, compensation_bps, attribution_required,
+            derivatives_permitted, commercial_use_permitted, effective_from, expires_at, revocable,
+        );
+        submit_media_asset_rights_dispute_for_new_offchain_identity(
+            config, registry, treasury, asset, directory, shard, username_registry,
+            identity_source, identity_hash, handle, title, description,
+            claims, usage_grants, evidence_urls, metadata_json, payment, clock, ctx,
+        );
+    }
+
+    /// Oracle-only: append resolved MediaAsset IDs to a published post (post-first flow).
+    /// Call in the same PTB as `analyze_post_composition` so the analysis matches the post's list.
+    public fun attach_resolved_media_assets(
+        config: &PoCConfig,
+        post: &mut social_contracts::post::Post,
+        ids: vector<ID>,
+        clock: &Clock,
+        ctx: &TxContext,
+    ): vector<ID> {
+        assert_poc_config_version(config);
+        assert_oracle(config, ctx);
+        social_contracts::post::append_media_asset_ids(post, ids, clock)
+    }
+
     public fun analyze_post_composition(
         config: &PoCConfig,
         registry: &mut PoCRegistry,
@@ -1856,6 +2469,16 @@ module social_contracts::proof_of_creativity {
             clock,
             ctx,
         );
+        sync_token_pool_after_composition(token_registry, post, pool, clock, ctx);
+    }
+
+    fun sync_token_pool_after_composition(
+        token_registry: &social_contracts::social_proof_tokens::TokenRegistry,
+        post: &social_contracts::post::Post,
+        pool: &mut social_contracts::social_proof_tokens::TokenPool,
+        clock: &Clock,
+        ctx: &TxContext,
+    ) {
         let post_id = social_contracts::post::get_id_address(post);
         let caller = tx_context::sender(ctx);
         assert!(
@@ -1870,6 +2493,122 @@ module social_contracts::proof_of_creativity {
             clock,
             ctx,
         );
+    }
+
+    /// `analyze_post_composition` with the analysis and manifest passed as parallel primitive
+    /// vectors, since struct values can't be supplied as pure transaction arguments.
+    public fun analyze_post_composition_from_parts(
+        config: &PoCConfig,
+        registry: &mut PoCRegistry,
+        vault_directory: &mut PoCVaultDirectory,
+        post: &mut social_contracts::post::Post,
+        composition_status: u8,
+        monetization_status: u8,
+        analyzed_at: u64,
+        usage_context: u8,
+        asset_ids: vector<ID>,
+        rights_versions: vector<u64>,
+        economics_versions: vector<u64>,
+        authorization_versions: vector<u64>,
+        usage_classes: vector<u8>,
+        manifest_beneficiaries: vector<address>,
+        manifest_share_bps: vector<u64>,
+        manifest_source_asset_ids: vector<Option<ID>>,
+        manifest_payout_modes: vector<u8>,
+        reasoning: Option<String>,
+        evidence_urls: Option<vector<String>>,
+        contains_derivatives: bool,
+        contains_unresolved_assets: bool,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let analysis = media_asset::composition_analysis_from_parts(
+            analyzed_at,
+            usage_context,
+            asset_ids,
+            rights_versions,
+            economics_versions,
+            authorization_versions,
+            usage_classes,
+        );
+        let manifest = media_asset::revenue_manifest_from_parts(
+            manifest_beneficiaries,
+            manifest_share_bps,
+            manifest_source_asset_ids,
+            manifest_payout_modes,
+        );
+        run_analyze_post_composition(
+            config,
+            registry,
+            vault_directory,
+            post,
+            composition_status,
+            monetization_status,
+            analysis,
+            manifest,
+            reasoning,
+            evidence_urls,
+            contains_derivatives,
+            contains_unresolved_assets,
+            clock,
+            ctx,
+        );
+    }
+
+    /// `analyze_post_composition_from_parts`, then mirrors the manifest onto the post's `TokenPool`.
+    public fun analyze_post_composition_from_parts_sync_token_pool(
+        config: &PoCConfig,
+        registry: &mut PoCRegistry,
+        token_registry: &social_contracts::social_proof_tokens::TokenRegistry,
+        vault_directory: &mut PoCVaultDirectory,
+        post: &mut social_contracts::post::Post,
+        pool: &mut social_contracts::social_proof_tokens::TokenPool,
+        composition_status: u8,
+        monetization_status: u8,
+        analyzed_at: u64,
+        usage_context: u8,
+        asset_ids: vector<ID>,
+        rights_versions: vector<u64>,
+        economics_versions: vector<u64>,
+        authorization_versions: vector<u64>,
+        usage_classes: vector<u8>,
+        manifest_beneficiaries: vector<address>,
+        manifest_share_bps: vector<u64>,
+        manifest_source_asset_ids: vector<Option<ID>>,
+        manifest_payout_modes: vector<u8>,
+        reasoning: Option<String>,
+        evidence_urls: Option<vector<String>>,
+        contains_derivatives: bool,
+        contains_unresolved_assets: bool,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        analyze_post_composition_from_parts(
+            config,
+            registry,
+            vault_directory,
+            post,
+            composition_status,
+            monetization_status,
+            analyzed_at,
+            usage_context,
+            asset_ids,
+            rights_versions,
+            economics_versions,
+            authorization_versions,
+            usage_classes,
+            manifest_beneficiaries,
+            manifest_share_bps,
+            manifest_source_asset_ids,
+            manifest_payout_modes,
+            reasoning,
+            evidence_urls,
+            contains_derivatives,
+            contains_unresolved_assets,
+            clock,
+            ctx,
+        );
+        sync_token_pool_after_composition(token_registry, post, pool, clock, ctx);
     }
 
     /// Claim accumulated balance for coin type `T` from a beneficiary vault (splits per config bps + optional referrer).
@@ -1960,6 +2699,7 @@ module social_contracts::proof_of_creativity {
         };
 
         social_contracts::post::increment_poc_disputes_submitted(post, max_disputes_per_post(config));
+        social_contracts::post::mark_composition_dispute_opened(post);
         let post_poc_disputes_submitted_after = social_contracts::post::poc_disputes_submitted(post);
 
         let voting_start_ms = now;
@@ -2119,6 +2859,8 @@ module social_contracts::proof_of_creativity {
         } else {
             (dispute.overturn_stake, dispute.uphold_stake)
         };
+
+        social_contracts::post::mark_composition_dispute_closed(post);
 
         // Apply dispute resolution to post
         let (badge_revoked, redirection_removed) = if (winning_side == VOTE_OVERTURN) {
@@ -2325,224 +3067,6 @@ module social_contracts::proof_of_creativity {
         }
     }
 
-    // === Phase 5 — Detected derivative relationship discovery ===
-
-    const DETECTED_STATUS_PROPOSED: u8 = 0;
-    const DETECTED_STATUS_ACCEPTED: u8 = 1;
-    const DETECTED_STATUS_REJECTED: u8 = 2;
-    const DETECTED_STATUS_FINALIZED: u8 = 3;
-
-    const MAX_SIMILARITY_BPS: u64 = 10_000;
-
-    public struct DetectedAssetRelationship has key, store {
-        id: UID,
-        accused_pending_id: ID,
-        original_asset_id: ID,
-        similarity_bps: u64,
-        evidence_commitment: Option<vector<u8>>,
-        detected_by: address,
-        detected_at: u64,
-        status: u8,
-    }
-
-    public struct DetectedRelationshipProposedEvent has copy, drop {
-        proposal_id: ID,
-        accused_pending_id: ID,
-        original_asset_id: ID,
-        similarity_bps: u64,
-        evidence_commitment: Option<vector<u8>>,
-        detected_by: address,
-        timestamp: u64,
-    }
-
-    public struct DetectedRelationshipAcceptedEvent has copy, drop {
-        proposal_id: ID,
-        accused_pending_id: ID,
-        original_asset_id: ID,
-        similarity_bps: u64,
-        evidence_commitment: Option<vector<u8>>,
-        detected_by: address,
-        timestamp: u64,
-    }
-
-    public struct DetectedRelationshipRejectedEvent has copy, drop {
-        proposal_id: ID,
-        accused_pending_id: ID,
-        original_asset_id: ID,
-        similarity_bps: u64,
-        evidence_commitment: Option<vector<u8>>,
-        detected_by: address,
-        timestamp: u64,
-    }
-
-    public struct RelationshipFinalizedEvent has copy, drop {
-        proposal_id: ID,
-        accused_pending_id: ID,
-        child_asset_id: ID,
-        parent_asset_id: ID,
-        original_asset_id: ID,
-        similarity_bps: u64,
-        detected_by: address,
-        timestamp: u64,
-    }
-
-    fun clamp_similarity_bps(similarity_bps: u64): u64 {
-        if (similarity_bps > MAX_SIMILARITY_BPS) {
-            MAX_SIMILARITY_BPS
-        } else {
-            similarity_bps
-        }
-    }
-
-    fun can_accept_or_reject_proposal(
-        proposal: &DetectedAssetRelationship,
-        pending: &PendingDerivativeAsset,
-        original: &MediaAsset,
-        sender: address,
-    ): bool {
-        sender == media_asset::pending_derivative_creator(pending) ||
-            media_asset::can_update_rights(original, sender) ||
-            sender == proposal.detected_by
-    }
-
-    /// Oracle proposes that a pending upload may derive from an existing canonical asset.
-    public fun propose_detected_relationship(
-        config: &PoCConfig,
-        accused_pending: &PendingDerivativeAsset,
-        original: &MediaAsset,
-        similarity_bps: u64,
-        evidence_commitment: Option<vector<u8>>,
-        clock: &Clock,
-        ctx: &mut TxContext,
-    ) {
-        assert_oracle(config, ctx);
-        let similarity = clamp_similarity_bps(similarity_bps);
-        let accused_pending_id = media_asset::pending_derivative_id(accused_pending);
-        let original_asset_id = media_asset::media_asset_id(original);
-        let detected_by = tx_context::sender(ctx);
-        let timestamp = clock::timestamp_ms(clock);
-        let evidence = evidence_commitment;
-        let proposal = DetectedAssetRelationship {
-            id: object::new(ctx),
-            accused_pending_id,
-            original_asset_id,
-            similarity_bps: similarity,
-            evidence_commitment: evidence,
-            detected_by,
-            detected_at: timestamp,
-            status: DETECTED_STATUS_PROPOSED,
-        };
-        let proposal_id = object::id(&proposal);
-        event::emit(DetectedRelationshipProposedEvent {
-            proposal_id,
-            accused_pending_id,
-            original_asset_id,
-            similarity_bps: similarity,
-            evidence_commitment: evidence,
-            detected_by,
-            timestamp,
-        });
-        transfer::share_object(proposal);
-    }
-
-    public fun accept_detected_relationship(
-        config: &PoCConfig,
-        proposal: &mut DetectedAssetRelationship,
-        accused_pending: &PendingDerivativeAsset,
-        original: &MediaAsset,
-        clock: &Clock,
-        ctx: &mut TxContext,
-    ) {
-        let _ = config;
-        assert!(proposal.status == DETECTED_STATUS_PROPOSED, EInvalidProposalStatus);
-        assert!(
-            can_accept_or_reject_proposal(proposal, accused_pending, original, tx_context::sender(ctx)),
-            EProposalUnauthorized,
-        );
-        assert!(proposal.accused_pending_id == media_asset::pending_derivative_id(accused_pending), EInvalidProposalStatus);
-        assert!(proposal.original_asset_id == media_asset::media_asset_id(original), EInvalidProposalStatus);
-        proposal.status = DETECTED_STATUS_ACCEPTED;
-        let timestamp = clock::timestamp_ms(clock);
-        event::emit(DetectedRelationshipAcceptedEvent {
-            proposal_id: object::id(proposal),
-            accused_pending_id: proposal.accused_pending_id,
-            original_asset_id: proposal.original_asset_id,
-            similarity_bps: proposal.similarity_bps,
-            evidence_commitment: proposal.evidence_commitment,
-            detected_by: proposal.detected_by,
-            timestamp,
-        });
-    }
-
-    public fun reject_detected_relationship(
-        config: &PoCConfig,
-        proposal: &mut DetectedAssetRelationship,
-        accused_pending: &PendingDerivativeAsset,
-        original: &MediaAsset,
-        clock: &Clock,
-        ctx: &mut TxContext,
-    ) {
-        let _ = config;
-        assert!(proposal.status == DETECTED_STATUS_PROPOSED, EInvalidProposalStatus);
-        assert!(
-            can_accept_or_reject_proposal(proposal, accused_pending, original, tx_context::sender(ctx)),
-            EProposalUnauthorized,
-        );
-        proposal.status = DETECTED_STATUS_REJECTED;
-        let timestamp = clock::timestamp_ms(clock);
-        event::emit(DetectedRelationshipRejectedEvent {
-            proposal_id: object::id(proposal),
-            accused_pending_id: proposal.accused_pending_id,
-            original_asset_id: proposal.original_asset_id,
-            similarity_bps: proposal.similarity_bps,
-            evidence_commitment: proposal.evidence_commitment,
-            detected_by: proposal.detected_by,
-            timestamp,
-        });
-    }
-
-    /// Oracle finalizes accepted discovery: parent edge + derivative mint + lineage event.
-    public fun finalize_detected_lineage(
-        config: &PoCConfig,
-        proposal: &mut DetectedAssetRelationship,
-        mut pending: PendingDerivativeAsset,
-        original: &MediaAsset,
-        license_instance: &LicenseInstance,
-        template_version: &LicenseTemplateVersion,
-        clock: &Clock,
-        ctx: &mut TxContext,
-    ) {
-        assert_oracle(config, ctx);
-        assert!(proposal.status == DETECTED_STATUS_ACCEPTED, EInvalidProposalStatus);
-        assert!(proposal.accused_pending_id == media_asset::pending_derivative_id(&pending), EInvalidProposalStatus);
-        assert!(proposal.original_asset_id == media_asset::media_asset_id(original), EInvalidProposalStatus);
-        let oracle = config.oracle_address;
-        media_asset::add_derivative_parent_edge_to_pending_oracle(
-            &mut pending,
-            original,
-            license_instance,
-            template_version,
-            derivative_graph::relationship_remix(),
-            proposal.evidence_commitment,
-            oracle,
-            clock,
-            ctx,
-        );
-        let child_asset_id = media_asset::finalize_derivative_asset_inner(pending, clock, ctx);
-        proposal.status = DETECTED_STATUS_FINALIZED;
-        let timestamp = clock::timestamp_ms(clock);
-        event::emit(RelationshipFinalizedEvent {
-            proposal_id: object::id(proposal),
-            accused_pending_id: proposal.accused_pending_id,
-            child_asset_id,
-            parent_asset_id: proposal.original_asset_id,
-            original_asset_id: proposal.original_asset_id,
-            similarity_bps: proposal.similarity_bps,
-            detected_by: proposal.detected_by,
-            timestamp,
-        });
-    }
-
     // === Public Getter Functions ===
 
     /// Check if an address is the authorized oracle
@@ -2735,20 +3259,6 @@ module social_contracts::proof_of_creativity {
     public fun test_mul_div_u64_loose(a: u64, b: u64, divisor: u64): u64 {
         mul_div_u64_loose(a, b, divisor)
     }
-
-    #[test_only]
-    public fun test_proposal_status(proposal: &DetectedAssetRelationship): u8 {
-        proposal.status
-    }
-
-    #[test_only]
-    public fun test_detected_status_proposed(): u8 { DETECTED_STATUS_PROPOSED }
-
-    #[test_only]
-    public fun test_detected_status_accepted(): u8 { DETECTED_STATUS_ACCEPTED }
-
-    #[test_only]
-    public fun test_detected_status_rejected(): u8 { DETECTED_STATUS_REJECTED }
 
     #[test_only]
     /// Initialize the PoC system for testing

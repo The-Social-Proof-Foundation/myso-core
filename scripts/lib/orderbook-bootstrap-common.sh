@@ -1418,23 +1418,29 @@ orderbook_should_skip_myso_fee_prices() {
 
 orderbook_create_pool() {
     local base_type="$1" tick="$2" lot="$3" min="$4" whitelisted="${5:-false}"
-    local out digest pool active
-    out="$(orderbook_myso_call_capture "$ORDERBOOK_PACKAGE_ID" pool create_pool_admin \
-        --type-args "$base_type" "$MYUSD_COIN_TYPE" \
-        --args \
-            "@$(normalize_hex_id "$ORDERBOOK_REGISTRY_ID")" \
-            "$tick" "$lot" "$min" \
-            "$whitelisted" false \
-            "@$(normalize_hex_id "$ORDERBOOK_ADMIN_CAP_ID")")" || true
-    if ! assert_tx_success "$out"; then
-        active="$(resolve_myso_active_address)" || return 1
-        out="$(SKIP_CONFIRM_RUN=1 invoke_ptb_as_capture "$active" \
-            --move-call "${ORDERBOOK_PACKAGE_ID}::pool::create_pool_admin<${base_type},${MYUSD_COIN_TYPE}>" \
-            "$(ptb_shared_ref "$ORDERBOOK_REGISTRY_ID")" \
-            "$tick" "$lot" "$min" \
-            "$whitelisted" false \
-            "@$(normalize_hex_id "$ORDERBOOK_ADMIN_CAP_ID")")" || return 1
+    local out digest pool active treasury_json
+    if [[ -z "${ECOSYSTEM_TREASURY_ID:-}" ]]; then
+        treasury_json="$(graphql_post 'query OrderbookEcosystemTreasury {
+            ecosystemTreasury: objects(filter: { type: "0x50c1::profile::EcosystemTreasury", ownerKind: SHARED }, last: 1) {
+                nodes { address }
+            }
+        }')" || return 1
+        ECOSYSTEM_TREASURY_ID="$(gql_object_address "$treasury_json" ecosystemTreasury)"
     fi
+    [[ -n "${ECOSYSTEM_TREASURY_ID:-}" ]] || {
+        echo "Social ecosystem treasury was not discovered; bootstrap Social first" >&2
+        return 1
+    }
+    active="$(resolve_myso_active_address)" || return 1
+    out="$(SKIP_CONFIRM_RUN=1 invoke_ptb_as_capture "$active" \
+        --move-call "${PKG_SOCIAL}::profile::orderbook_fee_recipient" \
+        "$(ptb_shared_ref "$ECOSYSTEM_TREASURY_ID")" \
+        --assign fee_route \
+        --move-call "${ORDERBOOK_PACKAGE_ID}::pool::create_pool_admin<${base_type},${MYUSD_COIN_TYPE}>" \
+        "$(ptb_shared_ref "$ORDERBOOK_REGISTRY_ID")" fee_route \
+        "$tick" "$lot" "$min" \
+        "$whitelisted" false \
+        "@$(normalize_hex_id "$ORDERBOOK_ADMIN_CAP_ID")")" || return 1
     assert_tx_success "$out" || {
         echo "create_pool_admin failed for $base_type / $MYUSD_COIN_TYPE" >&2
         return 1

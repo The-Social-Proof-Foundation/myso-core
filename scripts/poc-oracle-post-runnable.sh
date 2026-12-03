@@ -189,6 +189,28 @@ ensure_spt_trading_enabled() {
         "$(bytes_to_hex_arg "PoC oracle post enable trading")" "$CLOCK_ID"
 }
 
+gql_global_id_to_address() {
+    local raw="$1" decoded
+    [[ -n "$raw" ]] || return 1
+    raw="${raw#0x}"
+    if [[ "$raw" =~ ^[0-9a-fA-F]{64}$ ]]; then
+        printf '0x%s' "$(printf '%s' "$raw" | tr 'A-F' 'a-f')"
+        return 0
+    fi
+    decoded="$(python3 -c 'import base64, re, sys
+s = sys.argv[1]
+pad = "=" * ((4 - len(s) % 4) % 4)
+try:
+    text = base64.b64decode(s + pad)
+except Exception:
+    sys.exit(1)
+match = re.search(br"0x([0-9a-fA-F]{64})", text)
+if not match:
+    sys.exit(1)
+print("0x" + match.group(1).decode().lower())' "$raw" 2>/dev/null)" || return 1
+    printf '%s' "$decoded"
+}
+
 resolve_latest_post_id() {
     local resp vars owner post_id
     if [[ -n "${POST_ID:-}" ]] && object_exists_on_fullnode "$POST_ID"; then
@@ -204,7 +226,7 @@ resolve_latest_post_id() {
         }' \
         "$vars")" || return 1
     post_id="$(echo "$resp" | jq -r '.data.posts[0].id // empty')"
-    [[ -n "$post_id" ]] || {
+    post_id="$(gql_global_id_to_address "$post_id")" || {
         echo "No indexed post found for creator $owner; run menu 1 first." >&2
         return 1
     }
@@ -396,14 +418,14 @@ create_poc_post_for_analyze() {
         MEMORY_ACCOUNT_ID CLOCK_ID || return 1
     body_lit="$(literal_move_string "$label")"
     if [[ -z "$content_hex" || -z "$fingerprint_hex" ]]; then
-        mapfile -t _commits < <(deterministic_commitments_for_run)
+        load_deterministic_commitments
         content_hex="${_commits[0]}"
         fingerprint_hex="${_commits[1]}"
     fi
     switch_wallet "$CREATOR_ADDRESS" || return 1
     begin_fresh_ptb_gas_coin "$CREATOR_ADDRESS" || { restore_wallet; return 1; }
     out="$(create_post_post_first "$CREATOR_ADDRESS" "$body_lit" "$POST_MEDIA_URL" \
-        "$content_hex" "$fingerprint_hex" "some(true)")" || {
+        "$content_hex" "$fingerprint_hex" "none")" || {
         end_fresh_ptb_gas_coin
         restore_wallet
         return 1
@@ -438,7 +460,7 @@ run_self_match_analyze_flow() {
     step_creator_profile_and_join || return 1
     ensure_creator_wallet || return 1
 
-    mapfile -t _commits < <(deterministic_commitments_for_run)
+    load_deterministic_commitments
     content_hex="${_commits[0]}"
     fingerprint_hex="${_commits[1]}"
 
@@ -488,7 +510,7 @@ ensure_beneficiary_vault_via_royalty_free_analyze() {
         log_step "Creating PoCBeneficiaryVault for $owner via escrow composition on post $post_id"
         asset_id="$(wait_for_post_media_asset_id "$post_id")" || return 1
         opts="$(jq -nc --arg beneficiary "$owner" \
-            '{share_bps: 10000, beneficiary: $beneficiary, payout_mode: 1, contains_derivatives: true, reasoning: "E2E escrow vault provision"}')"
+            '{share_bps: 10000, beneficiary: $beneficiary, payout_mode: 1, omit_source: true, contains_derivatives: false, reasoning: "E2E escrow vault provision"}')"
         digest="$(submit_analyze_post_composition_direct "$post_id" "$asset_id" "$opts")" || return 1
         vault_id="$(extract_created_object_by_type "$digest" "PoCBeneficiaryVault")" || true
         if [[ -z "$vault_id" ]]; then
@@ -535,8 +557,32 @@ resolve_beneficiary_vault_for_post_owner() {
     ensure_beneficiary_vault_via_royalty_free_analyze "$post_id" "$owner"
 }
 
+find_existing_poc_oracle_tipper() {
+    local owner="$1"
+    myso client addresses --json 2>/dev/null | python3 -c '
+import json, sys
+owner = sys.argv[1].lower()
+try:
+    data = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+found = []
+for item in data.get("addresses") or []:
+    if isinstance(item, dict):
+        alias, address = str(item.get("alias") or item.get("name") or ""), str(item.get("address") or item.get("mysoAddress") or "")
+    elif isinstance(item, (list, tuple)) and len(item) >= 2:
+        alias, address = str(item[0]), str(item[1])
+    else:
+        continue
+    if alias.startswith("poc_oracle_tipper") and address.lower() != owner:
+        found.append((alias, address))
+found.sort()
+print(found[0][1] if found else "")
+' "$owner"
+}
+
 ensure_tipper_wallet() {
-    local addr owner
+    local owner existing
     owner="$(normalize_hex_id "${CREATOR_ADDRESS:-$(resolve_myso_active_address)}")" || return 1
     if [[ -n "${TIPPER_ADDRESS:-}" ]]; then
         TIPPER_ADDRESS="$(normalize_hex_id "$TIPPER_ADDRESS")"
@@ -547,7 +593,13 @@ ensure_tipper_wallet() {
         fi
         TIPPER_ADDRESS=''
     fi
-    TIPPER_ADDRESS="$(create_ephemeral_wallet "poc_oracle_tipper_${SOCIAL_RUN_ID}")" || return 1
+    existing="$(find_existing_poc_oracle_tipper "$owner")" || true
+    if [[ -n "$existing" ]]; then
+        TIPPER_ADDRESS="$(normalize_hex_id "$existing")"
+        log_step "Reusing tipper $TIPPER_ADDRESS"
+    else
+        TIPPER_ADDRESS="$(create_ephemeral_wallet "poc_oracle_tipper")" || return 1
+    fi
     ensure_wallet_funded "$TIPPER_ADDRESS" "$((DEFAULT_TIP_AMOUNT + SOCIAL_DEFAULT_GAS_BUDGET * 2))" || return 1
     log_session_use "TIPPER_ADDRESS" "$TIPPER_ADDRESS"
     save_poc_oracle_session
@@ -717,6 +769,7 @@ find_reusable_approved_platform() {
         }')" || return 1
     while IFS= read -r id; do
         [[ -n "$id" ]] || continue
+        id="$(gql_global_id_to_address "$id")" || continue
         if object_exists_on_fullnode "$id" && gql_platform_approved "$id"; then
             normalize_hex_id "$id"
             return 0
@@ -854,14 +907,14 @@ step_create_poc_post() {
         MEMORY_ACCOUNT_ID CLOCK_ID || return 1
 
     body_lit="$(literal_move_string "PoC oracle test post ${SOCIAL_RUN_ID}")"
-    mapfile -t _commits < <(deterministic_commitments_for_run)
+    load_deterministic_commitments
     content_hex="${_commits[0]}"
     fingerprint_hex="${_commits[1]}"
 
     switch_wallet "$CREATOR_ADDRESS" || return 1
-    log_step "create_post post-first enable_spt=true media=$POST_MEDIA_URL"
+    log_step "create_post post-first enable_spt=false media=$POST_MEDIA_URL"
     out="$(create_post_post_first "$CREATOR_ADDRESS" "$body_lit" "$POST_MEDIA_URL" \
-        "$content_hex" "$fingerprint_hex" "some(true)")" || {
+        "$content_hex" "$fingerprint_hex" "none")" || {
         restore_wallet
         return 1
     }
@@ -1140,16 +1193,30 @@ step_reserve_into_latest_post() {
 
     switch_wallet "$TIPPER_ADDRESS" || return 1
     log_step "reserve_towards_post_with_platform amount=$reserve_amount post=$post_id reserver=$TIPPER_ADDRESS pool=$RESERVATION_POOL_ID"
+    local rc=0
     out="$(SKIP_CONFIRM_RUN=1 invoke_ptb_as_capture "$TIPPER_ADDRESS" \
         --split-coins gas "[${pay_amount}]" \
         --assign pay_coin \
         --move-call "${PKG_SOCIAL}::social_proof_tokens::reserve_towards_post_with_platform" \
         "$ref_token" "$ref_spt" "$POC_MIN_VAULT_DEPOSIT" \
         "$ref_pool" "$ref_treasury" "$ref_preg" "$ref_plat" "$ref_blr" \
-        "$ref_post" "$ref_vault" pay_coin.0 "$reserve_amount" "$ref_clk")" || {
+        "$ref_post" "$ref_vault" pay_coin.0 "$reserve_amount" "$ref_clk")" || rc=$?
+    # Abort 37: this post's creator fee is below the vault threshold, so the vault entry is rejected.
+    if [[ "$rc" != 0 ]] && printf '%s' "$out" | grep -q 'Abort Code: 37'; then
+        log_step "Creator fee does not require a beneficiary vault — reserve_towards_post_with_platform_simple"
+        rc=0
+        out="$(SKIP_CONFIRM_RUN=1 invoke_ptb_as_capture "$TIPPER_ADDRESS" \
+            --split-coins gas "[${pay_amount}]" \
+            --assign pay_coin \
+            --move-call "${PKG_SOCIAL}::social_proof_tokens::reserve_towards_post_with_platform_simple" \
+            "$ref_token" "$ref_spt" \
+            "$ref_pool" "$ref_treasury" "$ref_preg" "$ref_plat" "$ref_blr" \
+            "$ref_post" pay_coin.0 "$reserve_amount" "$ref_clk")" || rc=$?
+    fi
+    if [[ "$rc" != 0 ]]; then
         restore_wallet
         return 1
-    }
+    fi
     restore_wallet
 
     digest="$(extract_tx_digest "$out")"

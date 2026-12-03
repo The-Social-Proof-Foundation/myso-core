@@ -1,5 +1,6 @@
 ---
-source: crates/indexer/tests/snapshot_tests.rs
+source: crates/myso-indexer-alt-orderbook/tests/snapshot_tests.rs
+assertion_line: 444
 expression: rows
 ---
 [
@@ -10,7 +11,7 @@ expression: rows
     "checkpoint": "100000017",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510372652",
-    "package": "0x2c8d603bc51326b8c13cef9dd07031a408a48dddb541963357661df5d3204809",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "status": "Placed",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "order_id": "2855002598734771377313830840",
@@ -22,7 +23,8 @@ expression: rows
     "filled_quantity": "0",
     "onchain_timestamp": "1736510372539",
     "balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
-    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04"
+    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04",
+    "fee_is_myso": true
   },
   {
     "event_digest": "4c3YE3wdiiU4HGjfy7VKbLfMbGbdNMrymxsBU5hF2EZc2",
@@ -31,7 +33,7 @@ expression: rows
     "checkpoint": "100000017",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510372652",
-    "package": "0x2c8d603bc51326b8c13cef9dd07031a408a48dddb541963357661df5d3204809",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "status": "Placed",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "order_id": "170141183463330137270078918076013547703",
@@ -43,7 +45,8 @@ expression: rows
     "filled_quantity": "0",
     "onchain_timestamp": "1736510372539",
     "balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
-    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04"
+    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04",
+    "fee_is_myso": true
   },
   {
     "event_digest": "4c3YE3wdiiU4HGjfy7VKbLfMbGbdNMrymxsBU5hF2EZc4",
@@ -52,7 +55,7 @@ expression: rows
     "checkpoint": "100000017",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510372652",
-    "package": "0x2c8d603bc51326b8c13cef9dd07031a408a48dddb541963357661df5d3204809",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "status": "Placed",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "order_id": "170141183463353195700171055015533547704",
@@ -64,7 +67,8 @@ expression: rows
     "filled_quantity": "0",
     "onchain_timestamp": "1736510372539",
     "balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
-    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04"
+    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04",
+    "fee_is_myso": true
   },
   {
     "event_digest": "4c3YE3wdiiU4HGjfy7VKbLfMbGbdNMrymxsBU5hF2EZc6",
@@ -73,7 +77,7 @@ expression: rows
     "checkpoint": "100000017",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510372652",
-    "package": "0x2c8d603bc51326b8c13cef9dd07031a408a48dddb541963357661df5d3204809",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "status": "Placed",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "order_id": "2811099347839342644467750839",
@@ -85,7 +89,8 @@ expression: rows
     "filled_quantity": "0",
     "onchain_timestamp": "1736510372539",
     "balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
-    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04"
+    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04",
+    "fee_is_myso": true
   },
   {
     "event_digest": "4c3YE3wdiiU4HGjfy7VKbLfMbGbdNMrymxsBU5hF2EZc8",
@@ -94,7 +99,7 @@ expression: rows
     "checkpoint": "100000017",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510372652",
-    "package": "0x2c8d603bc51326b8c13cef9dd07031a408a48dddb541963357661df5d3204809",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "status": "Placed",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "order_id": "170141183463383263893011201584667627705",
@@ -106,6 +111,7 @@ expression: rows
     "filled_quantity": "0",
     "onchain_timestamp": "1736510372539",
     "balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
-    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04"
+    "trader": "0xcde6dbe01902be1f200ff03dbbd149e586847be8cee15235f82750d9b06c0e04",
+    "fee_is_myso": true
   }
 ]

@@ -344,9 +344,11 @@ nonce(96 bytes),
 encryptedShares (vector(32 bytes each)),
 encryptedRandomness (32 bytes)
 }
+Hybrid wraps append one ML-KEM-768 ciphertext (1088 bytes) per member
+after the MyData ciphertext, so the cap has to cover a full member set.
 
 
-<pre><code><b>const</b> <a href="../messaging/encryption_history.md#messaging_encryption_history_MAX_ENCRYPTED_DEK_BYTES">MAX_ENCRYPTED_DEK_BYTES</a>: u64 = 1024;
+<pre><code><b>const</b> <a href="../messaging/encryption_history.md#messaging_encryption_history_MAX_ENCRYPTED_DEK_BYTES">MAX_ENCRYPTED_DEK_BYTES</a>: u64 = 65536;
 </code></pre>
 
 

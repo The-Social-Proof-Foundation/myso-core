@@ -4,7 +4,7 @@
 use async_graphql::Context;
 use async_graphql::Object;
 use myso_indexer_alt_social_reader::{
-    AncestrySnapshotRow, CompositionAnalysisRow, DerivativeEdgeRow, DetectedRelationshipRow,
+    AncestrySnapshotRow, CompositionAnalysisRow, DerivativeEdgeRow, LicenseOfferDisableRow,
     MediaAssetRightsUpdateRow, MediaAssetRow, MediaAssetUsageRow, ResolvedObligationRow,
     ResolvedPolicyRow, RevenueManifestRow,
 };
@@ -12,7 +12,7 @@ use myso_indexer_alt_social_reader::{
 use crate::api::scalars::date_time::DateTime;
 use crate::api::types::governance::Proposal;
 use crate::api::types::media_asset_enums::{
-    DerivativeRelationshipType, DetectedAssetRelationshipStatus, MediaAssetKind,
+    DerivativeRelationshipType, MediaAssetKind,
     MediaAssetMediaType, MediaAssetOriginalityStatus, MediaAssetProvenanceStatus,
     PostCompositionStatus, PostMonetizationStatus,
 };
@@ -184,6 +184,18 @@ impl MediaAsset {
             .map(AncestrySnapshot::from_row)
     }
 
+    /// License offers the licensor has disabled; any offer not listed is still available.
+    async fn disabled_license_offers(&self, ctx: &Context<'_>) -> Option<Vec<DisabledLicenseOffer>> {
+        let reader_opt = ctx
+            .data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()?;
+        let reader = reader_opt.as_ref().as_ref()?;
+        reader
+            .list_disabled_license_offers(&self.inner.media_asset_id)
+            .await
+            .ok()
+            .map(|rows| rows.into_iter().map(|inner| DisabledLicenseOffer { inner }).collect())
+    }
+
     async fn resolved_policy(&self, ctx: &Context<'_>) -> Option<ResolvedPolicy> {
         let reader_opt = ctx
             .data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()?;
@@ -194,28 +206,6 @@ impl MediaAsset {
             .ok()
             .flatten()
             .map(ResolvedPolicy::from_row)
-    }
-
-    async fn detected_relationships(
-        &self,
-        ctx: &Context<'_>,
-        limit: Option<u64>,
-        offset: Option<u64>,
-    ) -> Option<Vec<DetectedAssetRelationship>> {
-        let reader_opt = ctx
-            .data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()?;
-        let reader = reader_opt.as_ref().as_ref()?;
-        let limit = limit.unwrap_or(20).min(100) as i64;
-        let offset = offset.unwrap_or(0) as i64;
-        reader
-            .list_detected_relationships(&self.inner.media_asset_id, limit, offset)
-            .await
-            .ok()
-            .map(|rows| {
-                rows.into_iter()
-                    .map(DetectedAssetRelationship::from_row)
-                    .collect()
-            })
     }
 
     async fn rights_disputes_submitted(&self, ctx: &Context<'_>) -> Option<i64> {
@@ -645,44 +635,26 @@ impl ResolvedObligation {
 }
 
 #[derive(Clone)]
-pub(crate) struct DetectedAssetRelationship {
-    inner: DetectedRelationshipRow,
-}
-
-impl DetectedAssetRelationship {
-    pub(crate) fn from_row(inner: DetectedRelationshipRow) -> Self {
-        Self { inner }
-    }
+pub(crate) struct DisabledLicenseOffer {
+    inner: LicenseOfferDisableRow,
 }
 
 #[Object]
-impl DetectedAssetRelationship {
-    async fn proposal_id(&self) -> &str {
-        &self.inner.proposal_id
+impl DisabledLicenseOffer {
+    async fn template_version_id(&self) -> &str {
+        &self.inner.template_version_id
     }
 
-    async fn accused_pending_id(&self) -> &str {
-        &self.inner.accused_pending_id
+    async fn usage_class(&self) -> i16 {
+        self.inner.usage_class
     }
 
-    async fn accused_asset_id(&self) -> Option<&str> {
-        self.inner.accused_asset_id.as_deref()
+    async fn disabled_by(&self) -> &str {
+        &self.inner.disabled_by
     }
 
-    async fn original_asset_id(&self) -> &str {
-        &self.inner.original_asset_id
-    }
-
-    async fn similarity_bps(&self) -> i64 {
-        self.inner.similarity_bps
-    }
-
-    async fn status(&self) -> DetectedAssetRelationshipStatus {
-        DetectedAssetRelationshipStatus::from(self.inner.status)
-    }
-
-    async fn detected_at(&self) -> i64 {
-        self.inner.detected_at
+    async fn disabled_at_ms(&self) -> i64 {
+        self.inner.disabled_at_ms
     }
 }
 
@@ -838,6 +810,16 @@ impl CompositionAnalysis {
 
     async fn analysis_json(&self) -> Option<Json> {
         Json::try_from(self.inner.analysis_json.clone()).ok()
+    }
+
+    /// At least one asset in the composition is a registered derivative.
+    async fn contains_derivatives(&self) -> bool {
+        self.inner.contains_derivatives
+    }
+
+    /// Some of the post's media is still waiting on registration; composition will run again.
+    async fn contains_unresolved_assets(&self) -> bool {
+        self.inner.contains_unresolved_assets
     }
 }
 

@@ -10,6 +10,7 @@ use myso_indexer_alt_social_reader::task_market::{
 use myso_indexer_alt_social_reader::{SocialAttributionRow, SubAgentRow};
 use myso_indexer_alt_social_schema::models::MemoryAccountRow;
 
+use crate::api::scalars::big_int::BigInt;
 use crate::api::scalars::myso_address::MySoAddress;
 use crate::api::types::enterprise::{AiCreditAgentBudget, OrgMemoryPermission, OrgRoleAssignment};
 
@@ -249,6 +250,32 @@ impl MemoryAccount {
 
     async fn contract_version(&self) -> i64 {
         self.inner.contract_version
+    }
+
+    async fn usage(&self, ctx: &async_graphql::Context<'_>) -> Option<MemoryAccountUsage> {
+        let reader_opt = ctx
+            .data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()?;
+        let reader = reader_opt.as_ref().as_ref()?;
+        reader
+            .get_memory_account_usage(&self.inner.account_id)
+            .await
+            .ok()
+            .map(|row| MemoryAccountUsage { inner: row })
+    }
+}
+
+pub(crate) struct MemoryAccountUsage {
+    inner: myso_indexer_alt_social_reader::MemoryAccountUsageRow,
+}
+
+#[Object]
+impl MemoryAccountUsage {
+    async fn memory_bytes(&self) -> BigInt {
+        BigInt::from(self.inner.bytes)
+    }
+
+    async fn memory_entries(&self) -> BigInt {
+        BigInt::from(self.inner.entries)
     }
 }
 

@@ -265,6 +265,33 @@ pub struct MemoryConfigRow {
     pub transaction_id: String,
 }
 
+#[derive(Debug, Clone, QueryableByName)]
+pub struct MemoryAccountUsageRow {
+    #[diesel(sql_type = BigInt)]
+    pub entries: i64,
+    #[diesel(sql_type = BigInt)]
+    pub bytes: i64,
+}
+
+pub(crate) async fn get_memory_account_usage(
+    conn: &mut Connection<'_>,
+    account_id: &str,
+    metrics: &DbReaderMetrics,
+) -> anyhow::Result<MemoryAccountUsageRow> {
+    metrics.requests_received.inc();
+    let _guard = metrics.latency.start_timer();
+    let row = diesel::sql_query(
+        "SELECT COALESCE(SUM(entries), 0)::bigint AS entries, \
+         COALESCE(SUM(bytes), 0)::bigint AS bytes \
+         FROM memory_usage_stats WHERE account_id = $1",
+    )
+    .bind::<Text, _>(account_id)
+    .get_result::<MemoryAccountUsageRow>(conn)
+    .await?;
+    metrics.requests_succeeded.inc();
+    Ok(row)
+}
+
 /// Latest memory configuration.
 pub(crate) async fn get_memory_config(
     conn: &mut Connection<'_>,

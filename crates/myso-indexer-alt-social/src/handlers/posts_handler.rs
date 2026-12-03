@@ -22,9 +22,9 @@ use myso_indexer_alt_framework::types::full_checkpoint_content::Checkpoint;
 use myso_indexer_alt_framework::FieldCount;
 use myso_indexer_alt_social_schema::models::{
     derive_poc_redirect_from_manifest, NewComment, NewCompositionAnalysisRecord, NewDeletionEvent,
-    NewDetectedAssetRelationship, NewFingerprintObservation, NewLicenseInstance,
+    NewFingerprintObservation, NewLicenseInstance,
     NewLicenseTemplateVersion, NewMediaAsset, NewMediaAssetAncestrySnapshot,
-    NewMediaAssetDerivativeEdge, NewMediaAssetGovernanceLink, NewMediaAssetResolvedObligation,
+    NewMediaAssetDerivativeEdge, NewMediaAssetGovernanceLink, NewMediaAssetLicenseOfferDisable, NewMediaAssetResolvedObligation,
     NewMediaAssetResolvedPolicy, NewMediaAssetRightsUpdate, NewMediaAssetUsage, NewModerationEvent,
     NewPocAnalysisResult, NewPocConfiguration, NewPocCreatorIdentityLink, NewPocDispute,
     NewPocDisputeVote, NewPocRevenueRedirection, NewPocUsernameBeneficiary,
@@ -36,9 +36,10 @@ use myso_indexer_alt_social_schema::models::{
     REVENUE_TYPE_PROMOTION_PLATFORM_FEE, REVENUE_TYPE_PROMOTION_VIEWER_NET,
 };
 use myso_indexer_alt_social_schema::schema::{
-    comments, composition_analysis_records, detected_asset_relationships, ecosystem_treasury,
+    comments, composition_analysis_records, ecosystem_treasury,
     fingerprint_observations, license_instances, license_template_versions,
     media_asset_ancestry_snapshots, media_asset_derivative_edges, media_asset_governance_links,
+    media_asset_license_offer_disables,
     media_asset_resolved_obligations, media_asset_resolved_policies, media_asset_rights_updates,
     media_asset_usages, media_assets, poc_analysis_results, poc_config, poc_creator_identity_links,
     poc_dispute_votes, poc_disputes, poc_revenue_redirections, poc_username_beneficiary_events,
@@ -255,7 +256,6 @@ pub enum PostRow {
         post_id: String,
         binding_id: i64,
     },
-    DetectedAssetRelationship(NewDetectedAssetRelationship),
     MediaAssetGovernanceLink(NewMediaAssetGovernanceLink),
     MediaAssetGovernanceLinkStatusUpdate {
         media_asset_id: String,
@@ -276,6 +276,30 @@ pub enum PostRow {
         composition_status: i16,
         monetization_status: i16,
         analyzed_at: i64,
+    },
+    PostMediaAssetsReplace {
+        post_id: String,
+        media_asset_ids: Vec<String>,
+    },
+    MediaAssetEconomicsUpdate {
+        media_asset_id: String,
+        economics_version: i64,
+        beneficiary_splits: serde_json::Value,
+    },
+    MediaAssetLicenseOfferDisable(NewMediaAssetLicenseOfferDisable),
+    /// Pending-keyed lineage rows superseded by the finalized asset's own edges/ancestry.
+    MediaAssetPendingGraphCleared {
+        pending_id: String,
+    },
+    PocUsernameBeneficiaryTransfer {
+        beneficiary_id: String,
+        recipient: String,
+        status: i16,
+        evidence_hash: Option<String>,
+        proposed_by: Option<String>,
+        proposed_at_ms: Option<i64>,
+        accepted_at_ms: Option<i64>,
+        transaction_id: String,
     },
     PocBeneficiaryVaultDeposit {
         vault_id: String,
@@ -672,9 +696,6 @@ impl PostRow {
                 post_id,
                 binding_id,
             }),
-            SocialEventRow::DetectedAssetRelationship(r) => {
-                Some(PostRow::DetectedAssetRelationship(r))
-            }
             SocialEventRow::MediaAssetGovernanceLink(r) => {
                 Some(PostRow::MediaAssetGovernanceLink(r))
             }
@@ -713,6 +734,47 @@ impl PostRow {
                 composition_status,
                 monetization_status,
                 analyzed_at,
+            }),
+            SocialEventRow::PostMediaAssetsReplace {
+                post_id,
+                media_asset_ids,
+            } => Some(PostRow::PostMediaAssetsReplace {
+                post_id,
+                media_asset_ids,
+            }),
+            SocialEventRow::MediaAssetEconomicsUpdate {
+                media_asset_id,
+                economics_version,
+                beneficiary_splits,
+            } => Some(PostRow::MediaAssetEconomicsUpdate {
+                media_asset_id,
+                economics_version,
+                beneficiary_splits,
+            }),
+            SocialEventRow::MediaAssetLicenseOfferDisable(r) => {
+                Some(PostRow::MediaAssetLicenseOfferDisable(r))
+            }
+            SocialEventRow::MediaAssetPendingGraphCleared { pending_id } => {
+                Some(PostRow::MediaAssetPendingGraphCleared { pending_id })
+            }
+            SocialEventRow::PocUsernameBeneficiaryTransfer {
+                beneficiary_id,
+                recipient,
+                status,
+                evidence_hash,
+                proposed_by,
+                proposed_at_ms,
+                accepted_at_ms,
+                transaction_id,
+            } => Some(PostRow::PocUsernameBeneficiaryTransfer {
+                beneficiary_id,
+                recipient,
+                status,
+                evidence_hash,
+                proposed_by,
+                proposed_at_ms,
+                accepted_at_ms,
+                transaction_id,
             }),
             SocialEventRow::PocBeneficiaryVaultDeposit {
                 vault_id,
@@ -2241,12 +2303,6 @@ impl Handler for PostsHandler {
                 } => {
                     total += lift_post_usage_denial(conn, post_id, *binding_id).await?;
                 }
-                PostRow::DetectedAssetRelationship(r) => {
-                    total += diesel::insert_into(detected_asset_relationships::table)
-                        .values(r)
-                        .execute(conn)
-                        .await?;
-                }
                 PostRow::MediaAssetGovernanceLink(r) => {
                     total += diesel::insert_into(media_asset_governance_links::table)
                         .values(r)
@@ -2309,6 +2365,89 @@ impl Handler for PostsHandler {
                             posts::composition_status.eq(Some(*composition_status)),
                             posts::monetization_status.eq(Some(*monetization_status)),
                         ))
+                        .execute(conn)
+                        .await?;
+                }
+                PostRow::PostMediaAssetsReplace {
+                    post_id,
+                    media_asset_ids,
+                } => {
+                    total += diesel::update(posts::table)
+                        .filter(posts::post_id.eq(post_id))
+                        .set(posts::media_asset_ids.eq(Some(serde_json::json!(media_asset_ids))))
+                        .execute(conn)
+                        .await?;
+                }
+                PostRow::MediaAssetEconomicsUpdate {
+                    media_asset_id,
+                    economics_version,
+                    beneficiary_splits,
+                } => {
+                    let sql = "UPDATE media_assets SET \
+                        economics_version = GREATEST(economics_version, $2), \
+                        beneficiary_splits = $3 \
+                        WHERE media_asset_id = $1";
+                    total += diesel::sql_query(sql)
+                        .bind::<Text, _>(media_asset_id)
+                        .bind::<BigInt, _>(*economics_version)
+                        .bind::<diesel::sql_types::Jsonb, _>(beneficiary_splits.clone())
+                        .execute(conn)
+                        .await?;
+                }
+                PostRow::MediaAssetLicenseOfferDisable(r) => {
+                    total += diesel::insert_into(media_asset_license_offer_disables::table)
+                        .values(r)
+                        .on_conflict_do_nothing()
+                        .execute(conn)
+                        .await?;
+                }
+                PostRow::MediaAssetPendingGraphCleared { pending_id } => {
+                    total += diesel::delete(
+                        media_asset_derivative_edges::table
+                            .filter(media_asset_derivative_edges::child_asset_id.eq(pending_id)),
+                    )
+                    .execute(conn)
+                    .await?;
+                    total += diesel::delete(
+                        media_asset_ancestry_snapshots::table
+                            .filter(media_asset_ancestry_snapshots::media_asset_id.eq(pending_id)),
+                    )
+                    .execute(conn)
+                    .await?;
+                }
+                PostRow::PocUsernameBeneficiaryTransfer {
+                    beneficiary_id,
+                    recipient,
+                    status,
+                    evidence_hash,
+                    proposed_by,
+                    proposed_at_ms,
+                    accepted_at_ms,
+                    transaction_id,
+                } => {
+                    use diesel::sql_types::{Int2, Nullable};
+                    // A new proposal replaces any earlier pending one; acceptance keeps the
+                    // proposal's evidence and timestamps.
+                    let sql = "INSERT INTO poc_username_beneficiary_transfers \
+                        (beneficiary_id, recipient, status, evidence_hash, proposed_by, \
+                         proposed_at_ms, accepted_at_ms, transaction_id, time) \
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) \
+                        ON CONFLICT (beneficiary_id) DO UPDATE SET \
+                        recipient = EXCLUDED.recipient, status = EXCLUDED.status, \
+                        evidence_hash = COALESCE(EXCLUDED.evidence_hash, poc_username_beneficiary_transfers.evidence_hash), \
+                        proposed_by = COALESCE(EXCLUDED.proposed_by, poc_username_beneficiary_transfers.proposed_by), \
+                        proposed_at_ms = COALESCE(EXCLUDED.proposed_at_ms, poc_username_beneficiary_transfers.proposed_at_ms), \
+                        accepted_at_ms = EXCLUDED.accepted_at_ms, \
+                        transaction_id = EXCLUDED.transaction_id, time = NOW()";
+                    total += diesel::sql_query(sql)
+                        .bind::<Text, _>(beneficiary_id)
+                        .bind::<Text, _>(recipient)
+                        .bind::<Int2, _>(*status)
+                        .bind::<Nullable<Text>, _>(evidence_hash.as_deref())
+                        .bind::<Nullable<Text>, _>(proposed_by.as_deref())
+                        .bind::<Nullable<BigInt>, _>(*proposed_at_ms)
+                        .bind::<Nullable<BigInt>, _>(*accepted_at_ms)
+                        .bind::<Text, _>(transaction_id)
                         .execute(conn)
                         .await?;
                 }

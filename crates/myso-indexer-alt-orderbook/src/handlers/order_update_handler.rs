@@ -1,4 +1,4 @@
-use crate::handlers::{is_orderbook_tx, try_extract_move_call_package};
+use crate::handlers::is_orderbook_tx;
 use crate::models::orderbook::order::{OrderCanceled, OrderModified};
 use crate::models::orderbook::order_info::{OrderExpired, OrderPlaced};
 use crate::traits::MoveStruct;
@@ -43,16 +43,17 @@ impl Processor for OrderUpdateHandler {
                 continue;
             };
 
-            let package = try_extract_move_call_package(tx).unwrap_or_default();
             let metadata = (
                 tx.transaction.sender().to_string(),
                 checkpoint.summary.sequence_number,
                 checkpoint.summary.timestamp_ms,
                 tx.transaction.digest().to_string(),
-                package.clone(),
+                String::new(),
             );
 
             for (index, ev) in events.data.iter().enumerate() {
+                let mut metadata = metadata.clone();
+                metadata.4 = ev.package_id.to_string();
                 if OrderPlaced::matches_event_type(&ev.type_, self.env) {
                     let event = bcs::from_bytes(&ev.contents)?;
                     results.push(process_order_placed(event, metadata.clone(), index));
@@ -113,8 +114,9 @@ fn process_order_placed(
         original_quantity: order_placed.placed_quantity as i64,
         quantity: order_placed.placed_quantity as i64,
         filled_quantity: 0,
-        trader: order_placed.trader.to_string(),
+        trader: order_placed.trader.to_canonical_string(true),
         balance_manager_id: order_placed.balance_manager_id.to_string(),
+        fee_is_myso: Some(order_placed.fee_is_myso),
     }
 }
 
@@ -141,8 +143,9 @@ fn process_order_modified(
         original_quantity: order_modified.previous_quantity as i64,
         quantity: order_modified.new_quantity as i64,
         filled_quantity: order_modified.filled_quantity as i64,
-        trader: order_modified.trader.to_string(),
+        trader: order_modified.trader.to_canonical_string(true),
         balance_manager_id: order_modified.balance_manager_id.to_string(),
+        fee_is_myso: None,
     }
 }
 
@@ -170,8 +173,9 @@ fn process_order_canceled(
         quantity: order_canceled.base_asset_quantity_canceled as i64,
         filled_quantity: (order_canceled.original_quantity
             - order_canceled.base_asset_quantity_canceled) as i64,
-        trader: order_canceled.trader.to_string(),
+        trader: order_canceled.trader.to_canonical_string(true),
         balance_manager_id: order_canceled.balance_manager_id.to_string(),
+        fee_is_myso: None,
     }
 }
 
@@ -199,7 +203,8 @@ fn process_order_expired(
         quantity: order_expired.base_asset_quantity_canceled as i64,
         filled_quantity: (order_expired.original_quantity
             - order_expired.base_asset_quantity_canceled) as i64,
-        trader: order_expired.trader.to_string(),
+        trader: order_expired.trader.to_canonical_string(true),
         balance_manager_id: order_expired.balance_manager_id.to_string(),
+        fee_is_myso: None,
     }
 }

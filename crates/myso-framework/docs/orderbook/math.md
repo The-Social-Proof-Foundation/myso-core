@@ -5,6 +5,7 @@ title: Module `orderbook::math`
 
 
 -  [Constants](#@Constants_0)
+-  [Function `received_asset_fee`](#orderbook_math_received_asset_fee)
 -  [Function `mul`](#orderbook_math_mul)
 -  [Function `mul_u128`](#orderbook_math_mul_u128)
 -  [Function `mul_round_up`](#orderbook_math_mul_round_up)
@@ -21,7 +22,8 @@ title: Module `orderbook::math`
 -  [Function `div_internal_u128`](#orderbook_math_div_internal_u128)
 
 
-<pre><code><b>use</b> <a href="../std/ascii.md#std_ascii">std::ascii</a>;
+<pre><code><b>use</b> <a href="../orderbook/constants.md#orderbook_constants">orderbook::constants</a>;
+<b>use</b> <a href="../std/ascii.md#std_ascii">std::ascii</a>;
 <b>use</b> <a href="../std/option.md#std_option">std::option</a>;
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
 <b>use</b> <a href="../std/u128.md#std_u128">std::u128</a>;
@@ -72,6 +74,31 @@ Error codes
 </code></pre>
 
 
+
+<a name="orderbook_math_received_asset_fee"></a>
+
+## Function `received_asset_fee`
+
+Fee taken from received output: <code>output * fee_rate * 1.25</code>, rounding down at each step.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/math.md#orderbook_math_received_asset_fee">received_asset_fee</a>(output: u64, fee_rate: u64): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/math.md#orderbook_math_received_asset_fee">received_asset_fee</a>(output: u64, fee_rate: u64): u64 {
+    <a href="../orderbook/math.md#orderbook_math_mul">mul</a>(<a href="../orderbook/math.md#orderbook_math_mul">mul</a>(output, fee_rate), <a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>())
+}
+</code></pre>
+
+
+
+</details>
 
 <a name="orderbook_math_mul"></a>
 

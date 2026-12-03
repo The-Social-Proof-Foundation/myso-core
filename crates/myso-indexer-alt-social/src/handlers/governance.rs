@@ -8,13 +8,14 @@ use super::SocialEventRow;
 use myso_indexer_alt_social_schema::models::{
     GovernanceRegistryPanelBoundaryUpdate, GovernanceRegistryUpdate, NewAnonymousVote,
     NewCommunityVote, NewDelegate, NewDelegateRating, NewDelegateVote, NewGovernanceEvent,
-    NewGovernanceRegistry, NewNominatedDelegate, NewProposal, NewRewardDistribution,
-    NewVoteDecryptionFailure, ProposalUpdateSet,
+    NewGovernanceRegistry, NewNominatedDelegate, NewNomineeRejectionVote, NewProposal,
+    NewRewardDistribution, NewVoteDecryptionFailure, ProposalUpdateSet,
 };
 use myso_indexer_alt_social_schema::{
     GOVERNANCE_STATUS_APPROVED, GOVERNANCE_STATUS_COMMUNITY_VOTING,
     GOVERNANCE_STATUS_DELEGATE_REVIEW, GOVERNANCE_STATUS_IMPLEMENTED,
     GOVERNANCE_STATUS_OWNER_RESCINDED, GOVERNANCE_STATUS_REJECTED, NOMINEE_STATUS_ELECTED,
+    NOMINEE_STATUS_REJECTED,
 };
 
 fn de_u64<'de, D>(d: D) -> Result<u64, D::Error>
@@ -67,12 +68,21 @@ fn deserialize_gov_ev<T: serde::de::DeserializeOwned>(
     )
 }
 
+/// Chain position of one event. Checkpoint sequence, then transaction index, then event index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct GovernanceEventOrder {
+    pub checkpoint_sequence: i64,
+    pub transaction_index: i64,
+    pub event_index: i64,
+}
+
 pub fn handle_governance_event(
     event_name: &str,
     data: &serde_json::Value,
     event_id: &str,
     governance_registry_id: Option<String>,
     checkpoint_timestamp_ms: u64,
+    chain_order: GovernanceEventOrder,
 ) -> Option<Vec<SocialEventRow>> {
     let normalized = event_name.strip_suffix("Event").unwrap_or(event_name);
     match normalized {
@@ -84,6 +94,7 @@ pub fn handle_governance_event(
             event_id,
             governance_registry_id,
             checkpoint_timestamp_ms,
+            chain_order,
         ),
         "DelegateElected" => process_delegate_elected_event(
             data,
@@ -96,12 +107,14 @@ pub fn handle_governance_event(
             event_id,
             governance_registry_id,
             checkpoint_timestamp_ms,
+            chain_order,
         ),
         "DelegateVoteCleared" => process_delegate_vote_cleared_event(
             data,
             event_id,
             governance_registry_id,
             checkpoint_timestamp_ms,
+            chain_order,
         ),
         "ProposalSubmitted" => process_proposal_submitted_event(
             data,
@@ -170,11 +183,179 @@ pub fn handle_governance_event(
             governance_registry_id,
             checkpoint_timestamp_ms,
         ),
-        "DelegatePanelRefreshed" => {
-            process_delegate_panel_refreshed_event(data, event_id, checkpoint_timestamp_ms)
-        }
+        "DelegatePanelRefreshed" => process_delegate_panel_refreshed_event(
+            data,
+            event_id,
+            checkpoint_timestamp_ms,
+            chain_order,
+        ),
+        "NomineeRejectionCast" => process_nominee_rejection_event(
+            data,
+            event_id,
+            governance_registry_id,
+            checkpoint_timestamp_ms,
+            true,
+            chain_order,
+        ),
+        "NomineeRejectionWithdrawn" => process_nominee_rejection_event(
+            data,
+            event_id,
+            governance_registry_id,
+            checkpoint_timestamp_ms,
+            false,
+            chain_order,
+        ),
+        "NomineeVoided" => process_nominee_voided_event(
+            data,
+            event_id,
+            governance_registry_id,
+            checkpoint_timestamp_ms,
+        ),
         _ => None,
     }
+}
+
+fn registry_ids_match(a: &str, b: &str) -> bool {
+    fn norm(s: &str) -> String {
+        s.trim()
+            .trim_start_matches("0x")
+            .trim_start_matches("0X")
+            .to_ascii_lowercase()
+    }
+    norm(a) == norm(b)
+}
+
+/// The event's `registry_id` is authoritative. A missing hint is ignored. A conflicting hint is logged
+/// and the event is still indexed under its own id.
+fn event_registry_id(
+    event_registry_id: &str,
+    hint: Option<String>,
+    event_id: &str,
+    event_name: &str,
+) -> String {
+    let stored = event_registry_id.to_string();
+    match hint {
+        None => stored,
+        Some(hint) if registry_ids_match(&hint, &stored) => stored,
+        Some(hint) => {
+            tracing::error!(
+                event_id,
+                event_name,
+                event_registry_id = %stored,
+                hint_registry_id = %hint,
+                "governance event registry_id conflicts with transaction object hint; indexing the event registry_id"
+            );
+            stored
+        }
+    }
+}
+
+fn process_nominee_rejection_event(
+    data: &serde_json::Value,
+    event_id: &str,
+    governance_registry_id: Option<String>,
+    checkpoint_timestamp_ms: u64,
+    cast: bool,
+    chain_order: GovernanceEventOrder,
+) -> Option<Vec<SocialEventRow>> {
+    #[derive(serde::Deserialize)]
+    struct Ev {
+        nominee_address: String,
+        delegate_address: String,
+        #[serde(deserialize_with = "de_u64")]
+        cycle_id: u64,
+        #[serde(deserialize_with = "de_u64")]
+        rejection_count: u64,
+        #[serde(deserialize_with = "de_u64")]
+        seated_count: u64,
+        #[serde(deserialize_with = "de_u8")]
+        registry_type: u8,
+        registry_id: String,
+    }
+    let event_name = if cast {
+        "NomineeRejectionCastEvent"
+    } else {
+        "NomineeRejectionWithdrawnEvent"
+    };
+    let ev: Ev = deserialize_gov_ev(event_name, event_id, data)?;
+    let reg_id = event_registry_id(
+        &ev.registry_id,
+        governance_registry_id,
+        event_id,
+        event_name,
+    );
+    let vote = NewNomineeRejectionVote {
+        governance_registry_id: reg_id.clone(),
+        registry_type: ev.registry_type as i16,
+        nominee_address: ev.nominee_address,
+        delegate_address: ev.delegate_address,
+        cycle_id: ev.cycle_id as i64,
+        cast,
+        rejection_count: ev.rejection_count as i64,
+        seated_count: ev.seated_count as i64,
+        transaction_id: event_id.to_string(),
+        checkpoint_sequence: chain_order.checkpoint_sequence,
+        transaction_index: chain_order.transaction_index,
+        event_index: chain_order.event_index,
+    };
+    let gov_ev = NewGovernanceEvent {
+        event_type: event_name.to_string(),
+        registry_type: ev.registry_type as i16,
+        event_data: data.clone(),
+        event_id: event_id.to_string(),
+        created_at: governance_event_created_at(None, checkpoint_timestamp_ms),
+        anonymous_voting_related: None,
+        governance_registry_id: Some(reg_id),
+        proposal_id: None,
+    };
+    Some(vec![
+        SocialEventRow::NomineeRejectionVote(vote),
+        SocialEventRow::GovernanceEvent(gov_ev),
+    ])
+}
+
+fn process_nominee_voided_event(
+    data: &serde_json::Value,
+    event_id: &str,
+    governance_registry_id: Option<String>,
+    checkpoint_timestamp_ms: u64,
+) -> Option<Vec<SocialEventRow>> {
+    #[derive(serde::Deserialize)]
+    struct Ev {
+        nominee_address: String,
+        #[serde(deserialize_with = "de_u64")]
+        cycle_id: u64,
+        #[serde(deserialize_with = "de_u8")]
+        registry_type: u8,
+        registry_id: String,
+    }
+    let ev: Ev = deserialize_gov_ev("NomineeVoidedEvent", event_id, data)?;
+    let reg_id = event_registry_id(
+        &ev.registry_id,
+        governance_registry_id,
+        event_id,
+        "NomineeVoidedEvent",
+    );
+    let gov_ev = NewGovernanceEvent {
+        event_type: "NomineeVoidedEvent".to_string(),
+        registry_type: ev.registry_type as i16,
+        event_data: data.clone(),
+        event_id: event_id.to_string(),
+        created_at: governance_event_created_at(None, checkpoint_timestamp_ms),
+        anonymous_voting_related: None,
+        governance_registry_id: Some(reg_id.clone()),
+        proposal_id: None,
+    };
+    Some(vec![
+        SocialEventRow::NomineeVoided {
+            address: ev.nominee_address,
+            registry_type: ev.registry_type as i16,
+            cycle_id: ev.cycle_id as i64,
+            governance_registry_id: reg_id,
+            status: NOMINEE_STATUS_REJECTED,
+        },
+        SocialEventRow::GovernanceEvent(gov_ev),
+    ])
 }
 
 fn require_registry_id(
@@ -271,6 +452,7 @@ fn process_delegate_nominated_event(
     event_id: &str,
     governance_registry_id: Option<String>,
     checkpoint_timestamp_ms: u64,
+    chain_order: GovernanceEventOrder,
 ) -> Option<Vec<SocialEventRow>> {
     #[derive(serde::Deserialize)]
     struct Ev {
@@ -279,12 +461,17 @@ fn process_delegate_nominated_event(
         registry_type: u8,
         #[serde(deserialize_with = "de_u64")]
         scheduled_term_start_epoch: u64,
+        #[serde(deserialize_with = "de_u64")]
+        cycle_id: u64,
+        registry_id: String,
     }
     let ev: Ev = deserialize_gov_ev("DelegateNominatedEvent", event_id, data)?;
-    let Some(reg_id) = require_registry_id(governance_registry_id, event_id, "DelegateNominated")
-    else {
-        return None;
-    };
+    let reg_id = event_registry_id(
+        &ev.registry_id,
+        governance_registry_id,
+        event_id,
+        "DelegateNominatedEvent",
+    );
     let now = common::chain_timestamp_ms(None, checkpoint_timestamp_ms);
     let nominee = NewNominatedDelegate {
         address: ev.nominee_address,
@@ -296,6 +483,10 @@ fn process_delegate_nominated_event(
         status: 0,
         transaction_id: event_id.to_string(),
         governance_registry_id: reg_id.clone(),
+        cycle_id: ev.cycle_id as i64,
+        checkpoint_sequence: chain_order.checkpoint_sequence,
+        transaction_index: chain_order.transaction_index,
+        event_index: chain_order.event_index,
     };
     let gov_ev = NewGovernanceEvent {
         event_type: "DelegateNominatedEvent".to_string(),
@@ -332,19 +523,24 @@ fn process_delegate_elected_event(
         upvotes: u64,
         #[serde(deserialize_with = "de_u64")]
         downvotes: u64,
+        #[serde(deserialize_with = "de_u64")]
+        vote_generation: u64,
+        registry_id: String,
     }
     let ev: Ev = deserialize_gov_ev("DelegateElectedEvent", event_id, data)?;
-    let Some(scoped_registry_id) =
-        require_registry_id(governance_registry_id, event_id, "DelegateElected")
-    else {
-        return None;
-    };
+    let scoped_registry_id = event_registry_id(
+        &ev.registry_id,
+        governance_registry_id,
+        event_id,
+        "DelegateElectedEvent",
+    );
     let now = common::chain_timestamp_ms(None, checkpoint_timestamp_ms);
     let status_update = SocialEventRow::NominatedDelegateStatusUpdate {
         address: ev.delegate_address.clone(),
         registry_type: ev.registry_type as i16,
         status: NOMINEE_STATUS_ELECTED,
         governance_registry_id: scoped_registry_id.clone(),
+        cycle_id: ev.vote_generation as i64,
     };
     let delegate = NewDelegate {
         address: ev.delegate_address,
@@ -362,6 +558,7 @@ fn process_delegate_elected_event(
         created_at: now,
         updated_at: now,
         transaction_id: event_id.to_string(),
+        vote_generation: ev.vote_generation as i64,
     };
     let gov_ev = NewGovernanceEvent {
         event_type: "DelegateElectedEvent".to_string(),
@@ -385,6 +582,7 @@ fn process_delegate_voted_event(
     event_id: &str,
     governance_registry_id: Option<String>,
     checkpoint_timestamp_ms: u64,
+    chain_order: GovernanceEventOrder,
 ) -> Option<Vec<SocialEventRow>> {
     #[derive(serde::Deserialize)]
     struct Ev {
@@ -398,12 +596,17 @@ fn process_delegate_voted_event(
         new_upvote_count: u64,
         #[serde(rename = "new_downvote_count", deserialize_with = "de_u64")]
         new_downvote_count: u64,
+        #[serde(deserialize_with = "de_u64")]
+        cycle_id: u64,
+        registry_id: String,
     }
     let ev: Ev = deserialize_gov_ev("DelegateVotedEvent", event_id, data)?;
-    let Some(scoped) = require_registry_id(governance_registry_id, event_id, "DelegateVoted")
-    else {
-        return None;
-    };
+    let scoped = event_registry_id(
+        &ev.registry_id,
+        governance_registry_id,
+        event_id,
+        "DelegateVotedEvent",
+    );
     let now = common::chain_timestamp_ms(None, checkpoint_timestamp_ms);
     let vote_counts = SocialEventRow::DelegateVoteCountsUpdate {
         target_address: ev.target_address.clone(),
@@ -412,6 +615,7 @@ fn process_delegate_voted_event(
         upvotes: ev.new_upvote_count as i64,
         downvotes: ev.new_downvote_count as i64,
         governance_registry_id: scoped.clone(),
+        cycle_id: ev.cycle_id as i64,
     };
     let rating = NewDelegateRating {
         target_address: ev.target_address,
@@ -420,8 +624,12 @@ fn process_delegate_voted_event(
         governance_registry_id: scoped.clone(),
         is_active_delegate: ev.is_active_delegate,
         vote_kind: if ev.upvote { 1 } else { 0 },
+        cycle_id: ev.cycle_id as i64,
         rated_at: now,
         transaction_id: event_id.to_string(),
+        checkpoint_sequence: chain_order.checkpoint_sequence,
+        transaction_index: chain_order.transaction_index,
+        event_index: chain_order.event_index,
     };
     let gov_ev = NewGovernanceEvent {
         event_type: "DelegateVotedEvent".to_string(),
@@ -445,6 +653,7 @@ fn process_delegate_vote_cleared_event(
     event_id: &str,
     governance_registry_id: Option<String>,
     checkpoint_timestamp_ms: u64,
+    chain_order: GovernanceEventOrder,
 ) -> Option<Vec<SocialEventRow>> {
     #[derive(serde::Deserialize)]
     struct Ev {
@@ -457,12 +666,17 @@ fn process_delegate_vote_cleared_event(
         new_upvote_count: u64,
         #[serde(rename = "new_downvote_count", deserialize_with = "de_u64")]
         new_downvote_count: u64,
+        #[serde(deserialize_with = "de_u64")]
+        cycle_id: u64,
+        registry_id: String,
     }
     let ev: Ev = deserialize_gov_ev("DelegateVoteClearedEvent", event_id, data)?;
-    let Some(scoped) = require_registry_id(governance_registry_id, event_id, "DelegateVoteCleared")
-    else {
-        return None;
-    };
+    let scoped = event_registry_id(
+        &ev.registry_id,
+        governance_registry_id,
+        event_id,
+        "DelegateVoteClearedEvent",
+    );
     let now = common::chain_timestamp_ms(None, checkpoint_timestamp_ms);
     let vote_counts = SocialEventRow::DelegateVoteCountsUpdate {
         target_address: ev.target_address.clone(),
@@ -471,6 +685,7 @@ fn process_delegate_vote_cleared_event(
         upvotes: ev.new_upvote_count as i64,
         downvotes: ev.new_downvote_count as i64,
         governance_registry_id: scoped.clone(),
+        cycle_id: ev.cycle_id as i64,
     };
     let rating = NewDelegateRating {
         target_address: ev.target_address,
@@ -479,8 +694,12 @@ fn process_delegate_vote_cleared_event(
         governance_registry_id: scoped.clone(),
         is_active_delegate: ev.is_active_delegate,
         vote_kind: 2,
+        cycle_id: ev.cycle_id as i64,
         rated_at: now,
         transaction_id: event_id.to_string(),
+        checkpoint_sequence: chain_order.checkpoint_sequence,
+        transaction_index: chain_order.transaction_index,
+        event_index: chain_order.event_index,
     };
     let gov_ev = NewGovernanceEvent {
         event_type: "DelegateVoteClearedEvent".to_string(),
@@ -1265,6 +1484,7 @@ fn process_delegate_panel_refreshed_event(
     data: &serde_json::Value,
     event_id: &str,
     checkpoint_timestamp_ms: u64,
+    chain_order: GovernanceEventOrder,
 ) -> Option<Vec<SocialEventRow>> {
     #[derive(serde::Deserialize)]
     struct Ev {
@@ -1282,6 +1502,9 @@ fn process_delegate_panel_refreshed_event(
         last_delegate_panel_boundary_epoch: boundary,
         updated_at: now_ms,
         transaction_id: event_id.to_string(),
+        checkpoint_sequence: chain_order.checkpoint_sequence,
+        transaction_index: chain_order.transaction_index,
+        event_index: chain_order.event_index,
     };
     let gov_ev = NewGovernanceEvent {
         event_type: "DelegatePanelRefreshedEvent".to_string(),
@@ -1362,4 +1585,201 @@ fn process_governance_parameters_updated_event(
         SocialEventRow::GovernanceRegistryUpdate(update),
         SocialEventRow::GovernanceEvent(gov_ev),
     ])
+}
+
+#[cfg(test)]
+mod registry_cycle_isolation_tests {
+    use super::{handle_governance_event, GovernanceEventOrder};
+    use crate::handlers::SocialEventRow;
+
+    fn order(
+        checkpoint_sequence: i64,
+        transaction_index: i64,
+        event_index: i64,
+    ) -> GovernanceEventOrder {
+        GovernanceEventOrder {
+            checkpoint_sequence,
+            transaction_index,
+            event_index,
+        }
+    }
+
+    fn nomination(registry_id: &str) -> serde_json::Value {
+        serde_json::json!({
+            "nominee_address": "0xabc",
+            "registry_type": 0,
+            "scheduled_term_start_epoch": 90,
+            "cycle_id": 1,
+            "registry_id": registry_id,
+        })
+    }
+
+    #[test]
+    fn void_on_one_dao_does_not_target_the_other_cycle() {
+        let rows_a = handle_governance_event(
+            "DelegateNominatedEvent",
+            &nomination("0xaaa"),
+            "nom-a",
+            None,
+            1,
+            order(1, 0, 0),
+        )
+        .expect("nomination A");
+        let rows_b = handle_governance_event(
+            "DelegateNominatedEvent",
+            &nomination("0xbbb"),
+            "nom-b",
+            None,
+            1,
+            order(1, 0, 1),
+        )
+        .expect("nomination B");
+        match &rows_a[0] {
+            SocialEventRow::NominatedDelegate(row) => {
+                assert_eq!(row.governance_registry_id, "0xaaa");
+                assert_eq!(row.cycle_id, 1);
+            }
+            other => panic!("expected nominee row, got {other:?}"),
+        }
+        match &rows_b[0] {
+            SocialEventRow::NominatedDelegate(row) => {
+                assert_eq!(row.governance_registry_id, "0xbbb");
+                assert_eq!(row.cycle_id, 1);
+            }
+            other => panic!("expected nominee row, got {other:?}"),
+        }
+
+        let voted = serde_json::json!({
+            "target_address": "0xabc",
+            "voter": "0xdef",
+            "registry_type": 0,
+            "is_active_delegate": false,
+            "upvote": true,
+            "new_upvote_count": 1,
+            "new_downvote_count": 0,
+            "cycle_id": 1,
+            "registry_id": "0xaaa",
+        });
+        let vote_rows = handle_governance_event(
+            "DelegateVotedEvent",
+            &voted,
+            "vote-a",
+            Some("0xbbb".to_string()),
+            2,
+            order(1, 1, 0),
+        )
+        .expect("vote");
+        match &vote_rows[0] {
+            SocialEventRow::DelegateRating(row) => {
+                assert_eq!(row.governance_registry_id, "0xaaa");
+                assert_eq!(row.cycle_id, 1);
+                assert_eq!(row.checkpoint_sequence, 1);
+                assert_eq!(row.transaction_index, 1);
+                assert_eq!(row.event_index, 0);
+            }
+            other => panic!("expected rating, got {other:?}"),
+        }
+
+        let voided = serde_json::json!({
+            "nominee_address": "0xabc",
+            "cycle_id": 1,
+            "registry_type": 0,
+            "registry_id": "0xaaa",
+            "cleared_upvotes": 1,
+            "cleared_downvotes": 0,
+        });
+        let void_rows = handle_governance_event(
+            "NomineeVoidedEvent",
+            &voided,
+            "void-a",
+            None,
+            3,
+            order(2, 0, 0),
+        )
+        .expect("void");
+        match &void_rows[0] {
+            SocialEventRow::NomineeVoided {
+                governance_registry_id,
+                cycle_id,
+                status,
+                ..
+            } => {
+                assert_eq!(governance_registry_id, "0xaaa");
+                assert_eq!(*cycle_id, 1);
+                assert_eq!(*status, 2);
+            }
+            other => panic!("expected void, got {other:?}"),
+        }
+    }
+
+    fn rejection(
+        cast_name: &str,
+        registry_id: &str,
+        chain: GovernanceEventOrder,
+    ) -> GovernanceEventOrder {
+        let data = serde_json::json!({
+            "nominee_address": "0xnom",
+            "delegate_address": "0xdel",
+            "cycle_id": 4,
+            "rejection_count": 1,
+            "seated_count": 2,
+            "registry_type": 3,
+            "registry_id": registry_id,
+        });
+        let rows = handle_governance_event(cast_name, &data, "rej", None, 9_000, chain)
+            .expect("rejection");
+        match &rows[0] {
+            SocialEventRow::NomineeRejectionVote(row) => GovernanceEventOrder {
+                checkpoint_sequence: row.checkpoint_sequence,
+                transaction_index: row.transaction_index,
+                event_index: row.event_index,
+            },
+            other => panic!("expected rejection row, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn rejection_chain_order_breaks_timestamp_ties_inside_a_transaction_and_checkpoint() {
+        let first = rejection("NomineeRejectionCastEvent", "0xdao", order(40, 2, 0));
+        let later_in_same_tx =
+            rejection("NomineeRejectionWithdrawnEvent", "0xdao", order(40, 2, 1));
+        let later_tx_same_checkpoint =
+            rejection("NomineeRejectionCastEvent", "0xdao", order(40, 3, 0));
+        let next_checkpoint = rejection("NomineeRejectionCastEvent", "0xdao", order(41, 0, 0));
+
+        assert!(later_in_same_tx > first);
+        assert!(later_tx_same_checkpoint > later_in_same_tx);
+        assert!(next_checkpoint > later_tx_same_checkpoint);
+        assert_eq!(first.checkpoint_sequence, 40);
+        assert_eq!(later_in_same_tx.event_index, 1);
+        assert_eq!(later_tx_same_checkpoint.transaction_index, 3);
+    }
+
+    #[test]
+    fn conflicting_registry_hint_keeps_the_event_registry_id() {
+        let data = serde_json::json!({
+            "nominee_address": "0xnom",
+            "delegate_address": "0xdel",
+            "cycle_id": 1,
+            "rejection_count": 1,
+            "seated_count": 1,
+            "registry_type": 0,
+            "registry_id": "0xevent",
+        });
+        let rows = handle_governance_event(
+            "NomineeRejectionCastEvent",
+            &data,
+            "hint",
+            Some("0xother".to_string()),
+            1,
+            order(1, 0, 0),
+        )
+        .expect("kept");
+        match &rows[0] {
+            SocialEventRow::NomineeRejectionVote(row) => {
+                assert_eq!(row.governance_registry_id, "0xevent");
+            }
+            other => panic!("expected rejection row, got {other:?}"),
+        }
+    }
 }

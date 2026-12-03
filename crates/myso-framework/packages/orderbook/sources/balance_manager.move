@@ -15,16 +15,9 @@ use myso::{
     bag::{Self, Bag},
     balance::{Self, Balance},
     coin::Coin,
-    dynamic_field as df,
     event,
-    object::id_from_address,
     vec_set::{Self, VecSet}
 };
-
-use fun df::borrow as UID.borrow;
-use fun df::exists_ as UID.exists_;
-use fun df::remove_if_exists as UID.remove_if_exists;
-use fun df::add as UID.add;
 
 // === Errors ===
 const EInvalidOwner: u64 = 0;
@@ -33,7 +26,6 @@ const EInvalidProof: u64 = 2;
 const EBalanceManagerBalanceTooLow: u64 = 3;
 const EMaxCapsReached: u64 = 4;
 const ECapNotInList: u64 = 5;
-const EInvalidReferralOwner: u64 = 6;
 
 // === Constants ===
 const MAX_TRADE_CAPS: u64 = 1000;
@@ -64,9 +56,6 @@ public struct BalanceEvent has copy, drop {
 /// Balance identifier.
 public struct BalanceKey<phantom T> has copy, drop, store {}
 
-/// Referral identifier.
-public struct ReferralKey(ID) has copy, drop, store;
-
 /// Owners of a `TradeCap` need to get a `TradeProof` to trade across pools in a single PTB (drops after).
 public struct TradeCap has key, store {
     id: UID,
@@ -82,28 +71,6 @@ public struct DepositCap has key, store {
 /// WithdrawCap is used to withdraw funds from a balance_manager by a non-owner.
 public struct WithdrawCap has key, store {
     id: UID,
-    balance_manager_id: ID,
-}
-
-#[deprecated(note = b"This struct is deprecated, replaced by `OrderbookPoolReferral`.")]
-public struct OrderbookReferral has key, store {
-    id: UID,
-    owner: address,
-}
-
-public struct OrderbookPoolReferral has key, store {
-    id: UID,
-    owner: address,
-    pool_id: ID,
-}
-
-public struct OrderbookReferralCreatedEvent has copy, drop {
-    referral_id: ID,
-    owner: address,
-}
-
-public struct OrderbookReferralSetEvent has copy, drop {
-    referral_id: ID,
     balance_manager_id: ID,
 }
 
@@ -172,48 +139,6 @@ public fun new_with_custom_owner_caps<App: drop>(
     (balance_manager, deposit_cap, withdraw_cap, trade_cap)
 }
 
-#[deprecated(note = b"This function is deprecated, use `set_balance_manager_referral` instead.")]
-public fun set_referral(
-    _balance_manager: &mut BalanceManager,
-    _referral: &OrderbookReferral,
-    _trade_cap: &TradeCap,
-) { abort }
-
-/// Set the referral for the balance manager.
-public fun set_balance_manager_referral(
-    balance_manager: &mut BalanceManager,
-    referral: &OrderbookPoolReferral,
-    trade_cap: &TradeCap,
-) {
-    balance_manager.validate_trader(trade_cap);
-    let _: Option<ID> = balance_manager.id.remove_if_exists(ReferralKey(referral.pool_id));
-    balance_manager.id.add(ReferralKey(referral.pool_id), referral.id.to_inner());
-
-    event::emit(OrderbookReferralSetEvent {
-        referral_id: referral.id.to_inner(),
-        balance_manager_id: balance_manager.id.to_inner(),
-    });
-}
-
-#[deprecated(note = b"This function is deprecated, use `unset_balance_manager_referral` instead.")]
-public fun unset_referral(_balance_manager: &mut BalanceManager, _trade_cap: &TradeCap) {
-    abort
-}
-
-/// Unset the referral for the balance manager.
-public fun unset_balance_manager_referral(
-    balance_manager: &mut BalanceManager,
-    pool_id: ID,
-    trade_cap: &TradeCap,
-) {
-    balance_manager.validate_trader(trade_cap);
-    let _: Option<ID> = balance_manager.id.remove_if_exists(ReferralKey(pool_id));
-
-    event::emit(OrderbookReferralSetEvent {
-        referral_id: id_from_address(@0x0),
-        balance_manager_id: balance_manager.id.to_inner(),
-    });
-}
 
 /// Returns the balance of a Coin in a balance manager.
 public fun balance<T>(balance_manager: &BalanceManager): u64 {
@@ -386,24 +311,6 @@ public fun register_balance_manager(
     registry.add_balance_manager(owner, manager_id);
 }
 
-#[deprecated(note = b"This function is deprecated, use `get_balance_manager_referral_id` instead.")]
-public fun get_referral_id(_balance_manager: &BalanceManager): Option<ID> {
-    abort
-}
-
-/// Get the referral id from the balance manager.
-public fun get_balance_manager_referral_id(
-    balance_manager: &BalanceManager,
-    pool_id: ID,
-): Option<ID> {
-    let ref_key = ReferralKey(pool_id);
-    if (!balance_manager.id.exists_(ref_key)) {
-        return option::none()
-    };
-    let referral_id: &ID = balance_manager.id.borrow(ref_key);
-
-    option::some(*referral_id)
-}
 
 public fun validate_proof(balance_manager: &BalanceManager, proof: &TradeProof) {
     assert!(object::id(balance_manager) == proof.balance_manager_id, EInvalidProof);
@@ -419,43 +326,8 @@ public fun id(balance_manager: &BalanceManager): ID {
     balance_manager.id.to_inner()
 }
 
-#[deprecated(note = b"This function is deprecated, use `balance_manager_referral_owner` instead.")]
-public fun referral_owner(_referral: &OrderbookReferral): address {
-    abort
-}
-
-public fun balance_manager_referral_owner(referral: &OrderbookPoolReferral): address {
-    referral.owner
-}
-
-public fun balance_manager_referral_pool_id(referral: &OrderbookPoolReferral): ID {
-    referral.pool_id
-}
 
 // === Public-Package Functions ===
-/// Mint a `OrderbookReferral` and share it.
-public(package) fun mint_referral(pool_id: ID, ctx: &mut TxContext): ID {
-    let id = object::new(ctx);
-    let referral_id = id.to_inner();
-    let referral = OrderbookPoolReferral {
-        id,
-        owner: ctx.sender(),
-        pool_id,
-    };
-
-    event::emit(OrderbookReferralCreatedEvent {
-        referral_id,
-        owner: ctx.sender(),
-    });
-
-    transfer::share_object(referral);
-
-    referral_id
-}
-
-public(package) fun assert_referral_owner(referral: &OrderbookPoolReferral, ctx: &TxContext) {
-    assert!(ctx.sender() == referral.owner, EInvalidReferralOwner);
-}
 
 /// Deposit funds to a balance_manager. Pool will call this to deposit funds.
 public(package) fun deposit_with_proof<T>(

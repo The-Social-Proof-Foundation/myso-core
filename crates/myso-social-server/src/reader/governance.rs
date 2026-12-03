@@ -211,7 +211,7 @@ pub(crate) async fn list_delegates(
     let mut conn = db.connect().await?;
     let query = "
         SELECT address, registry_type, governance_registry_id, upvotes, downvotes, proposals_reviewed, proposals_submitted,
-               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active
+               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active, vote_generation
         FROM (SELECT DISTINCT ON (address, registry_type, governance_registry_id) * FROM delegates ORDER BY address, registry_type, governance_registry_id, time DESC) d
         WHERE ($1::smallint IS NULL OR registry_type = $1)
           AND ($2::bool IS NULL OR is_active = $2)
@@ -237,7 +237,7 @@ pub(crate) async fn get_delegate_by_address(
     let mut conn = db.connect().await?;
     let query = "
         SELECT address, registry_type, governance_registry_id, upvotes, downvotes, proposals_reviewed, proposals_submitted,
-               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active
+               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active, vote_generation
         FROM (SELECT DISTINCT ON (address, registry_type, governance_registry_id) * FROM delegates ORDER BY address, registry_type, governance_registry_id, time DESC) d
         WHERE address = $1
           AND ($2::smallint IS NULL OR registry_type = $2)
@@ -281,21 +281,27 @@ pub(crate) async fn get_delegate_proposals(
 pub(crate) async fn get_delegate_ratings(
     db: &Db,
     address: &str,
+    governance_registry_id: &str,
+    vote_generation: i64,
 ) -> Result<Vec<DelegateRatingRow>, SocialError> {
     let mut conn = db.connect().await?;
     let query = "
-        SELECT target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at
+        SELECT target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at, cycle_id
         FROM (
-            SELECT DISTINCT ON (target_address, voter_address, registry_type, governance_registry_id, is_active_delegate)
-                   target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at
+            SELECT DISTINCT ON (voter_address)
+                   target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at, cycle_id
             FROM delegate_ratings
             WHERE target_address = $1
-            ORDER BY target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, time DESC
+              AND governance_registry_id = $2
+              AND cycle_id = $3
+            ORDER BY voter_address, checkpoint_sequence DESC, transaction_index DESC, event_index DESC
         ) latest
         ORDER BY rated_at DESC
     ";
     let results = diesel::sql_query(query)
         .bind::<Text, _>(address)
+        .bind::<Text, _>(governance_registry_id)
+        .bind::<BigInt, _>(vote_generation)
         .load::<DelegateRatingRow>(&mut conn)
         .await?;
     Ok(results)
@@ -345,6 +351,61 @@ where
     Ok(reg.map(|r| (r.registry_type, r.registry_id)))
 }
 
+const LIVE_NOMINEE_REJECTIONS_SQL: &str = "
+        WITH latest_nomination AS (
+            SELECT n.cycle_id, n.status,
+                   n.checkpoint_sequence, n.transaction_index, n.event_index,
+                   g.panel_refresh_checkpoint_sequence, g.panel_refresh_transaction_index,
+                   g.panel_refresh_event_index
+            FROM nominated_delegates n
+            LEFT JOIN governance_registries g ON g.registry_id = n.governance_registry_id
+            WHERE n.address = $1 AND n.governance_registry_id = $2
+            ORDER BY n.checkpoint_sequence DESC, n.transaction_index DESC, n.event_index DESC
+            LIMIT 1
+        )
+        SELECT delegate_address, cycle_id, cast, rejection_count, seated_count, transaction_id
+        FROM (
+            SELECT DISTINCT ON (v.delegate_address)
+                v.delegate_address, v.cycle_id, v.cast, v.rejection_count, v.seated_count, v.transaction_id
+            FROM nominee_rejection_votes v
+            JOIN latest_nomination c
+              ON c.cycle_id = v.cycle_id
+             AND c.status = 0
+             AND (
+                c.panel_refresh_checkpoint_sequence IS NULL
+                OR c.checkpoint_sequence > c.panel_refresh_checkpoint_sequence
+                OR (
+                    c.checkpoint_sequence = c.panel_refresh_checkpoint_sequence
+                    AND c.transaction_index > c.panel_refresh_transaction_index
+                )
+                OR (
+                    c.checkpoint_sequence = c.panel_refresh_checkpoint_sequence
+                    AND c.transaction_index = c.panel_refresh_transaction_index
+                    AND c.event_index > c.panel_refresh_event_index
+                )
+             )
+            WHERE v.governance_registry_id = $2 AND v.nominee_address = $1
+            ORDER BY v.delegate_address, v.checkpoint_sequence DESC, v.transaction_index DESC, v.event_index DESC
+        ) latest
+        WHERE cast = true
+        ORDER BY delegate_address
+    ";
+
+pub(crate) async fn list_live_nominee_rejections(
+    db: &Db,
+    governance_registry_id: &str,
+    nominee_address: &str,
+) -> Result<Vec<NomineeRejectionVoteRow>, SocialError> {
+    let mut conn = db.connect().await?;
+    let query = LIVE_NOMINEE_REJECTIONS_SQL;
+    let rows = diesel::sql_query(query)
+        .bind::<Text, _>(nominee_address)
+        .bind::<Text, _>(governance_registry_id)
+        .load::<NomineeRejectionVoteRow>(&mut conn)
+        .await?;
+    Ok(rows)
+}
+
 pub(crate) async fn list_nominees(
     db: &Db,
     limit: i64,
@@ -363,12 +424,12 @@ pub(crate) async fn list_nominees(
             return Ok(vec![]);
         };
         let query = "
-        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch,
+        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch, cycle_id,
                nomination_time, status
         FROM (
             SELECT DISTINCT ON (address, registry_type, governance_registry_id) *
             FROM nominated_delegates
-            ORDER BY address, registry_type, governance_registry_id, nomination_time DESC, time DESC
+            ORDER BY address, registry_type, governance_registry_id, checkpoint_sequence DESC, transaction_index DESC, event_index DESC
         ) n
         WHERE registry_type = $1
           AND ($2::smallint IS NULL OR status = $2)
@@ -388,12 +449,12 @@ pub(crate) async fn list_nominees(
         let omnibus = registry_type.is_none();
         let effective_registry_type = registry_type;
         let query = "
-        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch,
+        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch, cycle_id,
                nomination_time, status
         FROM (
             SELECT DISTINCT ON (address, registry_type, governance_registry_id) *
             FROM nominated_delegates
-            ORDER BY address, registry_type, governance_registry_id, nomination_time DESC, time DESC
+            ORDER BY address, registry_type, governance_registry_id, checkpoint_sequence DESC, transaction_index DESC, event_index DESC
         ) n
         WHERE ($1::smallint IS NULL OR registry_type = $1)
           AND ($2::smallint IS NULL OR status = $2)
@@ -595,4 +656,24 @@ pub(crate) async fn get_anonymous_voting_trends(
         .load::<AnonymousVotingTrendRow>(&mut conn)
         .await?;
     Ok(results)
+}
+
+#[cfg(test)]
+mod live_ballot_sql_tests {
+    use super::LIVE_NOMINEE_REJECTIONS_SQL;
+
+    #[test]
+    fn rest_ballot_query_is_pending_before_refresh_and_chain_ordered() {
+        assert!(LIVE_NOMINEE_REJECTIONS_SQL.contains("c.status = 0"));
+        assert!(LIVE_NOMINEE_REJECTIONS_SQL.contains("c.event_index > c.panel_refresh_event_index"));
+        assert!(!LIVE_NOMINEE_REJECTIONS_SQL.contains("scheduled_term_start_epoch >"));
+        assert!(LIVE_NOMINEE_REJECTIONS_SQL.contains(
+            "ORDER BY n.checkpoint_sequence DESC, n.transaction_index DESC, n.event_index DESC"
+        ));
+        assert!(!LIVE_NOMINEE_REJECTIONS_SQL.contains("nomination_time DESC"));
+        assert!(LIVE_NOMINEE_REJECTIONS_SQL
+            .contains("v.checkpoint_sequence DESC, v.transaction_index DESC, v.event_index DESC"));
+        assert!(!LIVE_NOMINEE_REJECTIONS_SQL.contains("v.time DESC"));
+        assert!(!LIVE_NOMINEE_REJECTIONS_SQL.contains("status <> 2"));
+    }
 }

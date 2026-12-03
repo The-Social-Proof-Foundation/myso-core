@@ -30,6 +30,7 @@
 module messaging::messaging;
 
 use messaging::encryption_history::{Self, EncryptionHistory, EncryptionKeyRotator};
+use messaging::kem_key;
 use messaging::group_leaver::{Self, GroupLeaver};
 use messaging::group_handle_registry::{Self, GroupHandleRegistry};
 use messaging::mls_device_registry;
@@ -212,8 +213,10 @@ fun create_genesis_objects_internal(ctx: &mut TxContext) {
     let group_handle_registry = group_handle_registry::new(&mut namespace.id, ctx);
     let paid_messaging_registry = paid_messaging_policy::new(&mut namespace.id, ctx);
     let mls_device_registry = mls_device_registry::new(&mut namespace.id, ctx);
+    let kem_key_registry = kem_key::new(&mut namespace.id, ctx);
     transfer::share_object(namespace);
     mls_device_registry.share();
+    kem_key_registry.share();
     group_leaver.share();
     group_manager.share();
     group_handle_registry.share();

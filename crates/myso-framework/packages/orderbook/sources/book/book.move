@@ -120,19 +120,8 @@ public(package) fun get_quantity_out(
 ): (u64, u64, u64) {
     assert!((base_quantity > 0) != (quote_quantity > 0), EInvalidAmountIn);
     let is_bid = quote_quantity > 0;
-    let input_fee_rate = math::mul(
-        constants::fee_penalty_multiplier(),
-        taker_fee,
-    );
-    if (base_quantity > 0) {
-        let trading_base_quantity = if (pay_with_myso) {
-            base_quantity
-        } else {
-            math::div(base_quantity, constants::float_scaling() + input_fee_rate)
-        };
-        if (trading_base_quantity < self.min_size) {
-            return (base_quantity, quote_quantity, 0)
-        }
+    if (base_quantity > 0 && base_quantity < self.min_size) {
+        return (base_quantity, quote_quantity, 0)
     };
 
     let mut quantity_out = 0;
@@ -150,14 +139,7 @@ public(package) fun get_quantity_out(
 
         if (current_timestamp <= order.expire_timestamp()) {
             let mut matched_base_quantity;
-            let quantity_to_match = if (pay_with_myso) {
-                quantity_in_left
-            } else {
-                math::div(
-                    quantity_in_left,
-                    constants::float_scaling() + input_fee_rate,
-                )
-            };
+            let quantity_to_match = quantity_in_left;
             if (is_bid) {
                 matched_base_quantity = math::div(quantity_to_match, cur_price).min(cur_quantity);
                 matched_base_quantity =
@@ -169,11 +151,6 @@ public(package) fun get_quantity_out(
                     cur_price,
                 );
                 quantity_in_left = quantity_in_left - matched_quote_quantity;
-                if (!pay_with_myso) {
-                    quantity_in_left =
-                        quantity_in_left -
-                        math::mul(matched_quote_quantity, input_fee_rate);
-                };
             } else {
                 matched_base_quantity = quantity_to_match.min(cur_quantity);
                 matched_base_quantity =
@@ -181,11 +158,6 @@ public(package) fun get_quantity_out(
                     matched_base_quantity % lot_size;
                 quantity_out = quantity_out + math::mul(matched_base_quantity, cur_price);
                 quantity_in_left = quantity_in_left - matched_base_quantity;
-                if (!pay_with_myso) {
-                    quantity_in_left =
-                        quantity_in_left -
-                        math::mul(matched_base_quantity, input_fee_rate);
-                };
             };
 
             if (matched_base_quantity == 0) break;
@@ -196,19 +168,20 @@ public(package) fun get_quantity_out(
         current_fills = current_fills + 1;
     };
 
+    let gross_out = quantity_out;
     let myso_fee = if (!pay_with_myso) {
         0
     } else {
         let fee_quantity = if (is_bid) {
             myso_price.fee_quantity(
-                quantity_out,
+                gross_out,
                 quote_quantity - quantity_in_left,
                 is_bid,
             )
         } else {
             myso_price.fee_quantity(
                 base_quantity - quantity_in_left,
-                quantity_out,
+                gross_out,
                 is_bid,
             )
         };
@@ -217,13 +190,25 @@ public(package) fun get_quantity_out(
     };
 
     if (is_bid) {
-        if (quantity_out < self.min_size) {
+        if (gross_out < self.min_size) {
             (base_quantity, quote_quantity, 0)
         } else {
-            (quantity_out, quantity_in_left, myso_fee)
+            (gross_out, quantity_in_left, myso_fee)
         }
     } else {
-        (quantity_in_left, quantity_out, myso_fee)
+        (quantity_in_left, gross_out, myso_fee)
+    }
+}
+
+fun net_received(gross: u64, taker_fee: u64, pay_with_myso: bool): u64 {
+    if (pay_with_myso || gross == 0) {
+        return gross
+    };
+    let fee = math::received_asset_fee(gross, taker_fee);
+    if (fee >= gross) {
+        0
+    } else {
+        gross - fee
     }
 }
 
@@ -559,10 +544,6 @@ fun get_quantity_in(
 ): (u64, u64, u64) {
     assert!((target_base_quantity > 0) != (target_quote_quantity > 0), EInvalidAmountIn);
     let is_bid = target_base_quantity > 0;
-    let input_fee_rate = math::mul(
-        constants::fee_penalty_multiplier(),
-        taker_fee,
-    );
     let lot_size = self.lot_size;
 
     let mut input_quantity = 0; // This will be quote for bid, base for ask (may include fees)
@@ -576,66 +557,44 @@ fun get_quantity_in(
     let max_fills = constants::max_fills();
     let mut current_fills = 0;
     let target = if (is_bid) target_base_quantity else target_quote_quantity;
+    let required = gross_output_for_net(target, taker_fee, pay_with_myso);
+    if (target > 0 && required == 0) {
+        return (0, 0, 0)
+    };
 
-    while (!ref.is_null() && output_accumulated < target && current_fills < max_fills) {
+    while (!ref.is_null() && output_accumulated < required && current_fills < max_fills) {
         let order = slice_borrow(book_side.borrow_slice(ref), offset);
         let cur_price = order.price();
         let cur_quantity = order.quantity() - order.filled_quantity();
+        let expired = current_timestamp > order.expire_timestamp();
+        let mut consumed_level = expired || cur_quantity == 0;
 
-        if (current_timestamp <= order.expire_timestamp()) {
-            let output_needed = target - output_accumulated;
-
+        if (!expired && cur_quantity > 0) {
+            let before = output_accumulated;
+            let output_needed = required - output_accumulated;
             if (is_bid) {
-                // Buying base with quote: find smallest lot-multiple >= output_needed, capped by cur_quantity
                 let target_lots = round_up_to_lot_size(output_needed, lot_size);
                 let matched_base = target_lots.min(cur_quantity);
-
-                if (matched_base > 0) {
-                    output_accumulated = output_accumulated + matched_base;
-                    let matched_quote = math::mul(matched_base, cur_price);
-
-                    // Calculate quote needed including fees
-                    if (pay_with_myso) {
-                        input_quantity = input_quantity + matched_quote;
-                    } else {
-                        // Need extra quote to cover fees (fees taken from input)
-                        let quote_with_fee = math::mul(
-                            matched_quote,
-                            constants::float_scaling() + input_fee_rate,
-                        );
-                        input_quantity = input_quantity + quote_with_fee;
-                    }
-                };
-
                 if (matched_base == 0) break;
+                output_accumulated = output_accumulated + matched_base;
+                input_quantity = input_quantity + math::mul(matched_base, cur_price);
+                consumed_level = matched_base == cur_quantity;
             } else {
-                // Selling base for quote: find smallest lot-multiple of base that yields >= output_needed quote
                 let base_for_quote = math::div_round_up(output_needed, cur_price);
                 let target_lots = round_up_to_lot_size(base_for_quote, lot_size);
                 let matched_base = target_lots.min(cur_quantity);
-
-                if (matched_base > 0) {
-                    traded_base = traded_base + matched_base;
-
-                    let matched_quote = math::mul(matched_base, cur_price);
-                    output_accumulated = output_accumulated + matched_quote;
-
-                    // Calculate base needed including fees
-                    if (pay_with_myso) {
-                        input_quantity = input_quantity + matched_base;
-                    } else {
-                        // Need extra base to cover fees (fees taken from input)
-                        let base_with_fee = math::mul(
-                            matched_base,
-                            constants::float_scaling() + input_fee_rate,
-                        );
-                        input_quantity = input_quantity + base_with_fee;
-                    }
-                };
-
                 if (matched_base == 0) break;
-            }
+                traded_base = traded_base + matched_base;
+                output_accumulated = output_accumulated + math::mul(matched_base, cur_price);
+                input_quantity = input_quantity + matched_base;
+                consumed_level = matched_base == cur_quantity;
+            };
+            // A zero-quote match cannot reach the target. Leave this level instead of spinning.
+            if (output_accumulated == before) break;
         };
+
+        // A short estimate must not skip size that is still resting on this order.
+        if (!consumed_level && output_accumulated < required) continue;
 
         (ref, offset) = if (is_bid) book_side.next_slice(ref, offset)
         else book_side.prev_slice(ref, offset);
@@ -662,20 +621,43 @@ fun get_quantity_in(
         math::mul(taker_fee, fee_quantity.myso())
     };
 
-    // Check if we accumulated enough and meets min_size
+    let net_out = net_received(output_accumulated, taker_fee, pay_with_myso);
     let sufficient = if (is_bid) {
-        output_accumulated >= target_base_quantity && output_accumulated >= self.min_size
+        net_out >= target_base_quantity && output_accumulated >= self.min_size
     } else {
-        output_accumulated >= target_quote_quantity && traded_base >= self.min_size
+        net_out >= target_quote_quantity && traded_base >= self.min_size
     };
 
     if (!sufficient) {
-        (0, 0, 0) // Couldn't satisfy the requirement
+        (0, 0, 0)
+    } else if (is_bid) {
+        (net_out, input_quantity, myso_fee)
     } else {
-        if (is_bid) {
-            (output_accumulated, input_quantity, myso_fee)
-        } else {
-            (input_quantity, output_accumulated, myso_fee)
-        }
+        (input_quantity, net_out, myso_fee)
     }
+}
+
+/// Smallest gross output whose received-asset net is at least `target`.
+/// `0` means no representable gross can pay the fee and still leave `target`.
+fun gross_output_for_net(target: u64, taker_fee: u64, pay_with_myso: bool): u64 {
+    if (pay_with_myso || target == 0 || taker_fee == 0) {
+        return target
+    };
+    let scale = 1_000_000_000u128;
+    let product = (taker_fee as u128) * (constants::fee_penalty_multiplier() as u128);
+    let scale_sq = scale * scale;
+    if (product >= scale_sq) {
+        return 0
+    };
+    let denom = scale_sq - product;
+    let numer = (target as u128) * scale_sq;
+    let rounded = (numer + denom - 1) / denom;
+    if (rounded > 18_446_744_073_709_551_615u128) {
+        return 0
+    };
+    let mut gross = rounded as u64;
+    while (gross > target && net_received(gross - 1, taker_fee, false) >= target) {
+        gross = gross - 1;
+    };
+    gross
 }

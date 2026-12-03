@@ -78,7 +78,11 @@ impl Wallet {
         let reader_opt = ctx
             .data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()?;
         let reader = reader_opt.as_ref().as_ref()?;
-        reader.get_wallet_x_username(&self.address).await.ok().flatten()
+        reader
+            .get_wallet_x_username(&self.address)
+            .await
+            .ok()
+            .flatten()
     }
 
     async fn selected_badge(&self, ctx: &Context<'_>) -> Option<SelectedBadge> {

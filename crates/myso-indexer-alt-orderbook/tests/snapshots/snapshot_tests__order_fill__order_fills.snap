@@ -1,5 +1,6 @@
 ---
-source: crates/indexer/tests/snapshot_tests.rs
+source: crates/myso-indexer-alt-orderbook/tests/snapshot_tests.rs
+assertion_line: 444
 expression: rows
 ---
 [
@@ -10,7 +11,7 @@ expression: rows
     "checkpoint": "100000337",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510450255",
-    "package": "0x9fdcb0fcb129f1f6282fe0bda7187de85cda7dd4d619c1cd31213c04e75fa0f2",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "pool_id": "0xe05dafb5133bcffb8d59f4e12465dc0e9faeaa05e3e342a08fe135800e3e4407",
     "maker_order_id": "93727925085262305464784057",
     "taker_order_id": "170141183460469231750134047789599572851",
@@ -26,7 +27,10 @@ expression: rows
     "quote_quantity": "508100000",
     "maker_balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
     "taker_balance_manager_id": "0xecd5aa8e0529cd294bd61cfc6eb9ec76a46383f701cd71ee855595a63002444b",
-    "onchain_timestamp": "1736510450157"
+    "onchain_timestamp": "1736510450157",
+    "taker_fee_asset": "0",
+    "maker_fee_asset": "0",
+    "maker_rebate": "0"
   },
   {
     "event_digest": "G5vNm6fofF2QJeNXXHQoXRx1pYD8mPA4RfCWZCbooxKP14",
@@ -35,7 +39,7 @@ expression: rows
     "checkpoint": "100000337",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510450255",
-    "package": "0x9fdcb0fcb129f1f6282fe0bda7187de85cda7dd4d619c1cd31213c04e75fa0f2",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "maker_order_id": "170141183463330321737519655171529707732",
     "taker_order_id": "170141183460469231731687303715880064919",
@@ -51,7 +55,10 @@ expression: rows
     "quote_quantity": "293139000",
     "maker_balance_manager_id": "0x7feeb77a38c26ad4013369c103674f18496efaee6d417f14b3c1c97a3733de5b",
     "taker_balance_manager_id": "0x7479dc44f83c04f8292abec200090f6b526e0dfae93703bfdb0e5ecb880a7657",
-    "onchain_timestamp": "1736510450157"
+    "onchain_timestamp": "1736510450157",
+    "taker_fee_asset": "1",
+    "maker_fee_asset": "0",
+    "maker_rebate": "0"
   },
   {
     "event_digest": "G5vNm6fofF2QJeNXXHQoXRx1pYD8mPA4RfCWZCbooxKP15",
@@ -60,7 +67,7 @@ expression: rows
     "checkpoint": "100000337",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510450255",
-    "package": "0x9fdcb0fcb129f1f6282fe0bda7187de85cda7dd4d619c1cd31213c04e75fa0f2",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "maker_order_id": "170141183463333457684012185795304427729",
     "taker_order_id": "170141183460469231731687303715880064919",
@@ -76,7 +83,10 @@ expression: rows
     "quote_quantity": "99372800",
     "maker_balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
     "taker_balance_manager_id": "0x7479dc44f83c04f8292abec200090f6b526e0dfae93703bfdb0e5ecb880a7657",
-    "onchain_timestamp": "1736510450157"
+    "onchain_timestamp": "1736510450157",
+    "taker_fee_asset": "1",
+    "maker_fee_asset": "0",
+    "maker_rebate": "0"
   },
   {
     "event_digest": "G5vNm6fofF2QJeNXXHQoXRx1pYD8mPA4RfCWZCbooxKP16",
@@ -85,7 +95,7 @@ expression: rows
     "checkpoint": "100000337",
     "timestamp": "1970-01-01 00:00:00.000000",
     "checkpoint_timestamp_ms": "1736510450255",
-    "package": "0x9fdcb0fcb129f1f6282fe0bda7187de85cda7dd4d619c1cd31213c04e75fa0f2",
+    "package": "0x0000000000000000000000000000000000000000000000000000000000000b0c",
     "pool_id": "0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce",
     "maker_order_id": "170141183463349506351356313105210347727",
     "taker_order_id": "170141183460469231731687303715880064919",
@@ -101,6 +111,9 @@ expression: rows
     "quote_quantity": "115543600",
     "maker_balance_manager_id": "0x344c2734b1d211bd15212bfb7847c66a3b18803f3f5ab00f5ff6f87b6fe6d27d",
     "taker_balance_manager_id": "0x7479dc44f83c04f8292abec200090f6b526e0dfae93703bfdb0e5ecb880a7657",
-    "onchain_timestamp": "1736510450157"
+    "onchain_timestamp": "1736510450157",
+    "taker_fee_asset": "1",
+    "maker_fee_asset": "0",
+    "maker_rebate": "0"
   }
 ]

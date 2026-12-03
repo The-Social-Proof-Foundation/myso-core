@@ -1,6 +1,8 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use std::collections::HashSet;
+
 use diesel::expression_methods::ExpressionMethods;
 use diesel::sql_types::{BigInt, Date, Double, Nullable, Text, Timestamp, Timestamptz};
 use diesel::OptionalExtension;
@@ -10,7 +12,7 @@ use diesel::SelectableHelper;
 use diesel_async::RunQueryDsl;
 use myso_indexer_alt_social_schema::models::{
     normalize_revenue_currency, PlatformRevenueBreakdownRow, UnifiedRevenue, REVENUE_SOURCE_MYDATA,
-    REVENUE_SOURCE_SPT, REVENUE_SOURCE_SUBSCRIPTION, REVENUE_SOURCE_TIPS,
+    REVENUE_SOURCE_ORDERBOOK, REVENUE_SOURCE_SPT, REVENUE_SOURCE_SUBSCRIPTION, REVENUE_SOURCE_TIPS,
 };
 use myso_indexer_alt_social_schema::schema::{ecosystem_treasury, unified_revenue};
 use myso_pg_db::Db;
@@ -33,8 +35,11 @@ async fn get_revenue_leaderboard_internal(
 ) -> Result<Vec<serde_json::Value>, SocialError> {
     let mut conn = db.connect().await?;
     let mut query = "
-        SELECT creator_address, total_revenue, total_subscription_revenue,
-               total_mydata_revenue, total_spt_revenue, total_tips_revenue,
+        SELECT creator_address, total_revenue::bigint AS total_revenue,
+               total_subscription_revenue::bigint AS total_subscription_revenue,
+               total_mydata_revenue::bigint AS total_mydata_revenue,
+               total_spt_revenue::bigint AS total_spt_revenue,
+               total_tips_revenue::bigint AS total_tips_revenue,
                total_transactions, total_unique_payers,
                ROW_NUMBER() OVER (ORDER BY total_revenue DESC) as rank
         FROM spt_creator_revenue_summary
@@ -110,13 +115,13 @@ async fn get_revenue_chart_data_internal(
     let start_time = chrono::Utc::now() - chrono::Duration::hours(hours);
     let start_naive = start_time.naive_utc();
     let query = if creator_address.is_some() {
-        "SELECT time_bucket('1 hour', time) as bucket, revenue_source, SUM(amount) as total_revenue,
+        "SELECT time_bucket('1 hour', time) as bucket, revenue_source, SUM(amount)::bigint as total_revenue,
                 COUNT(*) as transaction_count, COUNT(DISTINCT creator_address) as unique_creators,
                 COUNT(DISTINCT payer_address) as unique_payers
          FROM unified_revenue WHERE time >= $1 AND creator_address = $2
          GROUP BY bucket, revenue_source ORDER BY bucket ASC"
     } else {
-        "SELECT time_bucket('1 hour', time) as bucket, revenue_source, SUM(amount) as total_revenue,
+        "SELECT time_bucket('1 hour', time) as bucket, revenue_source, SUM(amount)::bigint as total_revenue,
                 COUNT(*) as transaction_count, COUNT(DISTINCT creator_address) as unique_creators,
                 COUNT(DISTINCT payer_address) as unique_payers
          FROM unified_revenue WHERE time >= $1
@@ -164,10 +169,97 @@ async fn get_revenue_chart_data_internal(
         .collect())
 }
 
-pub(crate) async fn get_revenue_dashboard(db: &Db) -> Result<serde_json::Value, SocialError> {
+struct OrderbookMySoFee {
+    sender: String,
+    amount: i64,
+    timestamp_ms: i64,
+}
+
+/// Native MYSO orderbook fees from `order_fills` that are not already stored in
+/// `unified_revenue`. Received-token fees stay out of this MySo total.
+async fn orderbook_myso_fees_24h(social: &Db, orderbook: &Db) -> Vec<OrderbookMySoFee> {
+    #[derive(QueryableByName)]
+    struct IdRow {
+        #[diesel(sql_type = Text)]
+        transaction_id: String,
+    }
+    #[derive(QueryableByName)]
+    struct FeeRow {
+        #[diesel(sql_type = Text)]
+        digest: String,
+        #[diesel(sql_type = Text)]
+        sender: String,
+        #[diesel(sql_type = Text)]
+        leg: String,
+        #[diesel(sql_type = BigInt)]
+        amount: i64,
+        #[diesel(sql_type = BigInt)]
+        timestamp_ms: i64,
+    }
+    let mut social_conn = match social.connect().await {
+        Ok(conn) => conn,
+        Err(error) => {
+            tracing::warn!(%error, "orderbook revenue could not read recorded fee ids");
+            return Vec::new();
+        }
+    };
+    let recorded: HashSet<String> = match diesel::sql_query(
+        "SELECT transaction_id FROM unified_revenue WHERE revenue_source = 'orderbook'",
+    )
+    .load::<IdRow>(&mut social_conn)
+    .await
+    {
+        Ok(rows) => rows.into_iter().map(|row| row.transaction_id).collect(),
+        Err(error) => {
+            tracing::warn!(%error, "orderbook revenue could not read recorded fee ids");
+            HashSet::new()
+        }
+    };
+    let mut orderbook_conn = match orderbook.connect().await {
+        Ok(conn) => conn,
+        Err(error) => {
+            tracing::warn!(%error, "orderbook revenue database is unavailable");
+            return Vec::new();
+        }
+    };
+    let query = r#"
+        SELECT digest, sender, 'taker' AS leg, taker_fee AS amount, checkpoint_timestamp_ms AS timestamp_ms
+        FROM order_fills
+        WHERE taker_fee_is_myso AND taker_fee > 0
+          AND checkpoint_timestamp_ms >= (EXTRACT(EPOCH FROM (NOW() - INTERVAL '24 hours')) * 1000)::bigint
+        UNION ALL
+        SELECT digest, sender, 'maker' AS leg, maker_fee AS amount, checkpoint_timestamp_ms AS timestamp_ms
+        FROM order_fills
+        WHERE maker_fee_is_myso AND maker_fee > 0
+          AND checkpoint_timestamp_ms >= (EXTRACT(EPOCH FROM (NOW() - INTERVAL '24 hours')) * 1000)::bigint
+    "#;
+    let rows: Vec<FeeRow> = match diesel::sql_query(query).load(&mut orderbook_conn).await {
+        Ok(rows) => rows,
+        Err(error) => {
+            tracing::warn!(%error, "orderbook fee query failed");
+            return Vec::new();
+        }
+    };
+    rows.into_iter()
+        .filter(|row| !recorded.contains(&format!("{}:{}", row.digest, row.leg)))
+        .map(|row| OrderbookMySoFee {
+            sender: row.sender,
+            amount: row.amount,
+            timestamp_ms: row.timestamp_ms,
+        })
+        .collect()
+}
+
+pub(crate) async fn get_revenue_dashboard(
+    db: &Db,
+    orderbook: Option<&Db>,
+) -> Result<serde_json::Value, SocialError> {
     let mut conn = db.connect().await?;
     let dashboard_query = r#"
-        SELECT revenue_source, total_revenue_24h, total_transactions_24h, largest_transaction_24h
+        SELECT revenue_source,
+               total_revenue_24h::bigint AS total_revenue_24h,
+               total_transactions_24h::bigint AS total_transactions_24h,
+               largest_transaction_24h::bigint AS largest_transaction_24h
         FROM revenue_dashboard_24h
         ORDER BY total_revenue_24h DESC
     "#;
@@ -184,16 +276,20 @@ pub(crate) async fn get_revenue_dashboard(db: &Db) -> Result<serde_json::Value, 
     }
     let dashboard_rows: Vec<DashboardRow> =
         diesel::sql_query(dashboard_query).load(&mut conn).await?;
-    let total_revenue_24h: i64 = dashboard_rows.iter().map(|r| r.total_revenue_24h).sum();
-    let total_transactions_24h: i64 = dashboard_rows
+    let mut total_revenue_24h: i64 = dashboard_rows.iter().map(|r| r.total_revenue_24h).sum();
+    let mut total_transactions_24h: i64 = dashboard_rows
         .iter()
         .map(|r| r.total_transactions_24h)
         .sum();
-    let largest_transaction_24h = dashboard_rows
+    let mut largest_transaction_24h = dashboard_rows
         .iter()
         .map(|r| r.largest_transaction_24h)
         .max()
         .unwrap_or(0);
+    let orderbook_fees = match orderbook {
+        Some(orderbook_db) => orderbook_myso_fees_24h(db, orderbook_db).await,
+        None => Vec::new(),
+    };
 
     let unique_query = r#"
         SELECT COUNT(DISTINCT creator_address) as unique_creators_24h,
@@ -211,8 +307,42 @@ pub(crate) async fn get_revenue_dashboard(db: &Db) -> Result<serde_json::Value, 
     let unique: UniqueRow = diesel::sql_query(unique_query)
         .get_result(&mut conn)
         .await?;
+    let mut unique_payers_24h = unique.unique_payers_24h;
+    if !orderbook_fees.is_empty() {
+        #[derive(QueryableByName)]
+        struct PayerRow {
+            #[diesel(sql_type = Text)]
+            payer_address: String,
+        }
+        let known_payers: HashSet<String> = diesel::sql_query(
+            "SELECT DISTINCT payer_address FROM unified_revenue
+             WHERE time >= NOW() - INTERVAL '24 hours' AND amount > 0",
+        )
+        .load::<PayerRow>(&mut conn)
+        .await?
+        .into_iter()
+        .map(|row| row.payer_address)
+        .collect();
+        let extra_payers = orderbook_fees
+            .iter()
+            .map(|fee| fee.sender.as_str())
+            .filter(|sender| !known_payers.contains(*sender))
+            .collect::<HashSet<_>>()
+            .len() as i64;
+        unique_payers_24h += extra_payers;
+        let orderbook_revenue: i64 = orderbook_fees.iter().map(|fee| fee.amount).sum();
+        total_revenue_24h += orderbook_revenue;
+        total_transactions_24h += orderbook_fees.len() as i64;
+        largest_transaction_24h = largest_transaction_24h.max(
+            orderbook_fees
+                .iter()
+                .map(|fee| fee.amount)
+                .max()
+                .unwrap_or(0),
+        );
+    }
 
-    let revenue_by_source: Vec<serde_json::Value> = dashboard_rows
+    let mut revenue_by_source: Vec<serde_json::Value> = dashboard_rows
         .into_iter()
         .map(|r| {
             serde_json::json!({
@@ -224,15 +354,41 @@ pub(crate) async fn get_revenue_dashboard(db: &Db) -> Result<serde_json::Value, 
             })
         })
         .collect();
+    if !orderbook_fees.is_empty() {
+        let orderbook_revenue: i64 = orderbook_fees.iter().map(|fee| fee.amount).sum();
+        revenue_by_source.push(serde_json::json!({
+            "revenue_source": REVENUE_SOURCE_ORDERBOOK,
+            "total_revenue": orderbook_revenue,
+            "transaction_count": orderbook_fees.len() as i64,
+            "percentage_of_total": pct(orderbook_revenue, total_revenue_24h),
+            "growth_rate": serde_json::Value::Null
+        }));
+        for row in &mut revenue_by_source {
+            let amount = row.get("total_revenue").and_then(|v| v.as_i64()).unwrap_or(0);
+            row["percentage_of_total"] = serde_json::json!(pct(amount, total_revenue_24h));
+        }
+    }
 
     let top_creators = get_revenue_leaderboard_internal(db, 10, 0, None).await?;
-    let recent_trends = get_revenue_chart_data_internal(db, None, 24).await?;
+    let mut recent_trends = get_revenue_chart_data_internal(db, None, 24).await?;
+    for fee in &orderbook_fees {
+        let bucket = chrono::DateTime::from_timestamp_millis(fee.timestamp_ms)
+            .unwrap_or_else(chrono::Utc::now);
+        recent_trends.push(serde_json::json!({
+            "timestamp": bucket.to_rfc3339(),
+            "revenue_source": REVENUE_SOURCE_ORDERBOOK,
+            "total_revenue": fee.amount,
+            "transaction_count": 1,
+            "unique_creators": 0,
+            "unique_payers": 1
+        }));
+    }
 
     Ok(serde_json::json!({
         "total_revenue_24h": total_revenue_24h,
         "total_transactions_24h": total_transactions_24h,
         "unique_creators_24h": unique.unique_creators_24h,
-        "unique_payers_24h": unique.unique_payers_24h,
+        "unique_payers_24h": unique_payers_24h,
         "largest_transaction_24h": largest_transaction_24h,
         "revenue_by_source": revenue_by_source,
         "top_creators": top_creators,
@@ -268,7 +424,7 @@ pub(crate) async fn get_revenue_chart_data(
     let (query, has_creator) = if creator_address.is_some() {
         (
             format!(
-                "SELECT time_bucket('{}', time) as bucket, revenue_source, SUM(amount) as total_revenue,
+                "SELECT time_bucket('{}', time) as bucket, revenue_source, SUM(amount)::bigint as total_revenue,
                         COUNT(*) as transaction_count, COUNT(DISTINCT creator_address) as unique_creators,
                         COUNT(DISTINCT payer_address) as unique_payers
                  FROM unified_revenue WHERE time BETWEEN $1 AND $2 AND creator_address = $3
@@ -280,7 +436,7 @@ pub(crate) async fn get_revenue_chart_data(
     } else {
         (
             format!(
-                "SELECT time_bucket('{}', time) as bucket, revenue_source, SUM(amount) as total_revenue,
+                "SELECT time_bucket('{}', time) as bucket, revenue_source, SUM(amount)::bigint as total_revenue,
                         COUNT(*) as transaction_count, COUNT(DISTINCT creator_address) as unique_creators,
                         COUNT(DISTINCT payer_address) as unique_payers
                  FROM unified_revenue WHERE time BETWEEN $1 AND $2

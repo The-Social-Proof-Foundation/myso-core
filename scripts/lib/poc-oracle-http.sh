@@ -4,7 +4,7 @@
 #
 # Shared HTTP helpers for proof-of-creativity oracle E2E scripts (myso-core).
 
-: "${POC_ORACLE_URL:=http://127.0.0.1:8000}"
+: "${POC_ORACLE_URL:=http://127.0.0.1:8001}"
 : "${POC_ORACLE_NETWORK:=localnet}"
 : "${POC_USE_DIRECT_MOVE:=0}"
 : "${POC_ORACLE_ATTESTATION_TIMEOUT_SEC:=180}"
@@ -96,8 +96,10 @@ poc_oracle_claim_beneficiary() {
         return 1
     }
     tx="$(echo "$resp" | jq -r '.claim_tx_digest // .beneficiary.claim_tx_digest // empty')"
+    if [[ -z "$tx" || "$tx" == "null" || "$tx" == *"-"* ]]; then
+        echo "PoC oracle claim finished without a chain digest: $resp" >&2
+        return 1
+    fi
     POC_ORACLE_LAST_CLAIM_TX="$tx"
-    [[ -n "$tx" ]] || tx="$(echo "$resp" | jq -r '.job_id // empty')"
-    [[ -n "$tx" ]]
     printf '%s' "$tx"
 }

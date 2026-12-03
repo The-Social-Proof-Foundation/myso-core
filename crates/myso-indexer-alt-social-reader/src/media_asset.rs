@@ -27,7 +27,7 @@ pub(crate) async fn get_media_asset_by_id(
                provenance_status, lineage_parent_id, rights_version, economics_version,
                COALESCE(authorization_version, 1) AS authorization_version,
                COALESCE(future_usage_paused, FALSE) AS future_usage_paused,
-               registered_by, registered_at, verified_at
+               registered_by, registered_at, verified_at, beneficiary_splits
         FROM (
             SELECT DISTINCT ON (media_asset_id) *
             FROM media_assets
@@ -277,7 +277,8 @@ pub(crate) async fn get_composition_analysis_for_post(
 
     let query = "
         SELECT post_id, analyzed_at, usage_context, composition_status,
-               monetization_status, analysis_json
+               monetization_status, analysis_json, contains_derivatives,
+               contains_unresolved_assets
         FROM (
             SELECT DISTINCT ON (post_id) *
             FROM composition_analysis_records

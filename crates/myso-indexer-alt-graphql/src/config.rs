@@ -87,7 +87,7 @@ pub struct Limits {
 
     /// Maximum size in bytes allowed for the `txBytes` and `signatures` parameters of an
     /// `executeTransaction` or `simulateTransaction` field, or the `bytes` and `signature`
-    /// parameters of a `verifyZkLoginSignature` field.
+    /// parameters of a `verifySignature` or `verifyZkLoginSignature` field.
     ///
     /// This is cumulative across all matching fields in a single GraphQL request.
     pub max_tx_payload_size: u32,
@@ -267,6 +267,8 @@ impl Limits {
                 ("Query", "simulateTransaction", "transaction"),
                 ("Query", "verifyZkLoginSignature", "bytes"),
                 ("Query", "verifyZkLoginSignature", "signature"),
+                ("Query", "verifySignature", "bytes"),
+                ("Query", "verifySignature", "signature"),
             ]),
         }
     }

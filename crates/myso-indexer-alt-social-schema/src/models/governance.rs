@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::schema::{
     anonymous_votes, community_votes, delegate_ratings, delegate_votes, delegates,
-    governance_events, governance_registries, nominated_delegates, proposals, reward_distributions,
-    vote_decryption_failures,
+    governance_events, governance_registries, nominated_delegates, nominee_rejection_votes,
+    proposals, reward_distributions, vote_decryption_failures,
 };
 
 #[derive(Debug, Clone, Queryable, Selectable, Serialize, Deserialize)]
@@ -33,6 +33,9 @@ pub struct GovernanceRegistry {
     pub time: chrono::DateTime<chrono::Utc>,
     pub transaction_id: String,
     pub registry_id: String,
+    pub panel_refresh_checkpoint_sequence: Option<i64>,
+    pub panel_refresh_transaction_index: Option<i64>,
+    pub panel_refresh_event_index: Option<i64>,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -72,6 +75,7 @@ pub struct Delegate {
     pub updated_at: i64,
     pub time: chrono::DateTime<chrono::Utc>,
     pub transaction_id: String,
+    pub vote_generation: i64,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -92,6 +96,7 @@ pub struct NewDelegate {
     pub created_at: i64,
     pub updated_at: i64,
     pub transaction_id: String,
+    pub vote_generation: i64,
 }
 
 #[derive(Debug, Clone, Queryable, Selectable, Serialize, Deserialize)]
@@ -108,6 +113,10 @@ pub struct NominatedDelegate {
     pub time: chrono::DateTime<chrono::Utc>,
     pub transaction_id: String,
     pub governance_registry_id: String,
+    pub cycle_id: i64,
+    pub checkpoint_sequence: i64,
+    pub transaction_index: i64,
+    pub event_index: i64,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -122,6 +131,10 @@ pub struct NewNominatedDelegate {
     pub status: i16,
     pub transaction_id: String,
     pub governance_registry_id: String,
+    pub cycle_id: i64,
+    pub checkpoint_sequence: i64,
+    pub transaction_index: i64,
+    pub event_index: i64,
 }
 
 #[derive(Debug, Clone, Queryable, Selectable, Serialize, Deserialize)]
@@ -194,6 +207,10 @@ pub struct DelegateRating {
     pub time: chrono::DateTime<chrono::Utc>,
     pub transaction_id: String,
     pub governance_registry_id: String,
+    pub cycle_id: i64,
+    pub checkpoint_sequence: i64,
+    pub transaction_index: i64,
+    pub event_index: i64,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -207,6 +224,27 @@ pub struct NewDelegateRating {
     pub vote_kind: i16,
     pub rated_at: i64,
     pub transaction_id: String,
+    pub cycle_id: i64,
+    pub checkpoint_sequence: i64,
+    pub transaction_index: i64,
+    pub event_index: i64,
+}
+
+#[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
+#[diesel(table_name = nominee_rejection_votes)]
+pub struct NewNomineeRejectionVote {
+    pub governance_registry_id: String,
+    pub registry_type: i16,
+    pub nominee_address: String,
+    pub delegate_address: String,
+    pub cycle_id: i64,
+    pub cast: bool,
+    pub rejection_count: i64,
+    pub seated_count: i64,
+    pub transaction_id: String,
+    pub checkpoint_sequence: i64,
+    pub transaction_index: i64,
+    pub event_index: i64,
 }
 
 #[derive(Debug, Clone, Queryable, Selectable, Serialize, Deserialize)]
@@ -403,6 +441,9 @@ pub struct GovernanceRegistryPanelBoundaryUpdate {
     pub last_delegate_panel_boundary_epoch: i64,
     pub updated_at: i64,
     pub transaction_id: String,
+    pub checkpoint_sequence: i64,
+    pub transaction_index: i64,
+    pub event_index: i64,
 }
 
 /// Config for a governance registry (voting params). Used by GraphQL and API.
@@ -492,6 +533,8 @@ pub struct DelegateRow {
     pub term_end: i64,
     #[diesel(sql_type = Bool)]
     pub is_active: bool,
+    #[diesel(sql_type = BigInt)]
+    pub vote_generation: i64,
 }
 
 /// Query result for governance_stats view (per on-chain registry instance).
@@ -565,6 +608,8 @@ pub struct NominatedDelegateRow {
     pub nomination_time: i64,
     #[diesel(sql_type = SmallInt)]
     pub status: i16,
+    #[diesel(sql_type = BigInt)]
+    pub cycle_id: i64,
 }
 
 /// Query result for a delegate rating (for GraphQL/reader).
@@ -584,6 +629,24 @@ pub struct DelegateRatingRow {
     pub vote_kind: i16,
     #[diesel(sql_type = BigInt)]
     pub rated_at: i64,
+    #[diesel(sql_type = BigInt)]
+    pub cycle_id: i64,
+}
+
+#[derive(Debug, Clone, QueryableByName, Serialize, Deserialize)]
+pub struct NomineeRejectionVoteRow {
+    #[diesel(sql_type = Text)]
+    pub delegate_address: String,
+    #[diesel(sql_type = BigInt)]
+    pub cycle_id: i64,
+    #[diesel(sql_type = Bool)]
+    pub cast: bool,
+    #[diesel(sql_type = BigInt)]
+    pub rejection_count: i64,
+    #[diesel(sql_type = BigInt)]
+    pub seated_count: i64,
+    #[diesel(sql_type = Text)]
+    pub transaction_id: String,
 }
 
 /// Query result for a delegate vote (for GraphQL/reader).

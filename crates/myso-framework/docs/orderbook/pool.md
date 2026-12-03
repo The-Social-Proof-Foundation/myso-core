@@ -9,11 +9,8 @@ Public-facing interface for the package.
 -  [Struct `PoolInner`](#orderbook_pool_PoolInner)
 -  [Struct `PoolCreated`](#orderbook_pool_PoolCreated)
 -  [Struct `BookParamsUpdated`](#orderbook_pool_BookParamsUpdated)
--  [Struct `MysoBurned`](#orderbook_pool_MysoBurned)
--  [Struct `ReferralRewards`](#orderbook_pool_ReferralRewards)
--  [Struct `ReferralClaimedEvent`](#orderbook_pool_ReferralClaimedEvent)
--  [Struct `ReferralClaimed`](#orderbook_pool_ReferralClaimed)
--  [Struct `ReferralFeeEvent`](#orderbook_pool_ReferralFeeEvent)
+-  [Struct `UnrebatedFeesAccrued`](#orderbook_pool_UnrebatedFeesAccrued)
+-  [Struct `TradeQuote`](#orderbook_pool_TradeQuote)
 -  [Constants](#@Constants_0)
 -  [Function `create_permissionless_pool`](#orderbook_pool_create_permissionless_pool)
 -  [Function `place_limit_order`](#orderbook_pool_place_limit_order)
@@ -30,42 +27,46 @@ Public-facing interface for the package.
 -  [Function `cancel_all_orders`](#orderbook_pool_cancel_all_orders)
 -  [Function `withdraw_settled_amounts`](#orderbook_pool_withdraw_settled_amounts)
 -  [Function `withdraw_settled_amounts_permissionless`](#orderbook_pool_withdraw_settled_amounts_permissionless)
--  [Function `stake`](#orderbook_pool_stake)
--  [Function `unstake`](#orderbook_pool_unstake)
--  [Function `submit_proposal`](#orderbook_pool_submit_proposal)
--  [Function `vote`](#orderbook_pool_vote)
--  [Function `claim_rebates`](#orderbook_pool_claim_rebates)
 -  [Function `borrow_flashloan_base`](#orderbook_pool_borrow_flashloan_base)
 -  [Function `borrow_flashloan_quote`](#orderbook_pool_borrow_flashloan_quote)
 -  [Function `return_flashloan_base`](#orderbook_pool_return_flashloan_base)
 -  [Function `return_flashloan_quote`](#orderbook_pool_return_flashloan_quote)
 -  [Function `add_myso_price_point`](#orderbook_pool_add_myso_price_point)
--  [Function `burn_myso`](#orderbook_pool_burn_myso)
--  [Function `mint_referral`](#orderbook_pool_mint_referral)
--  [Function `update_referral_multiplier`](#orderbook_pool_update_referral_multiplier)
--  [Function `update_orderbook_referral_multiplier`](#orderbook_pool_update_orderbook_referral_multiplier)
--  [Function `update_pool_referral_multiplier`](#orderbook_pool_update_pool_referral_multiplier)
--  [Function `claim_referral_rewards`](#orderbook_pool_claim_referral_rewards)
--  [Function `claim_pool_referral_rewards`](#orderbook_pool_claim_pool_referral_rewards)
 -  [Function `create_pool_admin`](#orderbook_pool_create_pool_admin)
 -  [Function `unregister_pool_admin`](#orderbook_pool_unregister_pool_admin)
 -  [Function `update_allowed_versions`](#orderbook_pool_update_allowed_versions)
 -  [Function `update_pool_allowed_versions`](#orderbook_pool_update_pool_allowed_versions)
 -  [Function `adjust_tick_size_admin`](#orderbook_pool_adjust_tick_size_admin)
 -  [Function `adjust_min_lot_size_admin`](#orderbook_pool_adjust_min_lot_size_admin)
+-  [Function `set_taker_fee_admin`](#orderbook_pool_set_taker_fee_admin)
+-  [Function `set_maker_rebate_share_admin`](#orderbook_pool_set_maker_rebate_share_admin)
 -  [Function `enable_ewma_state`](#orderbook_pool_enable_ewma_state)
 -  [Function `set_ewma_params`](#orderbook_pool_set_ewma_params)
 -  [Function `whitelisted`](#orderbook_pool_whitelisted)
 -  [Function `stable_pool`](#orderbook_pool_stable_pool)
 -  [Function `registered_pool`](#orderbook_pool_registered_pool)
+-  [Function `execution_taker_fee`](#orderbook_pool_execution_taker_fee)
 -  [Function `get_quote_quantity_out`](#orderbook_pool_get_quote_quantity_out)
 -  [Function `get_base_quantity_out`](#orderbook_pool_get_base_quantity_out)
--  [Function `get_quote_quantity_out_input_fee`](#orderbook_pool_get_quote_quantity_out_input_fee)
--  [Function `get_base_quantity_out_input_fee`](#orderbook_pool_get_base_quantity_out_input_fee)
+-  [Function `get_quote_quantity_out_trading_asset_fee`](#orderbook_pool_get_quote_quantity_out_trading_asset_fee)
+-  [Function `get_base_quantity_out_trading_asset_fee`](#orderbook_pool_get_base_quantity_out_trading_asset_fee)
 -  [Function `get_quantity_out`](#orderbook_pool_get_quantity_out)
--  [Function `get_quantity_out_input_fee`](#orderbook_pool_get_quantity_out_input_fee)
+-  [Function `filled_amounts`](#orderbook_pool_filled_amounts)
+-  [Function `book_quantity_out`](#orderbook_pool_book_quantity_out)
+-  [Function `get_quantity_out_trading_asset_fee`](#orderbook_pool_get_quantity_out_trading_asset_fee)
+-  [Function `net_output`](#orderbook_pool_net_output)
+-  [Function `quote_pay_with_myso`](#orderbook_pool_quote_pay_with_myso)
+-  [Function `quote_fee_asset`](#orderbook_pool_quote_fee_asset)
+-  [Function `quote_fee_amount`](#orderbook_pool_quote_fee_amount)
+-  [Function `quote_gross_base_out`](#orderbook_pool_quote_gross_base_out)
+-  [Function `quote_net_base_out`](#orderbook_pool_quote_net_base_out)
+-  [Function `quote_gross_quote_out`](#orderbook_pool_quote_gross_quote_out)
+-  [Function `quote_net_quote_out`](#orderbook_pool_quote_net_quote_out)
+-  [Function `quote_myso_required`](#orderbook_pool_quote_myso_required)
+-  [Function `quote_swap`](#orderbook_pool_quote_swap)
 -  [Function `get_base_quantity_in`](#orderbook_pool_get_base_quantity_in)
 -  [Function `get_quote_quantity_in`](#orderbook_pool_get_quote_quantity_in)
+-  [Function `quantity_in_with_execution_fee`](#orderbook_pool_quantity_in_with_execution_fee)
 -  [Function `mid_price`](#orderbook_pool_mid_price)
 -  [Function `account_open_orders`](#orderbook_pool_account_open_orders)
 -  [Function `get_level2_range`](#orderbook_pool_get_level2_range)
@@ -87,11 +88,7 @@ Public-facing interface for the package.
 -  [Function `pool_book_params`](#orderbook_pool_pool_book_params)
 -  [Function `account_exists`](#orderbook_pool_account_exists)
 -  [Function `account`](#orderbook_pool_account)
--  [Function `quorum`](#orderbook_pool_quorum)
 -  [Function `id`](#orderbook_pool_id)
--  [Function `get_referral_balances`](#orderbook_pool_get_referral_balances)
--  [Function `get_pool_referral_balances`](#orderbook_pool_get_pool_referral_balances)
--  [Function `pool_referral_multiplier`](#orderbook_pool_pool_referral_multiplier)
 -  [Function `create_pool`](#orderbook_pool_create_pool)
 -  [Function `bids`](#orderbook_pool_bids)
 -  [Function `asks`](#orderbook_pool_asks)
@@ -99,7 +96,8 @@ Public-facing interface for the package.
 -  [Function `load_inner_mut`](#orderbook_pool_load_inner_mut)
 -  [Function `load_ewma_state`](#orderbook_pool_load_ewma_state)
 -  [Function `place_order_int`](#orderbook_pool_place_order_int)
--  [Function `process_referral_fees`](#orderbook_pool_process_referral_fees)
+-  [Function `pay_ecosystem_fees`](#orderbook_pool_pay_ecosystem_fees)
+-  [Function `pay_fee`](#orderbook_pool_pay_fee)
 -  [Function `update_ewma_state`](#orderbook_pool_update_ewma_state)
 
 
@@ -247,6 +245,12 @@ Public-facing interface for the package.
 </dt>
 <dd>
 </dd>
+<dt>
+<code>ecosystem_treasury: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+ Bound Social treasury identity; the payout wallet is resolved per transaction.
+</dd>
 </dl>
 
 
@@ -282,6 +286,12 @@ Public-facing interface for the package.
 <code>maker_fee: u64</code>
 </dt>
 <dd>
+</dd>
+<dt>
+<code>maker_rebate_share: u64</code>
+</dt>
+<dd>
+ Share of each fill's taker fee credited to the filled maker, scaled by 1e9.
 </dd>
 <dt>
 <code>tick_size: u64</code>
@@ -359,13 +369,15 @@ Public-facing interface for the package.
 
 </details>
 
-<a name="orderbook_pool_MysoBurned"></a>
+<a name="orderbook_pool_UnrebatedFeesAccrued"></a>
 
-## Struct `MysoBurned`
+## Struct `UnrebatedFeesAccrued`
+
+Emitted once per trade that charged fees: the part of those fees not credited to makers,
+paid to the ecosystem wallet in the same transaction.
 
 
-
-<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/pool.md#orderbook_pool_MysoBurned">MysoBurned</a>&lt;<b>phantom</b> BaseAsset, <b>phantom</b> QuoteAsset&gt; <b>has</b> <b>copy</b>, drop, store
+<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/pool.md#orderbook_pool_UnrebatedFeesAccrued">UnrebatedFeesAccrued</a> <b>has</b> <b>copy</b>, drop
 </code></pre>
 
 
@@ -381,79 +393,17 @@ Public-facing interface for the package.
 <dd>
 </dd>
 <dt>
-<code>myso_burned: u64</code>
-</dt>
-<dd>
-</dd>
-</dl>
-
-
-</details>
-
-<a name="orderbook_pool_ReferralRewards"></a>
-
-## Struct `ReferralRewards`
-
-
-
-<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/pool.md#orderbook_pool_ReferralRewards">ReferralRewards</a>&lt;<b>phantom</b> BaseAsset, <b>phantom</b> QuoteAsset&gt; <b>has</b> store
-</code></pre>
-
-
-
-<details>
-<summary>Fields</summary>
-
-
-<dl>
-<dt>
-<code>multiplier: u64</code>
+<code>recipient: <b>address</b></code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>base: <a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;BaseAsset&gt;</code>
+<code>base_type: <a href="../std/type_name.md#std_type_name_TypeName">std::type_name::TypeName</a></code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>quote: <a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;QuoteAsset&gt;</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>myso: <a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;</code>
-</dt>
-<dd>
-</dd>
-</dl>
-
-
-</details>
-
-<a name="orderbook_pool_ReferralClaimedEvent"></a>
-
-## Struct `ReferralClaimedEvent`
-
-
-
-<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/pool.md#orderbook_pool_ReferralClaimedEvent">ReferralClaimedEvent</a>&lt;<b>phantom</b> BaseAsset, <b>phantom</b> QuoteAsset&gt; <b>has</b> <b>copy</b>, drop, store
-</code></pre>
-
-
-
-<details>
-<summary>Fields</summary>
-
-
-<dl>
-<dt>
-<code>referral_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>owner: <b>address</b></code>
+<code>quote_type: <a href="../std/type_name.md#std_type_name_TypeName">std::type_name::TypeName</a></code>
 </dt>
 <dd>
 </dd>
@@ -477,13 +427,13 @@ Public-facing interface for the package.
 
 </details>
 
-<a name="orderbook_pool_ReferralClaimed"></a>
+<a name="orderbook_pool_TradeQuote"></a>
 
-## Struct `ReferralClaimed`
+## Struct `TradeQuote`
 
 
 
-<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/pool.md#orderbook_pool_ReferralClaimed">ReferralClaimed</a> <b>has</b> <b>copy</b>, drop, store
+<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a> <b>has</b> <b>copy</b>, drop
 </code></pre>
 
 
@@ -494,78 +444,42 @@ Public-facing interface for the package.
 
 <dl>
 <dt>
-<code>pool_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+<code>pay_with_myso: bool</code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>referral_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+<code>fee_asset: u8</code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>owner: <b>address</b></code>
+<code>fee_amount: u64</code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>base_amount: u64</code>
+<code>gross_base_out: u64</code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>quote_amount: u64</code>
+<code>net_base_out: u64</code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>myso_amount: u64</code>
-</dt>
-<dd>
-</dd>
-</dl>
-
-
-</details>
-
-<a name="orderbook_pool_ReferralFeeEvent"></a>
-
-## Struct `ReferralFeeEvent`
-
-
-
-<pre><code><b>public</b> <b>struct</b> <a href="../orderbook/pool.md#orderbook_pool_ReferralFeeEvent">ReferralFeeEvent</a> <b>has</b> <b>copy</b>, drop, store
-</code></pre>
-
-
-
-<details>
-<summary>Fields</summary>
-
-
-<dl>
-<dt>
-<code>pool_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+<code>gross_quote_out: u64</code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>referral_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+<code>net_quote_out: u64</code>
 </dt>
 <dd>
 </dd>
 <dt>
-<code>base_fee: u64</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>quote_fee: u64</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>myso_fee: u64</code>
+<code>myso_required: u64</code>
 </dt>
 <dd>
 </dd>
@@ -678,15 +592,6 @@ Public-facing interface for the package.
 
 
 
-<a name="orderbook_pool_EInvalidStake"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/pool.md#orderbook_pool_EInvalidStake">EInvalidStake</a>: u64 = 13;
-</code></pre>
-
-
-
 <a name="orderbook_pool_EPoolNotRegistered"></a>
 
 
@@ -701,15 +606,6 @@ Public-facing interface for the package.
 
 
 <pre><code><b>const</b> <a href="../orderbook/pool.md#orderbook_pool_EPoolCannotBeBothWhitelistedAndStable">EPoolCannotBeBothWhitelistedAndStable</a>: u64 = 15;
-</code></pre>
-
-
-
-<a name="orderbook_pool_EInvalidReferralMultiplier"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/pool.md#orderbook_pool_EInvalidReferralMultiplier">EInvalidReferralMultiplier</a>: u64 = 16;
 </code></pre>
 
 
@@ -741,24 +637,6 @@ Public-facing interface for the package.
 
 
 
-<a name="orderbook_pool_EWrongPoolReferral"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/pool.md#orderbook_pool_EWrongPoolReferral">EWrongPoolReferral</a>: u64 = 20;
-</code></pre>
-
-
-
-<a name="orderbook_pool_ETreasuryNotConfigured"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/pool.md#orderbook_pool_ETreasuryNotConfigured">ETreasuryNotConfigured</a>: u64 = 21;
-</code></pre>
-
-
-
 <a name="orderbook_pool_create_permissionless_pool"></a>
 
 ## Function `create_permissionless_pool`
@@ -766,11 +644,11 @@ Public-facing interface for the package.
 Create a new pool. The pool is registered in the registry.
 Checks are performed to ensure the tick size, lot size,
 and min size are valid.
-The creation fee is transferred to the treasury address.
+The creation fee is transferred to the ecosystem treasury.
 Returns the id of the pool created
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_permissionless_pool">create_permissionless_pool</a>&lt;BaseAsset, QuoteAsset&gt;(<a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, tick_size: u64, lot_size: u64, min_size: u64, creation_fee: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_permissionless_pool">create_permissionless_pool</a>&lt;BaseAsset, QuoteAsset&gt;(<a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, tick_size: u64, lot_size: u64, min_size: u64, creation_fee: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
 </code></pre>
 
 
@@ -781,6 +659,7 @@ Returns the id of the pool created
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_permissionless_pool">create_permissionless_pool</a>&lt;BaseAsset, QuoteAsset&gt;(
     <a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> Registry,
+    fee_route: &FeeRecipient,
     tick_size: u64,
     lot_size: u64,
     min_size: u64,
@@ -794,6 +673,7 @@ Returns the id of the pool created
     <b>let</b> <a href="../orderbook/pool.md#orderbook_pool_stable_pool">stable_pool</a> = <a href="../orderbook/registry.md#orderbook_registry">registry</a>.is_stablecoin(base_type) && <a href="../orderbook/registry.md#orderbook_registry">registry</a>.is_stablecoin(quote_type);
     <a href="../orderbook/pool.md#orderbook_pool_create_pool">create_pool</a>&lt;BaseAsset, QuoteAsset&gt;(
         <a href="../orderbook/registry.md#orderbook_registry">registry</a>,
+        fee_route,
         tick_size,
         lot_size,
         min_size,
@@ -814,11 +694,10 @@ Returns the id of the pool created
 ## Function `place_limit_order`
 
 Place a limit order. Quantity is in base asset terms.
-For current version pay_with_myso must be true, so the fee will be paid with
-MYSO tokens.
+<code>pay_with_myso</code> selects native MYSO or the asset the order receives.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_limit_order">place_limit_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, client_order_id: u64, order_type: u8, self_matching_option: u8, price: u64, quantity: u64, is_bid: bool, pay_with_myso: bool, expire_timestamp: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/order_info.md#orderbook_order_info_OrderInfo">orderbook::order_info::OrderInfo</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_limit_order">place_limit_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, client_order_id: u64, order_type: u8, self_matching_option: u8, price: u64, quantity: u64, is_bid: bool, pay_with_myso: bool, expire_timestamp: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/order_info.md#orderbook_order_info_OrderInfo">orderbook::order_info::OrderInfo</a>
 </code></pre>
 
 
@@ -829,6 +708,7 @@ MYSO tokens.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_limit_order">place_limit_order</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
     trade_proof: &TradeProof,
     client_order_id: u64,
@@ -840,9 +720,10 @@ MYSO tokens.
     pay_with_myso: bool,
     expire_timestamp: u64,
     clock: &Clock,
-    ctx: &TxContext,
+    ctx: &<b>mut</b> TxContext,
 ): OrderInfo {
     self.<a href="../orderbook/pool.md#orderbook_pool_place_order_int">place_order_int</a>(
+        fee_route,
         <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>,
         trade_proof,
         client_order_id,
@@ -874,7 +755,7 @@ a price of MAX_PRICE for bids and MIN_PRICE for asks. Any quantity not
 filled is cancelled.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_market_order">place_market_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, client_order_id: u64, self_matching_option: u8, quantity: u64, is_bid: bool, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/order_info.md#orderbook_order_info_OrderInfo">orderbook::order_info::OrderInfo</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_market_order">place_market_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, client_order_id: u64, self_matching_option: u8, quantity: u64, is_bid: bool, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/order_info.md#orderbook_order_info_OrderInfo">orderbook::order_info::OrderInfo</a>
 </code></pre>
 
 
@@ -885,6 +766,7 @@ filled is cancelled.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_market_order">place_market_order</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
     trade_proof: &TradeProof,
     client_order_id: u64,
@@ -893,9 +775,10 @@ filled is cancelled.
     is_bid: bool,
     pay_with_myso: bool,
     clock: &Clock,
-    ctx: &TxContext,
+    ctx: &<b>mut</b> TxContext,
 ): OrderInfo {
     self.<a href="../orderbook/pool.md#orderbook_pool_place_order_int">place_order_int</a>(
+        fee_route,
         <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>,
         trade_proof,
         client_order_id,
@@ -927,7 +810,7 @@ base, quote, and myso. Some base quantity may be left over, if the
 input quantity is not divisible by lot size.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_base_for_quote">swap_exact_base_for_quote</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, myso_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, min_quote_out: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_base_for_quote">swap_exact_base_for_quote</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, myso_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, min_quote_out: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
 </code></pre>
 
 
@@ -938,18 +821,22 @@ input quantity is not divisible by lot size.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_base_for_quote">swap_exact_base_for_quote</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     base_in: Coin&lt;BaseAsset&gt;,
     myso_in: Coin&lt;MYSO&gt;,
     min_quote_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;, Coin&lt;MYSO&gt;) {
     <b>let</b> quote_in = coin::zero(ctx);
     self.<a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity">swap_exact_quantity</a>(
+        fee_route,
         base_in,
         quote_in,
         myso_in,
         min_quote_out,
+        pay_with_myso,
         clock,
         ctx,
     )
@@ -965,10 +852,10 @@ input quantity is not divisible by lot size.
 ## Function `swap_exact_base_for_quote_with_manager`
 
 Swap exact base for quote with a <code><a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a></code>.
-Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
+<code>pay_with_myso</code> selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_base_for_quote_with_manager">swap_exact_base_for_quote_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeCap">orderbook::balance_manager::TradeCap</a>, deposit_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_DepositCap">orderbook::balance_manager::DepositCap</a>, withdraw_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_WithdrawCap">orderbook::balance_manager::WithdrawCap</a>, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, min_quote_out: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_base_for_quote_with_manager">swap_exact_base_for_quote_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeCap">orderbook::balance_manager::TradeCap</a>, deposit_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_DepositCap">orderbook::balance_manager::DepositCap</a>, withdraw_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_WithdrawCap">orderbook::balance_manager::WithdrawCap</a>, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, min_quote_out: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;)
 </code></pre>
 
 
@@ -979,17 +866,20 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_base_for_quote_with_manager">swap_exact_base_for_quote_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
     trade_cap: &TradeCap,
     deposit_cap: &DepositCap,
     withdraw_cap: &WithdrawCap,
     base_in: Coin&lt;BaseAsset&gt;,
     min_quote_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;) {
     <b>let</b> quote_in = coin::zero(ctx);
     self.<a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity_with_manager">swap_exact_quantity_with_manager</a>(
+        fee_route,
         <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>,
         trade_cap,
         deposit_cap,
@@ -997,6 +887,7 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
         base_in,
         quote_in,
         min_quote_out,
+        pay_with_myso,
         clock,
         ctx,
     )
@@ -1017,7 +908,7 @@ base, quote, and myso. Some quote quantity may be left over if the
 input quantity is not divisible by lot size.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quote_for_base">swap_exact_quote_for_base</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, myso_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, min_base_out: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quote_for_base">swap_exact_quote_for_base</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, myso_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, min_base_out: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
 </code></pre>
 
 
@@ -1028,18 +919,22 @@ input quantity is not divisible by lot size.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quote_for_base">swap_exact_quote_for_base</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     quote_in: Coin&lt;QuoteAsset&gt;,
     myso_in: Coin&lt;MYSO&gt;,
     min_base_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;, Coin&lt;MYSO&gt;) {
     <b>let</b> base_in = coin::zero(ctx);
     self.<a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity">swap_exact_quantity</a>(
+        fee_route,
         base_in,
         quote_in,
         myso_in,
         min_base_out,
+        pay_with_myso,
         clock,
         ctx,
     )
@@ -1055,10 +950,10 @@ input quantity is not divisible by lot size.
 ## Function `swap_exact_quote_for_base_with_manager`
 
 Swap exact quote for base with a <code><a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a></code>.
-Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
+<code>pay_with_myso</code> selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quote_for_base_with_manager">swap_exact_quote_for_base_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeCap">orderbook::balance_manager::TradeCap</a>, deposit_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_DepositCap">orderbook::balance_manager::DepositCap</a>, withdraw_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_WithdrawCap">orderbook::balance_manager::WithdrawCap</a>, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, min_base_out: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quote_for_base_with_manager">swap_exact_quote_for_base_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeCap">orderbook::balance_manager::TradeCap</a>, deposit_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_DepositCap">orderbook::balance_manager::DepositCap</a>, withdraw_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_WithdrawCap">orderbook::balance_manager::WithdrawCap</a>, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, min_base_out: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;)
 </code></pre>
 
 
@@ -1069,17 +964,20 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quote_for_base_with_manager">swap_exact_quote_for_base_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
     trade_cap: &TradeCap,
     deposit_cap: &DepositCap,
     withdraw_cap: &WithdrawCap,
     quote_in: Coin&lt;QuoteAsset&gt;,
     min_base_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;) {
     <b>let</b> base_in = coin::zero(ctx);
     self.<a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity_with_manager">swap_exact_quantity_with_manager</a>(
+        fee_route,
         <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>,
         trade_cap,
         deposit_cap,
@@ -1087,6 +985,7 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
         base_in,
         quote_in,
         min_base_out,
+        pay_with_myso,
         clock,
         ctx,
     )
@@ -1104,7 +1003,7 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
 Swap exact quantity without needing a balance_manager.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity">swap_exact_quantity</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, myso_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, min_out: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity">swap_exact_quantity</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, myso_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, min_out: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
 </code></pre>
 
 
@@ -1115,37 +1014,24 @@ Swap exact quantity without needing a balance_manager.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity">swap_exact_quantity</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     base_in: Coin&lt;BaseAsset&gt;,
     quote_in: Coin&lt;QuoteAsset&gt;,
     myso_in: Coin&lt;MYSO&gt;,
     min_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;, Coin&lt;MYSO&gt;) {
     <b>let</b> <b>mut</b> base_quantity = base_in.value();
     <b>let</b> quote_quantity = quote_in.value();
-    <b>let</b> taker_fee = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>().taker_fee();
-    <b>let</b> input_fee_rate = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(
-        taker_fee,
-        <a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>(),
-    );
     <b>assert</b>!((base_quantity &gt; 0) != (quote_quantity &gt; 0), <a href="../orderbook/pool.md#orderbook_pool_EInvalidQuantityIn">EInvalidQuantityIn</a>);
-    <b>let</b> pay_with_myso = myso_in.value() &gt; 0;
     <b>let</b> is_bid = quote_quantity &gt; 0;
     <b>if</b> (is_bid) {
-        (base_quantity, _, _) = <b>if</b> (pay_with_myso) {
-            self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(0, quote_quantity, clock)
-        } <b>else</b> {
-            self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_input_fee">get_quantity_out_input_fee</a>(0, quote_quantity, clock)
-        }
+        (base_quantity, _, _) =
+            self.<a href="../orderbook/pool.md#orderbook_pool_book_quantity_out">book_quantity_out</a>(0, quote_quantity, pay_with_myso, clock);
     } <b>else</b> {
-        <b>if</b> (!pay_with_myso) {
-            base_quantity =
-                <a href="../orderbook/math.md#orderbook_math_div">math::div</a>(
-                    base_quantity,
-                    <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() + input_fee_rate,
-                );
-        }
+        base_quantity = base_quantity - base_quantity % self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/book.md#orderbook_book">book</a>.lot_size();
     };
     base_quantity = base_quantity - base_quantity % self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/book.md#orderbook_book">book</a>.lot_size();
     <b>if</b> (base_quantity &lt; self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/book.md#orderbook_book">book</a>.min_size()) {
@@ -1157,6 +1043,7 @@ Swap exact quantity without needing a balance_manager.
     temp_balance_manager.deposit(quote_in, ctx);
     temp_balance_manager.deposit(myso_in, ctx);
     self.<a href="../orderbook/pool.md#orderbook_pool_place_market_order">place_market_order</a>(
+        fee_route,
         &<b>mut</b> temp_balance_manager,
         &trade_proof,
         0,
@@ -1189,10 +1076,10 @@ Swap exact quantity without needing a balance_manager.
 ## Function `swap_exact_quantity_with_manager`
 
 Swap exact quantity with a <code><a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a></code>.
-Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
+<code>pay_with_myso</code> selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity_with_manager">swap_exact_quantity_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeCap">orderbook::balance_manager::TradeCap</a>, deposit_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_DepositCap">orderbook::balance_manager::DepositCap</a>, withdraw_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_WithdrawCap">orderbook::balance_manager::WithdrawCap</a>, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, min_out: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity_with_manager">swap_exact_quantity_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeCap">orderbook::balance_manager::TradeCap</a>, deposit_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_DepositCap">orderbook::balance_manager::DepositCap</a>, withdraw_cap: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_WithdrawCap">orderbook::balance_manager::WithdrawCap</a>, base_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, quote_in: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, min_out: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;)
 </code></pre>
 
 
@@ -1203,6 +1090,7 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_swap_exact_quantity_with_manager">swap_exact_quantity_with_manager</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
     trade_cap: &TradeCap,
     deposit_cap: &DepositCap,
@@ -1210,6 +1098,7 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
     base_in: Coin&lt;BaseAsset&gt;,
     quote_in: Coin&lt;QuoteAsset&gt;,
     min_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;) {
@@ -1219,7 +1108,8 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
     <b>assert</b>!((adjusted_base_quantity &gt; 0) != (quote_quantity &gt; 0), <a href="../orderbook/pool.md#orderbook_pool_EInvalidQuantityIn">EInvalidQuantityIn</a>);
     <b>let</b> is_bid = quote_quantity &gt; 0;
     <b>if</b> (is_bid) {
-        (adjusted_base_quantity, _, _) = self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(0, quote_quantity, clock)
+        (adjusted_base_quantity, _, _) =
+            self.<a href="../orderbook/pool.md#orderbook_pool_book_quantity_out">book_quantity_out</a>(0, quote_quantity, pay_with_myso, clock);
     } <b>else</b> {
         adjusted_base_quantity =
             adjusted_base_quantity - adjusted_base_quantity % self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/book.md#orderbook_book">book</a>.lot_size();
@@ -1231,22 +1121,28 @@ Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
     <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.deposit_with_cap(deposit_cap, quote_in, ctx);
     <b>let</b> trade_proof = <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.generate_proof_as_trader(trade_cap, ctx);
     <b>let</b> <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a> = self.<a href="../orderbook/pool.md#orderbook_pool_place_market_order">place_market_order</a>(
+        fee_route,
         <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>,
         &trade_proof,
         0,
         <a href="../orderbook/constants.md#orderbook_constants_self_matching_allowed">constants::self_matching_allowed</a>(),
         adjusted_base_quantity,
         is_bid,
-        <b>true</b>,
+        pay_with_myso,
         clock,
         ctx,
     );
+    <b>let</b> output_fee = <b>if</b> (<a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.fee_is_myso()) {
+        0
+    } <b>else</b> {
+        <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.paid_fees()
+    };
     <b>let</b> (base_out_quantity, quote_out_quantity) = <b>if</b> (is_bid) {
         <b>let</b> quote_left = quote_quantity - <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.cumulative_quote_quantity();
-        (<a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.executed_quantity(), quote_left)
+        (<a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.executed_quantity() - output_fee, quote_left)
     } <b>else</b> {
         <b>let</b> base_left = base_quantity - <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.executed_quantity();
-        (base_left, <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.cumulative_quote_quantity())
+        (base_left, <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.cumulative_quote_quantity() - output_fee)
     };
     <b>let</b> base_out = <b>if</b> (base_out_quantity &gt; 0) {
         <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.withdraw_with_cap(withdraw_cap, base_out_quantity, ctx)
@@ -1519,203 +1415,6 @@ Withdraw settled amounts permissionlessly to the <code><a href="../orderbook/bal
 
 </details>
 
-<a name="orderbook_pool_stake"></a>
-
-## Function `stake`
-
-Stake MYSO tokens to the pool. The balance_manager must have enough MYSO
-tokens.
-The balance_manager's data is updated with the staked amount.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_stake">stake</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, amount: u64, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_stake">stake</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
-    trade_proof: &TradeProof,
-    amount: u64,
-    ctx: &TxContext,
-) {
-    <b>assert</b>!(amount &gt; 0, <a href="../orderbook/pool.md#orderbook_pool_EInvalidStake">EInvalidStake</a>);
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
-    <b>let</b> (settled, owed) = self.<a href="../orderbook/state.md#orderbook_state">state</a>.process_stake(self.pool_id, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(), amount, ctx);
-    self.<a href="../orderbook/vault.md#orderbook_vault">vault</a>.settle_balance_manager(settled, owed, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>, trade_proof);
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_unstake"></a>
-
-## Function `unstake`
-
-Unstake MYSO tokens from the pool. The balance_manager must have enough
-staked MYSO tokens.
-The balance_manager's data is updated with the unstaked amount.
-Balance is transferred to the balance_manager immediately.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_unstake">unstake</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_unstake">unstake</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
-    trade_proof: &TradeProof,
-    ctx: &TxContext,
-) {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
-    <b>let</b> (settled, owed) = self.<a href="../orderbook/state.md#orderbook_state">state</a>.process_unstake(self.pool_id, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(), ctx);
-    self.<a href="../orderbook/vault.md#orderbook_vault">vault</a>.settle_balance_manager(settled, owed, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>, trade_proof);
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_submit_proposal"></a>
-
-## Function `submit_proposal`
-
-Submit a proposal to change the taker fee, maker fee, and stake required.
-The balance_manager must have enough staked MYSO tokens to participate.
-Each balance_manager can only submit one proposal per epoch.
-If the maximum proposal is reached, the proposal with the lowest vote is
-removed.
-If the balance_manager has less voting power than the lowest voted proposal,
-the proposal is not added.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_submit_proposal">submit_proposal</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, taker_fee: u64, maker_fee: u64, stake_required: u64, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_submit_proposal">submit_proposal</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
-    trade_proof: &TradeProof,
-    taker_fee: u64,
-    maker_fee: u64,
-    stake_required: u64,
-    ctx: &TxContext,
-) {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.validate_proof(trade_proof);
-    self
-        .<a href="../orderbook/state.md#orderbook_state">state</a>
-        .process_proposal(
-            self.pool_id,
-            <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(),
-            taker_fee,
-            maker_fee,
-            stake_required,
-            ctx,
-        );
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_vote"></a>
-
-## Function `vote`
-
-Vote on a proposal. The balance_manager must have enough staked MYSO tokens
-to participate.
-Full voting power of the balance_manager is used.
-Voting for a new proposal will remove the vote from the previous proposal.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_vote">vote</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, proposal_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_vote">vote</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
-    trade_proof: &TradeProof,
-    proposal_id: ID,
-    ctx: &TxContext,
-) {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.validate_proof(trade_proof);
-    self.<a href="../orderbook/state.md#orderbook_state">state</a>.process_vote(self.pool_id, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(), proposal_id, ctx);
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_claim_rebates"></a>
-
-## Function `claim_rebates`
-
-Claim the rewards for the balance_manager. The balance_manager must have
-rewards to claim.
-The balance_manager's data is updated with the claimed rewards.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_claim_rebates">claim_rebates</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_claim_rebates">claim_rebates</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
-    trade_proof: &TradeProof,
-    ctx: &TxContext,
-) {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
-    <b>let</b> (settled, owed) = self
-        .<a href="../orderbook/state.md#orderbook_state">state</a>
-        .process_claim_rebates&lt;BaseAsset, QuoteAsset&gt;(
-            self.pool_id,
-            <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>,
-            ctx,
-        );
-    self.<a href="../orderbook/vault.md#orderbook_vault">vault</a>.settle_balance_manager(settled, owed, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>, trade_proof);
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_pool_borrow_flashloan_base"></a>
 
 ## Function `borrow_flashloan_base`
@@ -1926,257 +1625,6 @@ Allows for the calculation of myso price per base asset.
 
 </details>
 
-<a name="orderbook_pool_burn_myso"></a>
-
-## Function `burn_myso`
-
-Burns MYSO tokens from the pool by transferring to the zero address.
-Amount to burn is within history.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_burn_myso">burn_myso</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_burn_myso">burn_myso</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    ctx: &<b>mut</b> TxContext,
-): u64 {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
-    <b>let</b> balance_to_burn = self.<a href="../orderbook/state.md#orderbook_state">state</a>.history_mut().reset_balance_to_burn();
-    <b>let</b> myso_to_burn = self.<a href="../orderbook/vault.md#orderbook_vault">vault</a>.withdraw_myso_to_burn(balance_to_burn).into_coin(ctx);
-    <b>let</b> amount_burned = myso_to_burn.value();
-    transfer::public_transfer(myso_to_burn, @0x0);
-    event::emit(<a href="../orderbook/pool.md#orderbook_pool_MysoBurned">MysoBurned</a>&lt;BaseAsset, QuoteAsset&gt; {
-        pool_id: self.pool_id,
-        myso_burned: amount_burned,
-    });
-    amount_burned
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_mint_referral"></a>
-
-## Function `mint_referral`
-
-Mint a OrderbookReferral and set the additional bps for the referral.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_mint_referral">mint_referral</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, multiplier: u64, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_mint_referral">mint_referral</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    multiplier: u64,
-    ctx: &<b>mut</b> TxContext,
-): ID {
-    <b>assert</b>!(multiplier &lt;= <a href="../orderbook/constants.md#orderbook_constants_referral_max_multiplier">constants::referral_max_multiplier</a>(), <a href="../orderbook/pool.md#orderbook_pool_EInvalidReferralMultiplier">EInvalidReferralMultiplier</a>);
-    <b>assert</b>!(multiplier % <a href="../orderbook/constants.md#orderbook_constants_referral_multiplier">constants::referral_multiplier</a>() == 0, <a href="../orderbook/pool.md#orderbook_pool_EInvalidReferralMultiplier">EInvalidReferralMultiplier</a>);
-    <b>let</b> _ = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>let</b> referral_id = <a href="../orderbook/balance_manager.md#orderbook_balance_manager_mint_referral">balance_manager::mint_referral</a>(self.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(), ctx);
-    self
-        .<a href="../orderbook/pool.md#orderbook_pool_id">id</a>
-        .add(
-            referral_id,
-            <a href="../orderbook/pool.md#orderbook_pool_ReferralRewards">ReferralRewards</a>&lt;BaseAsset, QuoteAsset&gt; {
-                multiplier,
-                base: balance::zero(),
-                quote: balance::zero(),
-                myso: balance::zero(),
-            },
-        );
-    referral_id
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_update_referral_multiplier"></a>
-
-## Function `update_referral_multiplier`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_update_referral_multiplier">update_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(_self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, _referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookReferral">orderbook::balance_manager::OrderbookReferral</a>, _multiplier: u64)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_update_referral_multiplier">update_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(
-    _self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    _referral: &OrderbookReferral,
-    _multiplier: u64,
-) {
-    <b>abort</b> 1337
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_update_orderbook_referral_multiplier"></a>
-
-## Function `update_orderbook_referral_multiplier`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_update_orderbook_referral_multiplier">update_orderbook_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(_self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, _referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookReferral">orderbook::balance_manager::OrderbookReferral</a>, _multiplier: u64, _ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_update_orderbook_referral_multiplier">update_orderbook_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(
-    _self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    _referral: &OrderbookReferral,
-    _multiplier: u64,
-    _ctx: &TxContext,
-) {
-    <b>abort</b>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_update_pool_referral_multiplier"></a>
-
-## Function `update_pool_referral_multiplier`
-
-Update the multiplier for the referral.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_update_pool_referral_multiplier">update_pool_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookPoolReferral">orderbook::balance_manager::OrderbookPoolReferral</a>, multiplier: u64, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_update_pool_referral_multiplier">update_pool_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    referral: &OrderbookPoolReferral,
-    multiplier: u64,
-    ctx: &TxContext,
-) {
-    <b>let</b> _ = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    referral.assert_referral_owner(ctx);
-    <b>assert</b>!(multiplier &lt;= <a href="../orderbook/constants.md#orderbook_constants_referral_max_multiplier">constants::referral_max_multiplier</a>(), <a href="../orderbook/pool.md#orderbook_pool_EInvalidReferralMultiplier">EInvalidReferralMultiplier</a>);
-    <b>assert</b>!(multiplier % <a href="../orderbook/constants.md#orderbook_constants_referral_multiplier">constants::referral_multiplier</a>() == 0, <a href="../orderbook/pool.md#orderbook_pool_EInvalidReferralMultiplier">EInvalidReferralMultiplier</a>);
-    <b>let</b> referral_id = object::id(referral);
-    <b>let</b> referral_rewards: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_ReferralRewards">ReferralRewards</a>&lt;BaseAsset, QuoteAsset&gt; = self
-        .<a href="../orderbook/pool.md#orderbook_pool_id">id</a>
-        .borrow_mut(referral_id);
-    referral_rewards.multiplier = multiplier;
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_claim_referral_rewards"></a>
-
-## Function `claim_referral_rewards`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_claim_referral_rewards">claim_referral_rewards</a>&lt;BaseAsset, QuoteAsset&gt;(_self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, _referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookReferral">orderbook::balance_manager::OrderbookReferral</a>, _ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_claim_referral_rewards">claim_referral_rewards</a>&lt;BaseAsset, QuoteAsset&gt;(
-    _self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    _referral: &OrderbookReferral,
-    _ctx: &<b>mut</b> TxContext,
-): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;, Coin&lt;MYSO&gt;) {
-    <b>abort</b>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_claim_pool_referral_rewards"></a>
-
-## Function `claim_pool_referral_rewards`
-
-Claim the rewards for the referral.
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_claim_pool_referral_rewards">claim_pool_referral_rewards</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookPoolReferral">orderbook::balance_manager::OrderbookPoolReferral</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (<a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;BaseAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;QuoteAsset&gt;, <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_claim_pool_referral_rewards">claim_pool_referral_rewards</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    referral: &OrderbookPoolReferral,
-    ctx: &<b>mut</b> TxContext,
-): (Coin&lt;BaseAsset&gt;, Coin&lt;QuoteAsset&gt;, Coin&lt;MYSO&gt;) {
-    <b>let</b> _ = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    referral.assert_referral_owner(ctx);
-    <b>let</b> referral_id = object::id(referral);
-    <b>let</b> referral_rewards: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_ReferralRewards">ReferralRewards</a>&lt;BaseAsset, QuoteAsset&gt; = self
-        .<a href="../orderbook/pool.md#orderbook_pool_id">id</a>
-        .borrow_mut(referral_id);
-    <b>let</b> base = referral_rewards.base.withdraw_all().into_coin(ctx);
-    <b>let</b> quote = referral_rewards.quote.withdraw_all().into_coin(ctx);
-    <b>let</b> myso_rewards = referral_rewards.myso.withdraw_all().into_coin(ctx);
-    event::emit(<a href="../orderbook/pool.md#orderbook_pool_ReferralClaimed">ReferralClaimed</a> {
-        pool_id: self.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(),
-        referral_id,
-        owner: ctx.sender(),
-        base_amount: base.value(),
-        quote_amount: quote.value(),
-        myso_amount: myso_rewards.value(),
-    });
-    (base, quote, myso_rewards)
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_pool_create_pool_admin"></a>
 
 ## Function `create_pool_admin`
@@ -2187,7 +1635,7 @@ valid.
 Returns the id of the pool created
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_pool_admin">create_pool_admin</a>&lt;BaseAsset, QuoteAsset&gt;(<a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, tick_size: u64, lot_size: u64, min_size: u64, whitelisted_pool: bool, <a href="../orderbook/pool.md#orderbook_pool_stable_pool">stable_pool</a>: bool, _cap: &<a href="../orderbook/registry.md#orderbook_registry_OrderbookAdminCap">orderbook::registry::OrderbookAdminCap</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_pool_admin">create_pool_admin</a>&lt;BaseAsset, QuoteAsset&gt;(<a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, tick_size: u64, lot_size: u64, min_size: u64, whitelisted_pool: bool, <a href="../orderbook/pool.md#orderbook_pool_stable_pool">stable_pool</a>: bool, _cap: &<a href="../orderbook/registry.md#orderbook_registry_OrderbookAdminCap">orderbook::registry::OrderbookAdminCap</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
 </code></pre>
 
 
@@ -2198,6 +1646,7 @@ Returns the id of the pool created
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_pool_admin">create_pool_admin</a>&lt;BaseAsset, QuoteAsset&gt;(
     <a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> Registry,
+    fee_route: &FeeRecipient,
     tick_size: u64,
     lot_size: u64,
     min_size: u64,
@@ -2209,6 +1658,7 @@ Returns the id of the pool created
     <b>let</b> creation_fee = coin::zero(ctx);
     <a href="../orderbook/pool.md#orderbook_pool_create_pool">create_pool</a>&lt;BaseAsset, QuoteAsset&gt;(
         <a href="../orderbook/registry.md#orderbook_registry">registry</a>,
+        fee_route,
         tick_size,
         lot_size,
         min_size,
@@ -2409,6 +1859,70 @@ than current lot size. Only admin can adjust the min size and lot size.
 
 </details>
 
+<a name="orderbook_pool_set_taker_fee_admin"></a>
+
+## Function `set_taker_fee_admin`
+
+Schedule this pool's taker fee for the next epoch. Bounded by the pool class:
+1-10 bps for volatile pools, 0.1-1 bps for stable pools. Whitelisted pools stay free.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_set_taker_fee_admin">set_taker_fee_admin</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, _cap: &<a href="../orderbook/registry.md#orderbook_registry_OrderbookAdminCap">orderbook::registry::OrderbookAdminCap</a>, taker_fee: u64, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_set_taker_fee_admin">set_taker_fee_admin</a>&lt;BaseAsset, QuoteAsset&gt;(
+    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    _cap: &OrderbookAdminCap,
+    taker_fee: u64,
+    ctx: &TxContext,
+) {
+    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
+    self.<a href="../orderbook/state.md#orderbook_state">state</a>.set_next_taker_fee(self.pool_id, taker_fee, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_set_maker_rebate_share_admin"></a>
+
+## Function `set_maker_rebate_share_admin`
+
+Schedule the share of each fill's taker fee that this pool credits to the filled
+maker, starting next epoch. Scaled by 1e9 and bounded to 50%-90%.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_set_maker_rebate_share_admin">set_maker_rebate_share_admin</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, _cap: &<a href="../orderbook/registry.md#orderbook_registry_OrderbookAdminCap">orderbook::registry::OrderbookAdminCap</a>, maker_rebate_share: u64, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_set_maker_rebate_share_admin">set_maker_rebate_share_admin</a>&lt;BaseAsset, QuoteAsset&gt;(
+    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    _cap: &OrderbookAdminCap,
+    maker_rebate_share: u64,
+    ctx: &TxContext,
+) {
+    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
+    self.<a href="../orderbook/state.md#orderbook_state">state</a>.set_next_maker_rebate_share(self.pool_id, maker_rebate_share, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="orderbook_pool_enable_ewma_state"></a>
 
 ## Function `enable_ewma_state`
@@ -2565,15 +2079,64 @@ Accessor to check if the pool is a stablecoin pool.
 
 </details>
 
+<a name="orderbook_pool_execution_taker_fee"></a>
+
+## Function `execution_taker_fee`
+
+Taker fee a fill in this transaction would charge: the pool's fee for this
+epoch (including a scheduled change at an epoch boundary) plus the EWMA add-on.
+A whitelisted pool stays at zero, so the add-on cannot create a fee.
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_execution_taker_fee">execution_taker_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_execution_taker_fee">execution_taker_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
+    self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    clock: &Clock,
+    ctx: &TxContext,
+): u64 {
+    <b>let</b> base_fee = {
+        <b>let</b> gov = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>();
+        <b>if</b> (gov.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>()) {
+            <b>return</b> 0
+        };
+        <b>let</b> params = <b>if</b> (gov.epoch() == ctx.epoch()) {
+            gov.<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>()
+        } <b>else</b> {
+            gov.next_trade_params()
+        };
+        params.taker_fee()
+    };
+    <b>let</b> <a href="../orderbook/ewma.md#orderbook_ewma">ewma</a> = <b>if</b> (self.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>.exists_(<a href="../orderbook/constants.md#orderbook_constants_ewma_df_key">constants::ewma_df_key</a>())) {
+        self.<a href="../orderbook/pool.md#orderbook_pool_load_ewma_state">load_ewma_state</a>()
+    } <b>else</b> {
+        init_ewma_state(ctx)
+    };
+    <a href="../orderbook/ewma.md#orderbook_ewma">ewma</a>.preview(clock, ctx).apply_taker_penalty(base_fee, ctx)
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="orderbook_pool_get_quote_quantity_out"></a>
 
 ## Function `get_quote_quantity_out`
 
 Dry run to determine the quote quantity out for a given base quantity.
-Uses MYSO token as fee.
+Uses MYSO token as fee. The MYSO amount is the fee this trader would pay
+in this transaction.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_out">get_quote_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_out">get_quote_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2586,8 +2149,9 @@ Uses MYSO token as fee.
     self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
     base_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(base_quantity, 0, clock)
+    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(base_quantity, 0, clock, ctx)
 }
 </code></pre>
 
@@ -2603,7 +2167,7 @@ Dry run to determine the base quantity out for a given quote quantity.
 Uses MYSO token as fee.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_out">get_base_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_out">get_base_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2616,8 +2180,9 @@ Uses MYSO token as fee.
     self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(0, quote_quantity, clock)
+    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(0, quote_quantity, clock, ctx)
 }
 </code></pre>
 
@@ -2625,15 +2190,15 @@ Uses MYSO token as fee.
 
 </details>
 
-<a name="orderbook_pool_get_quote_quantity_out_input_fee"></a>
+<a name="orderbook_pool_get_quote_quantity_out_trading_asset_fee"></a>
 
-## Function `get_quote_quantity_out_input_fee`
+## Function `get_quote_quantity_out_trading_asset_fee`
 
 Dry run to determine the quote quantity out for a given base quantity.
-Uses input token as fee.
+Fees are deducted from the received quote.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_out_input_fee">get_quote_quantity_out_input_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_out_trading_asset_fee">get_quote_quantity_out_trading_asset_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2642,12 +2207,13 @@ Uses input token as fee.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_out_input_fee">get_quote_quantity_out_input_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_out_trading_asset_fee">get_quote_quantity_out_trading_asset_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
     base_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_input_fee">get_quantity_out_input_fee</a>(base_quantity, 0, clock)
+    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_trading_asset_fee">get_quantity_out_trading_asset_fee</a>(base_quantity, 0, clock, ctx)
 }
 </code></pre>
 
@@ -2655,15 +2221,15 @@ Uses input token as fee.
 
 </details>
 
-<a name="orderbook_pool_get_base_quantity_out_input_fee"></a>
+<a name="orderbook_pool_get_base_quantity_out_trading_asset_fee"></a>
 
-## Function `get_base_quantity_out_input_fee`
+## Function `get_base_quantity_out_trading_asset_fee`
 
 Dry run to determine the base quantity out for a given quote quantity.
-Uses input token as fee.
+Fees are deducted from the received base.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_out_input_fee">get_base_quantity_out_input_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_out_trading_asset_fee">get_base_quantity_out_trading_asset_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2672,12 +2238,13 @@ Uses input token as fee.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_out_input_fee">get_base_quantity_out_input_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_out_trading_asset_fee">get_base_quantity_out_trading_asset_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_input_fee">get_quantity_out_input_fee</a>(0, quote_quantity, clock)
+    self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_trading_asset_fee">get_quantity_out_trading_asset_fee</a>(0, quote_quantity, clock, ctx)
 }
 </code></pre>
 
@@ -2692,10 +2259,11 @@ Uses input token as fee.
 Dry run to determine the quantity out for a given base or quote quantity.
 Only one out of base or quote quantity should be non-zero.
 Returns the (base_quantity_out, quote_quantity_out, myso_quantity_required)
-Uses MYSO token as fee.
+Uses MYSO token as fee. The third value is the MYSO this trader would owe
+in this transaction, after the EWMA add-on and any epoch change.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2709,21 +2277,116 @@ Uses MYSO token as fee.
     base_quantity: u64,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    <b>let</b> whitelist = self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>();
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>let</b> params = self.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>();
-    <b>let</b> taker_fee = params.taker_fee();
-    <b>let</b> <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a> = self.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(whitelist);
-    self
+    <b>let</b> (first, second, _) = self.<a href="../orderbook/pool.md#orderbook_pool_book_quantity_out">book_quantity_out</a>(base_quantity, quote_quantity, <b>true</b>, clock);
+    <b>let</b> (filled_base, filled_quote) =
+        <a href="../orderbook/pool.md#orderbook_pool_filled_amounts">filled_amounts</a>(base_quantity, quote_quantity, first, second);
+    <b>let</b> fee = self.<a href="../orderbook/pool.md#orderbook_pool_execution_taker_fee">execution_taker_fee</a>(clock, ctx);
+    <b>let</b> myso = <b>if</b> (fee == 0 || self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>()) {
+        0
+    } <b>else</b> {
+        <b>let</b> price = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(<b>false</b>);
+        <b>let</b> <b>mut</b> notional = price.fee_quantity(filled_base, filled_quote, quote_quantity &gt; 0);
+        notional.apply_fee_rate(fee, <b>false</b>);
+        notional.myso()
+    };
+    (first, second, myso)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_filled_amounts"></a>
+
+## Function `filled_amounts`
+
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_filled_amounts">filled_amounts</a>(base_quantity: u64, quote_quantity: u64, first: u64, second: u64): (u64, u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_filled_amounts">filled_amounts</a>(
+    base_quantity: u64,
+    quote_quantity: u64,
+    first: u64,
+    second: u64,
+): (u64, u64) {
+    <b>let</b> is_bid = quote_quantity &gt; 0;
+    <b>if</b> (is_bid) {
+        <b>let</b> filled_quote = <b>if</b> (quote_quantity &gt; second) {
+            quote_quantity - second
+        } <b>else</b> {
+            0
+        };
+        (first, filled_quote)
+    } <b>else</b> {
+        <b>let</b> filled_base = <b>if</b> (base_quantity &gt; first) {
+            base_quantity - first
+        } <b>else</b> {
+            0
+        };
+        (filled_base, second)
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_book_quantity_out"></a>
+
+## Function `book_quantity_out`
+
+Match against the book. A MYSO price is read only when this order pays a native MYSO fee.
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_book_quantity_out">book_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, quote_quantity: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_book_quantity_out">book_quantity_out</a>&lt;BaseAsset, QuoteAsset&gt;(
+    self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    base_quantity: u64,
+    quote_quantity: u64,
+    pay_with_myso: bool,
+    clock: &Clock,
+): (u64, u64, u64) {
+    <b>let</b> charge_myso = pay_with_myso && !self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>();
+    <b>let</b> inner = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
+    <b>let</b> taker_fee = <b>if</b> (charge_myso) {
+        inner.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>().taker_fee()
+    } <b>else</b> {
+        0
+    };
+    <b>let</b> <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a> = <b>if</b> (charge_myso) {
+        inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(<b>false</b>)
+    } <b>else</b> {
+        inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.empty_myso_price()
+    };
+    inner
         .<a href="../orderbook/book.md#orderbook_book">book</a>
         .<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(
             base_quantity,
             quote_quantity,
             taker_fee,
             <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>,
-            self.<a href="../orderbook/book.md#orderbook_book">book</a>.lot_size(),
-            <b>true</b>,
+            inner.<a href="../orderbook/book.md#orderbook_book">book</a>.lot_size(),
+            charge_myso,
             clock.timestamp_ms(),
         )
 }
@@ -2733,17 +2396,15 @@ Uses MYSO token as fee.
 
 </details>
 
-<a name="orderbook_pool_get_quantity_out_input_fee"></a>
+<a name="orderbook_pool_get_quantity_out_trading_asset_fee"></a>
 
-## Function `get_quantity_out_input_fee`
+## Function `get_quantity_out_trading_asset_fee`
 
-Dry run to determine the quantity out for a given base or quote quantity.
-Only one out of base or quote quantity should be non-zero.
-Returns the (base_quantity_out, quote_quantity_out, myso_quantity_required)
-Uses input token as fee.
+Dry run for a fee paid from the received asset.
+Returns net output. The third value is always zero.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_input_fee">get_quantity_out_input_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_trading_asset_fee">get_quantity_out_trading_asset_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, quote_quantity: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2752,27 +2413,306 @@ Uses input token as fee.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_input_fee">get_quantity_out_input_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_trading_asset_fee">get_quantity_out_trading_asset_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
     base_quantity: u64,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>let</b> params = self.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>();
-    <b>let</b> taker_fee = params.taker_fee();
-    <b>let</b> <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a> = self.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.empty_myso_price();
-    self
-        .<a href="../orderbook/book.md#orderbook_book">book</a>
-        .<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(
-            base_quantity,
-            quote_quantity,
-            taker_fee,
-            <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>,
-            self.<a href="../orderbook/book.md#orderbook_book">book</a>.lot_size(),
-            <b>false</b>,
-            clock.timestamp_ms(),
-        )
+    <b>let</b> (first, second, _) = self.<a href="../orderbook/pool.md#orderbook_pool_book_quantity_out">book_quantity_out</a>(base_quantity, quote_quantity, <b>false</b>, clock);
+    <b>let</b> taker_fee = self.<a href="../orderbook/pool.md#orderbook_pool_execution_taker_fee">execution_taker_fee</a>(clock, ctx);
+    <b>let</b> is_bid = quote_quantity &gt; 0;
+    <b>let</b> <b>mut</b> base_out = <b>if</b> (is_bid) first <b>else</b> 0;
+    <b>let</b> <b>mut</b> quote_out = <b>if</b> (is_bid) 0 <b>else</b> second;
+    <b>if</b> (is_bid) {
+        base_out = <a href="../orderbook/pool.md#orderbook_pool_net_output">net_output</a>(base_out, taker_fee);
+    } <b>else</b> {
+        quote_out = <a href="../orderbook/pool.md#orderbook_pool_net_output">net_output</a>(quote_out, taker_fee);
+    };
+    (base_out, quote_out, 0)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_net_output"></a>
+
+## Function `net_output`
+
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_net_output">net_output</a>(gross: u64, taker_fee: u64): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_net_output">net_output</a>(gross: u64, taker_fee: u64): u64 {
+    <b>if</b> (gross == 0) {
+        <b>return</b> 0
+    };
+    <b>let</b> fee = <a href="../orderbook/math.md#orderbook_math_received_asset_fee">math::received_asset_fee</a>(gross, taker_fee);
+    <b>if</b> (fee &gt;= gross) {
+        0
+    } <b>else</b> {
+        gross - fee
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_pay_with_myso"></a>
+
+## Function `quote_pay_with_myso`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_pay_with_myso">quote_pay_with_myso</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_pay_with_myso">quote_pay_with_myso</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): bool { self.pay_with_myso }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_fee_asset"></a>
+
+## Function `quote_fee_asset`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_fee_asset">quote_fee_asset</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): u8
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_fee_asset">quote_fee_asset</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): u8 { self.fee_asset }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_fee_amount"></a>
+
+## Function `quote_fee_amount`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_fee_amount">quote_fee_amount</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_fee_amount">quote_fee_amount</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): u64 { self.fee_amount }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_gross_base_out"></a>
+
+## Function `quote_gross_base_out`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_gross_base_out">quote_gross_base_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_gross_base_out">quote_gross_base_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): u64 { self.gross_base_out }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_net_base_out"></a>
+
+## Function `quote_net_base_out`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_net_base_out">quote_net_base_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_net_base_out">quote_net_base_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): u64 { self.net_base_out }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_gross_quote_out"></a>
+
+## Function `quote_gross_quote_out`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_gross_quote_out">quote_gross_quote_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_gross_quote_out">quote_gross_quote_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): u64 { self.gross_quote_out }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_net_quote_out"></a>
+
+## Function `quote_net_quote_out`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_net_quote_out">quote_net_quote_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_net_quote_out">quote_net_quote_out</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): u64 { self.net_quote_out }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_myso_required"></a>
+
+## Function `quote_myso_required`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_myso_required">quote_myso_required</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_myso_required">quote_myso_required</a>(self: &<a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a>): u64 { self.myso_required }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quote_swap"></a>
+
+## Function `quote_swap`
+
+Quote a swap in this transaction.
+Exactly one of <code>base_quantity</code> and <code>quote_quantity</code> is non-zero.
+Net output uses the fee execution would charge now: epoch parameters and the
+EWMA add-on. That net is what
+<code>min_out</code> is compared against when the swap runs in this same transaction.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_swap">quote_swap</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, base_quantity: u64, quote_quantity: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/pool.md#orderbook_pool_TradeQuote">orderbook::pool::TradeQuote</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quote_swap">quote_swap</a>&lt;BaseAsset, QuoteAsset&gt;(
+    self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    base_quantity: u64,
+    quote_quantity: u64,
+    pay_with_myso: bool,
+    clock: &Clock,
+    ctx: &TxContext,
+): <a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a> {
+    <b>assert</b>!((base_quantity &gt; 0) != (quote_quantity &gt; 0), <a href="../orderbook/pool.md#orderbook_pool_EInvalidQuantityIn">EInvalidQuantityIn</a>);
+    <b>let</b> (first, second, _) =
+        self.<a href="../orderbook/pool.md#orderbook_pool_book_quantity_out">book_quantity_out</a>(base_quantity, quote_quantity, pay_with_myso, clock);
+    <b>let</b> is_bid = quote_quantity &gt; 0;
+    <b>let</b> (filled_base, filled_quote) =
+        <a href="../orderbook/pool.md#orderbook_pool_filled_amounts">filled_amounts</a>(base_quantity, quote_quantity, first, second);
+    <b>let</b> taker_fee = self.<a href="../orderbook/pool.md#orderbook_pool_execution_taker_fee">execution_taker_fee</a>(clock, ctx);
+    <b>let</b> gross_base = <b>if</b> (is_bid) first <b>else</b> 0;
+    <b>let</b> gross_quote = <b>if</b> (is_bid) 0 <b>else</b> second;
+    <b>let</b> fee_free = taker_fee == 0;
+    <b>let</b> myso = <b>if</b> (!pay_with_myso || fee_free) {
+        0
+    } <b>else</b> {
+        <b>let</b> price = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(<b>false</b>);
+        <b>let</b> <b>mut</b> notional = price.fee_quantity(filled_base, filled_quote, is_bid);
+        notional.apply_fee_rate(taker_fee, <b>false</b>);
+        notional.myso()
+    };
+    <b>let</b> (net_base, net_quote, fee_amount, myso_required) = <b>if</b> (pay_with_myso || fee_free) {
+        (gross_base, gross_quote, <b>if</b> (pay_with_myso) myso <b>else</b> 0, myso)
+    } <b>else</b> <b>if</b> (is_bid) {
+        <b>let</b> net = <a href="../orderbook/pool.md#orderbook_pool_net_output">net_output</a>(gross_base, taker_fee);
+        <b>let</b> fee = <b>if</b> (gross_base &gt; net) gross_base - net <b>else</b> 0;
+        (net, 0, fee, 0)
+    } <b>else</b> {
+        <b>let</b> net = <a href="../orderbook/pool.md#orderbook_pool_net_output">net_output</a>(gross_quote, taker_fee);
+        <b>let</b> fee = <b>if</b> (gross_quote &gt; net) gross_quote - net <b>else</b> 0;
+        (0, net, fee, 0)
+    };
+    <a href="../orderbook/pool.md#orderbook_pool_TradeQuote">TradeQuote</a> {
+        pay_with_myso,
+        fee_asset: <a href="../orderbook/constants.md#orderbook_constants_fee_asset">constants::fee_asset</a>(pay_with_myso, is_bid),
+        fee_amount,
+        gross_base_out: gross_base,
+        net_base_out: net_base,
+        gross_quote_out: gross_quote,
+        net_quote_out: net_quote,
+        myso_required,
+    }
 }
 </code></pre>
 
@@ -2789,7 +2729,7 @@ Returns (base_quantity_in, actual_quote_quantity_out, myso_quantity_required)
 Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_in">get_base_quantity_in</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, target_quote_quantity: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_in">get_base_quantity_in</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, target_quote_quantity: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2803,25 +2743,15 @@ Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size
     target_quote_quantity: u64,
     pay_with_myso: bool,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    <b>let</b> whitelist = self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>();
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>let</b> params = self.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>();
-    <b>let</b> taker_fee = params.taker_fee();
-    <b>let</b> <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a> = <b>if</b> (pay_with_myso) {
-        self.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(whitelist)
-    } <b>else</b> {
-        self.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.empty_myso_price()
-    };
-    self
-        .<a href="../orderbook/book.md#orderbook_book">book</a>
-        .<a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_in">get_base_quantity_in</a>(
-            target_quote_quantity,
-            taker_fee,
-            <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>,
-            pay_with_myso,
-            clock.timestamp_ms(),
-        )
+    self.<a href="../orderbook/pool.md#orderbook_pool_quantity_in_with_execution_fee">quantity_in_with_execution_fee</a>(
+        0,
+        target_quote_quantity,
+        pay_with_myso,
+        clock,
+        ctx,
+    )
 }
 </code></pre>
 
@@ -2838,7 +2768,7 @@ Returns (actual_base_quantity_out, quote_quantity_in, myso_quantity_required)
 Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_in">get_quote_quantity_in</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, target_base_quantity: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): (u64, u64, u64)
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_in">get_quote_quantity_in</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, target_base_quantity: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
 </code></pre>
 
 
@@ -2852,25 +2782,70 @@ Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size
     target_base_quantity: u64,
     pay_with_myso: bool,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    <b>let</b> whitelist = self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>();
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>let</b> params = self.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>();
-    <b>let</b> taker_fee = params.taker_fee();
-    <b>let</b> <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a> = <b>if</b> (pay_with_myso) {
-        self.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(whitelist)
+    self.<a href="../orderbook/pool.md#orderbook_pool_quantity_in_with_execution_fee">quantity_in_with_execution_fee</a>(
+        target_base_quantity,
+        0,
+        pay_with_myso,
+        clock,
+        ctx,
+    )
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_quantity_in_with_execution_fee"></a>
+
+## Function `quantity_in_with_execution_fee`
+
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quantity_in_with_execution_fee">quantity_in_with_execution_fee</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, target_base_quantity: u64, target_quote_quantity: u64, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u64, u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quantity_in_with_execution_fee">quantity_in_with_execution_fee</a>&lt;BaseAsset, QuoteAsset&gt;(
+    self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    target_base_quantity: u64,
+    target_quote_quantity: u64,
+    pay_with_myso: bool,
+    clock: &Clock,
+    ctx: &TxContext,
+): (u64, u64, u64) {
+    <b>let</b> fee = self.<a href="../orderbook/pool.md#orderbook_pool_execution_taker_fee">execution_taker_fee</a>(clock, ctx);
+    <b>let</b> inner = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
+    <b>let</b> <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a> = <b>if</b> (pay_with_myso && !inner.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>()) {
+        inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(<b>false</b>)
     } <b>else</b> {
-        self.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.empty_myso_price()
+        inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.empty_myso_price()
     };
-    self
-        .<a href="../orderbook/book.md#orderbook_book">book</a>
-        .<a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_in">get_quote_quantity_in</a>(
+    <b>let</b> timestamp = clock.timestamp_ms();
+    <b>if</b> (target_base_quantity &gt; 0) {
+        inner.<a href="../orderbook/book.md#orderbook_book">book</a>.<a href="../orderbook/pool.md#orderbook_pool_get_quote_quantity_in">get_quote_quantity_in</a>(
             target_base_quantity,
-            taker_fee,
+            fee,
             <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>,
             pay_with_myso,
-            clock.timestamp_ms(),
+            timestamp,
         )
+    } <b>else</b> {
+        inner.<a href="../orderbook/book.md#orderbook_book">book</a>.<a href="../orderbook/pool.md#orderbook_pool_get_base_quantity_in">get_base_quantity_in</a>(
+            target_quote_quantity,
+            fee,
+            <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>,
+            pay_with_myso,
+            timestamp,
+        )
+    }
 }
 </code></pre>
 
@@ -3215,7 +3190,7 @@ Return the MYSO price for the pool.
 
 Returns the myso required for an order if it's taker or maker given quantity
 and price
-Does not account for discounted taker fees
+Does not include the EWMA add-on
 Returns (myso_required_taker, myso_required_maker)
 
 
@@ -3309,7 +3284,7 @@ Returns true if the balance manager has sufficient balance (accounting for fees)
 Assumes the limit order is a taker order as a worst case scenario.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_can_place_limit_order">can_place_limit_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, price: u64, quantity: u64, is_bid: bool, pay_with_myso: bool, expire_timestamp: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): bool
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_can_place_limit_order">can_place_limit_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, price: u64, quantity: u64, is_bid: bool, pay_with_myso: bool, expire_timestamp: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): bool
 </code></pre>
 
 
@@ -3327,9 +3302,8 @@ Assumes the limit order is a taker order as a worst case scenario.
     pay_with_myso: bool,
     expire_timestamp: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): bool {
-    <b>let</b> whitelist = self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>();
-    <b>let</b> pool_inner = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
     <b>if</b> (
         !self.<a href="../orderbook/pool.md#orderbook_pool_check_limit_order_params">check_limit_order_params</a>(
             price,
@@ -3340,35 +3314,28 @@ Assumes the limit order is a taker order as a worst case scenario.
     ) {
         <b>return</b> <b>false</b>
     };
-    <b>let</b> order_myso_price = <b>if</b> (pay_with_myso) {
-        pool_inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(whitelist)
+    <b>let</b> quote_quantity = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(quantity, price);
+    <b>let</b> taker_fee = self.<a href="../orderbook/pool.md#orderbook_pool_execution_taker_fee">execution_taker_fee</a>(clock, ctx);
+    <b>let</b> whitelist = self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>();
+    <b>let</b> pool_inner = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
+    <b>let</b> order_myso_price = <b>if</b> (pay_with_myso && !whitelist) {
+        pool_inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(<b>false</b>)
     } <b>else</b> {
         pool_inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.empty_myso_price()
     };
-    <b>let</b> quote_quantity = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(quantity, price);
-    // Calculate fee quantity using taker fee (worst case <b>for</b> limit orders)
-    <b>let</b> taker_fee = pool_inner.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>().taker_fee();
-    <b>let</b> fee_balances = order_myso_price.fee_quantity(quantity, quote_quantity, is_bid);
-    // Calculate required <a href="../orderbook/balances.md#orderbook_balances">balances</a>
+    <b>let</b> <b>mut</b> fee_balances = order_myso_price.fee_quantity(quantity, quote_quantity, is_bid);
+    fee_balances.apply_fee_rate(taker_fee, !pay_with_myso || whitelist);
+    // Received-asset fees come out of proceeds, so only the input must be funded.
     <b>let</b> <b>mut</b> required_base = 0;
     <b>let</b> <b>mut</b> required_quote = 0;
     <b>let</b> <b>mut</b> required_myso = 0;
     <b>if</b> (is_bid) {
         required_quote = quote_quantity;
-        <b>if</b> (pay_with_myso) {
-            required_myso = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(fee_balances.myso(), taker_fee);
-        } <b>else</b> {
-            <b>let</b> fee_quote = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(fee_balances.quote(), taker_fee);
-            required_quote = required_quote + fee_quote;
-        };
     } <b>else</b> {
         required_base = quantity;
-        <b>if</b> (pay_with_myso) {
-            required_myso = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(fee_balances.myso(), taker_fee);
-        } <b>else</b> {
-            <b>let</b> fee_base = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(fee_balances.base(), taker_fee);
-            required_base = required_base + fee_base;
-        };
+    };
+    <b>if</b> (pay_with_myso && !whitelist) {
+        required_myso = fee_balances.myso();
     };
     // Get current <a href="../orderbook/balances.md#orderbook_balances">balances</a> from balance manager. Accounts <b>for</b> settled <a href="../orderbook/balances.md#orderbook_balances">balances</a>.
     <b>let</b> settled_balances = <b>if</b> (!self.<a href="../orderbook/pool.md#orderbook_pool_account_exists">account_exists</a>(<a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>)) {
@@ -3394,10 +3361,10 @@ Assumes the limit order is a taker order as a worst case scenario.
 
 Check if a market order can be placed based on balance manager balances.
 Returns true if the balance manager has sufficient balance (accounting for fees) to place the order, false otherwise.
-Does not account for discounted taker fees
+The taker fee includes the EWMA add-on and an epoch change.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_can_place_market_order">can_place_market_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, quantity: u64, is_bid: bool, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>): bool
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_can_place_market_order">can_place_market_order</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, quantity: u64, is_bid: bool, pay_with_myso: bool, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): bool
 </code></pre>
 
 
@@ -3413,6 +3380,7 @@ Does not account for discounted taker fees
     is_bid: bool,
     pay_with_myso: bool,
     clock: &Clock,
+    ctx: &TxContext,
 ): bool {
     // Validate <a href="../orderbook/order.md#orderbook_order">order</a> parameters against <a href="../orderbook/pool.md#orderbook_pool">pool</a> <a href="../orderbook/book.md#orderbook_book">book</a> params
     <b>if</b> (!self.<a href="../orderbook/pool.md#orderbook_pool_check_market_order_params">check_market_order_params</a>(quantity)) {
@@ -3436,6 +3404,7 @@ Does not account for discounted taker fees
             quantity,
             pay_with_myso,
             clock,
+            ctx,
         );
         // Not enough liquidity or available quote <b>for</b> the base quantity
         <b>if</b> (base_out &lt; quantity || available_quote &lt; quote_needed) {
@@ -3445,24 +3414,13 @@ Does not account for discounted taker fees
             required_myso = myso_required;
         };
     } <b>else</b> {
-        // For ask orders: <b>if</b> paying fees in input token (base), need quantity + fees
-        // <a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_input_fee">get_quantity_out_input_fee</a> accounts <b>for</b> fees, so we need to check <b>if</b> we have enough base
-        // including fees that will be deducted
         <b>let</b> (_, _, myso_required) = <b>if</b> (pay_with_myso) {
-            self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(quantity, 0, clock)
+            self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out">get_quantity_out</a>(quantity, 0, clock, ctx)
         } <b>else</b> {
-            self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_input_fee">get_quantity_out_input_fee</a>(quantity, 0, clock)
+            self.<a href="../orderbook/pool.md#orderbook_pool_get_quantity_out_trading_asset_fee">get_quantity_out_trading_asset_fee</a>(quantity, 0, clock, ctx)
         };
-        // If paying fees in base asset, need quantity + fees
-        required_base = <b>if</b> (pay_with_myso) {
-            quantity
-        } <b>else</b> {
-            // Fees are deducted from base, so need more base to <a href="../orderbook/account.md#orderbook_account">account</a> <b>for</b> fees
-            <b>let</b> (taker_fee, _, _) = self.<a href="../orderbook/pool.md#orderbook_pool_pool_trade_params">pool_trade_params</a>();
-            <b>let</b> input_fee_rate = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(taker_fee, <a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>());
-            <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(quantity, <a href="../orderbook/constants.md#orderbook_constants_float_scaling">constants::float_scaling</a>() + input_fee_rate)
-        };
-        <b>if</b> (pay_with_myso) {
+        required_base = quantity;
+        <b>if</b> (pay_with_myso && !self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>()) {
             required_myso = myso_required;
         };
     };
@@ -3544,8 +3502,8 @@ Returns true if the order parameters are valid, false otherwise.
 
 ## Function `pool_trade_params`
 
-Returns the trade params for the pool.
-Returns (taker_fee, maker_fee, stake_required)
+Returns the trade params in effect this epoch:
+(taker_fee, maker_fee, maker_rebate_share), each scaled by 1e9.
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pool_trade_params">pool_trade_params</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;): (u64, u64, u64)
@@ -3560,12 +3518,8 @@ Returns (taker_fee, maker_fee, stake_required)
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pool_trade_params">pool_trade_params</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
 ): (u64, u64, u64) {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>let</b> <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a> = self.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>();
-    <b>let</b> taker_fee = <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.taker_fee();
-    <b>let</b> maker_fee = <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.maker_fee();
-    <b>let</b> stake_required = <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.stake_required();
-    (taker_fee, maker_fee, stake_required)
+    <b>let</b> params = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>();
+    (params.taker_fee(), params.maker_fee(), params.maker_rebate_share())
 }
 </code></pre>
 
@@ -3577,7 +3531,8 @@ Returns (taker_fee, maker_fee, stake_required)
 
 ## Function `pool_trade_params_next`
 
-Returns the currently leading trade params for the next epoch for the pool
+Returns the trade params scheduled for the next epoch:
+(taker_fee, maker_fee, maker_rebate_share), each scaled by 1e9.
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pool_trade_params_next">pool_trade_params_next</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;): (u64, u64, u64)
@@ -3592,12 +3547,8 @@ Returns the currently leading trade params for the next epoch for the pool
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pool_trade_params_next">pool_trade_params_next</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
 ): (u64, u64, u64) {
-    <b>let</b> self = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>let</b> <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a> = self.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().next_trade_params();
-    <b>let</b> taker_fee = <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.taker_fee();
-    <b>let</b> maker_fee = <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.maker_fee();
-    <b>let</b> stake_required = <a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>.stake_required();
-    (taker_fee, maker_fee, stake_required)
+    <b>let</b> params = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().next_trade_params();
+    (params.taker_fee(), params.maker_fee(), params.maker_rebate_share())
 }
 </code></pre>
 
@@ -3692,31 +3643,6 @@ Returns the tick size, lot size, and min size for the pool.
 
 </details>
 
-<a name="orderbook_pool_quorum"></a>
-
-## Function `quorum`
-
-Returns the quorum needed to pass proposal in the current epoch
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quorum">quorum</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_quorum">quorum</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;): u64 {
-    self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>().<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/pool.md#orderbook_pool_quorum">quorum</a>()
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_pool_id"></a>
 
 ## Function `id`
@@ -3741,107 +3667,13 @@ Returns the quorum needed to pass proposal in the current epoch
 
 </details>
 
-<a name="orderbook_pool_get_referral_balances"></a>
-
-## Function `get_referral_balances`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_referral_balances">get_referral_balances</a>&lt;BaseAsset, QuoteAsset&gt;(_self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, _referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookReferral">orderbook::balance_manager::OrderbookReferral</a>): (u64, u64, u64)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_referral_balances">get_referral_balances</a>&lt;BaseAsset, QuoteAsset&gt;(
-    _self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    _referral: &OrderbookReferral,
-): (u64, u64, u64) {
-    <b>abort</b>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_get_pool_referral_balances"></a>
-
-## Function `get_pool_referral_balances`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_pool_referral_balances">get_pool_referral_balances</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookPoolReferral">orderbook::balance_manager::OrderbookPoolReferral</a>): (u64, u64, u64)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_get_pool_referral_balances">get_pool_referral_balances</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    referral: &OrderbookPoolReferral,
-): (u64, u64, u64) {
-    <b>let</b> _ = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>assert</b>!(referral.balance_manager_referral_pool_id() == self.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(), <a href="../orderbook/pool.md#orderbook_pool_EWrongPoolReferral">EWrongPoolReferral</a>);
-    <b>let</b> referral_rewards: &<a href="../orderbook/pool.md#orderbook_pool_ReferralRewards">ReferralRewards</a>&lt;BaseAsset, QuoteAsset&gt; = self
-        .<a href="../orderbook/pool.md#orderbook_pool_id">id</a>
-        .borrow(object::id(referral));
-    <b>let</b> base = referral_rewards.base.value();
-    <b>let</b> quote = referral_rewards.quote.value();
-    <b>let</b> myso_rewards = referral_rewards.myso.value();
-    (base, quote, myso_rewards)
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_pool_pool_referral_multiplier"></a>
-
-## Function `pool_referral_multiplier`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pool_referral_multiplier">pool_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, referral: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_OrderbookPoolReferral">orderbook::balance_manager::OrderbookPoolReferral</a>): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pool_referral_multiplier">pool_referral_multiplier</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    referral: &OrderbookPoolReferral,
-): u64 {
-    <b>let</b> _ = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner">load_inner</a>();
-    <b>assert</b>!(referral.balance_manager_referral_pool_id() == self.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(), <a href="../orderbook/pool.md#orderbook_pool_EWrongPoolReferral">EWrongPoolReferral</a>);
-    <b>let</b> referral_rewards: &<a href="../orderbook/pool.md#orderbook_pool_ReferralRewards">ReferralRewards</a>&lt;BaseAsset, QuoteAsset&gt; = self
-        .<a href="../orderbook/pool.md#orderbook_pool_id">id</a>
-        .borrow(object::id(referral));
-    referral_rewards.multiplier
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_pool_create_pool"></a>
 
 ## Function `create_pool`
 
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_pool">create_pool</a>&lt;BaseAsset, QuoteAsset&gt;(<a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, tick_size: u64, lot_size: u64, min_size: u64, creation_fee: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, whitelisted_pool: bool, <a href="../orderbook/pool.md#orderbook_pool_stable_pool">stable_pool</a>: bool, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_pool">create_pool</a>&lt;BaseAsset, QuoteAsset&gt;(<a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> <a href="../orderbook/registry.md#orderbook_registry_Registry">orderbook::registry::Registry</a>, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, tick_size: u64, lot_size: u64, min_size: u64, creation_fee: <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, whitelisted_pool: bool, <a href="../orderbook/pool.md#orderbook_pool_stable_pool">stable_pool</a>: bool, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>
 </code></pre>
 
 
@@ -3852,6 +3684,7 @@ Returns the quorum needed to pass proposal in the current epoch
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_create_pool">create_pool</a>&lt;BaseAsset, QuoteAsset&gt;(
     <a href="../orderbook/registry.md#orderbook_registry">registry</a>: &<b>mut</b> Registry,
+    fee_route: &FeeRecipient,
     tick_size: u64,
     lot_size: u64,
     min_size: u64,
@@ -3881,12 +3714,13 @@ Returns the quorum needed to pass proposal in the current epoch
         <a href="../orderbook/vault.md#orderbook_vault">vault</a>: <a href="../orderbook/vault.md#orderbook_vault_empty">vault::empty</a>(),
         <a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>: <a href="../orderbook/myso_price.md#orderbook_myso_price_empty">myso_price::empty</a>(),
         <a href="../orderbook/pool.md#orderbook_pool_registered_pool">registered_pool</a>: <b>true</b>,
+        ecosystem_treasury: <a href="../orderbook/registry.md#orderbook_registry">registry</a>.bound_treasury(),
     };
     <b>let</b> params = pool_inner.<a href="../orderbook/state.md#orderbook_state">state</a>.<a href="../orderbook/governance.md#orderbook_governance">governance</a>().<a href="../orderbook/trade_params.md#orderbook_trade_params">trade_params</a>();
     <b>let</b> taker_fee = params.taker_fee();
     <b>let</b> maker_fee = params.maker_fee();
-    <b>let</b> treasury_address = <a href="../orderbook/registry.md#orderbook_registry">registry</a>.treasury_address();
-    <b>assert</b>!(treasury_address != @0x0, <a href="../orderbook/pool.md#orderbook_pool_ETreasuryNotConfigured">ETreasuryNotConfigured</a>);
+    <b>let</b> maker_rebate_share = params.maker_rebate_share();
+    <b>let</b> treasury_address = fee_route.recipient(pool_inner.ecosystem_treasury);
     <b>let</b> <a href="../orderbook/pool.md#orderbook_pool">pool</a> = <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt; {
         <a href="../orderbook/pool.md#orderbook_pool_id">id</a>: pool_id,
         inner: versioned::create(<a href="../orderbook/constants.md#orderbook_constants_current_version">constants::current_version</a>(), pool_inner, ctx),
@@ -3897,13 +3731,14 @@ Returns the quorum needed to pass proposal in the current epoch
         pool_id,
         taker_fee,
         maker_fee,
+        maker_rebate_share,
         tick_size,
         lot_size,
         min_size,
         whitelisted_pool,
         treasury_address,
     });
-    transfer::public_transfer(creation_fee, treasury_address);
+    <a href="../orderbook/pool.md#orderbook_pool_pay_fee">pay_fee</a>(creation_fee.into_balance(), treasury_address, ctx);
     transfer::share_object(<a href="../orderbook/pool.md#orderbook_pool">pool</a>);
     pool_id
 }
@@ -4055,7 +3890,7 @@ Returns the quorum needed to pass proposal in the current epoch
 
 
 
-<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_order_int">place_order_int</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, client_order_id: u64, order_type: u8, self_matching_option: u8, price: u64, quantity: u64, is_bid: bool, pay_with_myso: bool, expire_timestamp: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, market_order: bool, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/order_info.md#orderbook_order_info_OrderInfo">orderbook::order_info::OrderInfo</a>
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_order_int">place_order_int</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, fee_route: &<a href="../orderbook/registry.md#orderbook_registry_FeeRecipient">orderbook::registry::FeeRecipient</a>, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>, client_order_id: u64, order_type: u8, self_matching_option: u8, price: u64, quantity: u64, is_bid: bool, pay_with_myso: bool, expire_timestamp: u64, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, market_order: bool, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../orderbook/order_info.md#orderbook_order_info_OrderInfo">orderbook::order_info::OrderInfo</a>
 </code></pre>
 
 
@@ -4066,6 +3901,7 @@ Returns the quorum needed to pass proposal in the current epoch
 
 <pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_place_order_int">place_order_int</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
+    fee_route: &FeeRecipient,
     <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
     trade_proof: &TradeProof,
     client_order_id: u64,
@@ -4078,15 +3914,17 @@ Returns the quorum needed to pass proposal in the current epoch
     expire_timestamp: u64,
     clock: &Clock,
     market_order: bool,
-    ctx: &TxContext,
+    ctx: &<b>mut</b> TxContext,
 ): OrderInfo {
     <b>let</b> whitelist = self.<a href="../orderbook/pool.md#orderbook_pool_whitelisted">whitelisted</a>();
     self.<a href="../orderbook/pool.md#orderbook_pool_update_ewma_state">update_ewma_state</a>(clock, ctx);
     <b>let</b> ewma_state = self.<a href="../orderbook/pool.md#orderbook_pool_load_ewma_state">load_ewma_state</a>();
     <b>let</b> <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a> = {
         <b>let</b> pool_inner = self.<a href="../orderbook/pool.md#orderbook_pool_load_inner_mut">load_inner_mut</a>();
-        <b>let</b> order_myso_price = <b>if</b> (pay_with_myso) {
-            pool_inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(whitelist)
+        // Resolve the wallet first so a route <b>for</b> another treasury aborts even on a no-fee <a href="../orderbook/order.md#orderbook_order">order</a>.
+        <b>let</b> fee_recipient = fee_route.recipient(pool_inner.ecosystem_treasury);
+        <b>let</b> order_myso_price = <b>if</b> (pay_with_myso && !whitelist) {
+            pool_inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.<a href="../orderbook/pool.md#orderbook_pool_get_order_myso_price">get_order_myso_price</a>(<b>false</b>)
         } <b>else</b> {
             pool_inner.<a href="../orderbook/myso_price.md#orderbook_myso_price">myso_price</a>.empty_myso_price()
         };
@@ -4108,7 +3946,7 @@ Returns the quorum needed to pass proposal in the current epoch
             clock.timestamp_ms(),
         );
         pool_inner.<a href="../orderbook/book.md#orderbook_book">book</a>.create_order(&<b>mut</b> <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>, clock.timestamp_ms());
-        <b>let</b> (settled, owed) = pool_inner
+        <b>let</b> (settled, owed, ecosystem_fees) = pool_inner
             .<a href="../orderbook/state.md#orderbook_state">state</a>
             .process_create(
                 &<b>mut</b> <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>,
@@ -4117,16 +3955,12 @@ Returns the quorum needed to pass proposal in the current epoch
                 ctx,
             );
         pool_inner.<a href="../orderbook/vault.md#orderbook_vault">vault</a>.settle_balance_manager(settled, owed, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>, trade_proof);
+        pool_inner.<a href="../orderbook/pool.md#orderbook_pool_pay_ecosystem_fees">pay_ecosystem_fees</a>(fee_recipient, ecosystem_fees, ctx);
         <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.emit_order_info();
         <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.emit_orders_filled(clock.timestamp_ms());
         <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.emit_order_fully_filled_if_filled(clock.timestamp_ms());
         <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>
     };
-    self.<a href="../orderbook/pool.md#orderbook_pool_process_referral_fees">process_referral_fees</a>&lt;BaseAsset, QuoteAsset&gt;(
-        &<a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>,
-        <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>,
-        trade_proof,
-    );
     <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>
 }
 </code></pre>
@@ -4135,13 +3969,14 @@ Returns the quorum needed to pass proposal in the current epoch
 
 </details>
 
-<a name="orderbook_pool_process_referral_fees"></a>
+<a name="orderbook_pool_pay_ecosystem_fees"></a>
 
-## Function `process_referral_fees`
+## Function `pay_ecosystem_fees`
+
+Pays one trade's fees not credited to makers to the ecosystem wallet: one coin per asset with a balance.
 
 
-
-<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_process_referral_fees">process_referral_fees</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">orderbook::pool::Pool</a>&lt;BaseAsset, QuoteAsset&gt;, <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>: &<a href="../orderbook/order_info.md#orderbook_order_info_OrderInfo">orderbook::order_info::OrderInfo</a>, <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> <a href="../orderbook/balance_manager.md#orderbook_balance_manager_BalanceManager">orderbook::balance_manager::BalanceManager</a>, trade_proof: &<a href="../orderbook/balance_manager.md#orderbook_balance_manager_TradeProof">orderbook::balance_manager::TradeProof</a>)
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pay_ecosystem_fees">pay_ecosystem_fees</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_PoolInner">orderbook::pool::PoolInner</a>&lt;BaseAsset, QuoteAsset&gt;, recipient: <b>address</b>, amounts: <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
 </code></pre>
 
 
@@ -4150,50 +3985,54 @@ Returns the quorum needed to pass proposal in the current epoch
 <summary>Implementation</summary>
 
 
-<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_process_referral_fees">process_referral_fees</a>&lt;BaseAsset, QuoteAsset&gt;(
-    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_Pool">Pool</a>&lt;BaseAsset, QuoteAsset&gt;,
-    <a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>: &OrderInfo,
-    <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>: &<b>mut</b> BalanceManager,
-    trade_proof: &TradeProof,
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pay_ecosystem_fees">pay_ecosystem_fees</a>&lt;BaseAsset, QuoteAsset&gt;(
+    self: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_PoolInner">PoolInner</a>&lt;BaseAsset, QuoteAsset&gt;,
+    recipient: <b>address</b>,
+    amounts: Balances,
+    ctx: &<b>mut</b> TxContext,
 ) {
-    <b>let</b> referral_id = <a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.get_balance_manager_referral_id(self.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>());
-    <b>if</b> (referral_id.is_some()) {
-        <b>let</b> referral_id = referral_id.destroy_some();
-        <b>let</b> referral_rewards: &<b>mut</b> <a href="../orderbook/pool.md#orderbook_pool_ReferralRewards">ReferralRewards</a>&lt;BaseAsset, QuoteAsset&gt; = self
-            .<a href="../orderbook/pool.md#orderbook_pool_id">id</a>
-            .borrow_mut(referral_id);
-        <b>let</b> referral_multiplier = referral_rewards.multiplier;
-        <b>let</b> referral_fee = <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(<a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.paid_fees(), referral_multiplier);
-        <b>if</b> (referral_fee == 0) {
-            <b>return</b>
-        };
-        <b>let</b> <b>mut</b> base_fee = 0;
-        <b>let</b> <b>mut</b> quote_fee = 0;
-        <b>let</b> <b>mut</b> myso_fee = 0;
-        <b>if</b> (<a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.fee_is_myso()) {
-            referral_rewards
-                .myso
-                .join(<a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.withdraw_with_proof(trade_proof, referral_fee, <b>false</b>));
-            myso_fee = referral_fee;
-        } <b>else</b> <b>if</b> (!<a href="../orderbook/order_info.md#orderbook_order_info">order_info</a>.is_bid()) {
-            referral_rewards
-                .base
-                .join(<a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.withdraw_with_proof(trade_proof, referral_fee, <b>false</b>));
-            base_fee = referral_fee;
-        } <b>else</b> {
-            referral_rewards
-                .quote
-                .join(<a href="../orderbook/balance_manager.md#orderbook_balance_manager">balance_manager</a>.withdraw_with_proof(trade_proof, referral_fee, <b>false</b>));
-            quote_fee = referral_fee;
-        };
-        event::emit(<a href="../orderbook/pool.md#orderbook_pool_ReferralFeeEvent">ReferralFeeEvent</a> {
-            pool_id: self.<a href="../orderbook/pool.md#orderbook_pool_id">id</a>(),
-            referral_id,
-            base_fee,
-            quote_fee,
-            myso_fee,
-        });
-    };
+    <b>if</b> (amounts.base() == 0 && amounts.quote() == 0 && amounts.myso() == 0) <b>return</b>;
+    <b>let</b> (base, quote, myso) = self.<a href="../orderbook/vault.md#orderbook_vault">vault</a>.withdraw_ecosystem_fees(amounts);
+    <a href="../orderbook/pool.md#orderbook_pool_pay_fee">pay_fee</a>(base, recipient, ctx);
+    <a href="../orderbook/pool.md#orderbook_pool_pay_fee">pay_fee</a>(quote, recipient, ctx);
+    <a href="../orderbook/pool.md#orderbook_pool_pay_fee">pay_fee</a>(myso, recipient, ctx);
+    event::emit(<a href="../orderbook/pool.md#orderbook_pool_UnrebatedFeesAccrued">UnrebatedFeesAccrued</a> {
+        pool_id: self.pool_id,
+        recipient,
+        base_type: type_name::with_defining_ids&lt;BaseAsset&gt;(),
+        quote_type: type_name::with_defining_ids&lt;QuoteAsset&gt;(),
+        base_amount: amounts.base(),
+        quote_amount: amounts.quote(),
+        myso_amount: amounts.myso(),
+    });
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_pool_pay_fee"></a>
+
+## Function `pay_fee`
+
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pay_fee">pay_fee</a>&lt;T&gt;(fee: <a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;T&gt;, recipient: <b>address</b>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../orderbook/pool.md#orderbook_pool_pay_fee">pay_fee</a>&lt;T&gt;(fee: Balance&lt;T&gt;, recipient: <b>address</b>, ctx: &<b>mut</b> TxContext) {
+    <b>if</b> (fee.value() == 0) {
+        fee.destroy_zero();
+    } <b>else</b> {
+        transfer::public_transfer(fee.into_coin(ctx), recipient);
+    }
 }
 </code></pre>
 

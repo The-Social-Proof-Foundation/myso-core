@@ -2,47 +2,27 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
-/// Governance module handles the governance of the `Pool` that it's attached
-/// to.
-/// Users with non zero stake can create proposals and vote on them. Winning
-/// proposals are used to set the trade parameters for the next epoch.
+/// Governance module holds the fee parameters of the `Pool` it is attached to.
+/// The orderbook admin schedules changes, which apply at the start of the next epoch
+/// so fills in the current epoch always use the terms they were quoted at.
 module orderbook::governance;
 
-use orderbook::{constants, math, trade_params::{Self, TradeParams}};
-use myso::{event, vec_map::{Self, VecMap}};
+use orderbook::{constants, trade_params::{Self, TradeParams}};
+use myso::event;
 
 // === Errors ===
-const EInvalidMakerFee: u64 = 1;
 const EInvalidTakerFee: u64 = 2;
-const EProposalDoesNotExist: u64 = 3;
-const EMaxProposalsReachedNotEnoughVotes: u64 = 4;
 const EWhitelistedPoolCannotChange: u64 = 5;
+const EInvalidMakerRebateShare: u64 = 6;
 
 // === Constants ===
 const FEE_MULTIPLE: u64 = 1000; // 0.01 basis points
 const MIN_TAKER_STABLE: u64 = 10000; // 0.1 basis points
 const MAX_TAKER_STABLE: u64 = 100000; // 1 basis points
-const MIN_MAKER_STABLE: u64 = 0;
-const MAX_MAKER_STABLE: u64 = 50000; // 0.5 basis points
 const MIN_TAKER_VOLATILE: u64 = 100000; // 1 basis points
 const MAX_TAKER_VOLATILE: u64 = 1000000; // 10 basis points
-const MIN_MAKER_VOLATILE: u64 = 0;
-const MAX_MAKER_VOLATILE: u64 = 500000; // 5 basis points
-const MAX_PROPOSALS: u64 = 100;
-const VOTING_POWER_THRESHOLD: u64 = 100_000_000_000; // 100k myso
 
 // === Structs ===
-/// `Proposal` struct that holds the parameters of a proposal and its current
-/// total votes.
-public struct Proposal has copy, drop, store {
-    taker_fee: u64,
-    maker_fee: u64,
-    stake_required: u64,
-    votes: u64,
-}
-
-/// Details of a pool. This is refreshed every epoch by the first
-/// `State` action against this pool.
 public struct Governance has store {
     /// Tracks refreshes.
     epoch: u64,
@@ -50,23 +30,18 @@ public struct Governance has store {
     whitelisted: bool,
     /// If Pool is stable or volatile.
     stable: bool,
-    /// List of proposals for the current epoch.
-    proposals: VecMap<ID, Proposal>,
     /// Trade parameters for the current epoch.
     trade_params: TradeParams,
     /// Trade parameters for the next epoch.
     next_trade_params: TradeParams,
-    /// All voting power from the current stakes.
-    voting_power: u64,
-    /// Quorum for the current epoch.
-    quorum: u64,
 }
 
-/// Event emitted when trade parameters are updated.
+/// Event emitted when trade parameters take effect for a new epoch.
 public struct TradeParamsUpdateEvent has copy, drop {
+    pool_id: ID,
     taker_fee: u64,
     maker_fee: u64,
-    stake_required: u64,
+    maker_rebate_share: u64,
 }
 
 // === Public-Package Functions ===
@@ -78,30 +53,13 @@ public(package) fun empty(whitelisted: bool, stable_pool: bool, ctx: &TxContext)
     } else {
         MAX_TAKER_VOLATILE
     };
-    let default_maker = if (whitelisted) {
-        0
-    } else if (stable_pool) {
-        MAX_MAKER_STABLE
-    } else {
-        MAX_MAKER_VOLATILE
-    };
+    let params = trade_params::new(default_taker, 0, constants::default_maker_rebate_share());
     Governance {
         epoch: ctx.epoch(),
         whitelisted,
         stable: stable_pool,
-        proposals: vec_map::empty(),
-        trade_params: trade_params::new(
-            default_taker,
-            default_maker,
-            constants::default_stake_required(),
-        ),
-        next_trade_params: trade_params::new(
-            default_taker,
-            default_maker,
-            constants::default_stake_required(),
-        ),
-        voting_power: 0,
-        quorum: 0,
+        trade_params: params,
+        next_trade_params: params,
     }
 }
 
@@ -109,121 +67,62 @@ public(package) fun whitelisted(self: &Governance): bool {
     self.whitelisted
 }
 
+public(package) fun epoch(self: &Governance): u64 {
+    self.epoch
+}
+
 public(package) fun stable(self: &Governance): bool {
     self.stable
 }
 
-public(package) fun quorum(self: &Governance): u64 {
-    self.quorum
-}
-
 /// Update the governance state. This is called at the start of every epoch.
-public(package) fun update(self: &mut Governance, ctx: &TxContext) {
+public(package) fun update(self: &mut Governance, pool_id: ID, ctx: &TxContext) {
     let epoch = ctx.epoch();
     if (self.epoch == epoch) return;
 
     self.epoch = epoch;
-    self.quorum = math::mul(self.voting_power, constants::half());
-    self.proposals = vec_map::empty();
     self.trade_params = self.next_trade_params;
 
     event::emit(TradeParamsUpdateEvent {
+        pool_id,
         taker_fee: self.trade_params.taker_fee(),
         maker_fee: self.trade_params.maker_fee(),
-        stake_required: self.trade_params.stake_required(),
+        maker_rebate_share: self.trade_params.maker_rebate_share(),
     });
 }
 
-/// Add a new proposal to governance.
-/// Check if proposer already voted, if so will give error.
-/// If proposer has not voted, and there are already MAX_PROPOSALS proposals,
-/// remove the proposal with the lowest votes if it has less votes than the
-/// voting power.
-/// Validation of the account adding is done in `State`.
-public(package) fun add_proposal(
-    self: &mut Governance,
-    taker_fee: u64,
-    maker_fee: u64,
-    stake_required: u64,
-    stake_amount: u64,
-    balance_manager_id: ID,
-) {
+/// Schedule the taker fee for the next epoch, within the pool class bounds.
+public(package) fun set_next_taker_fee(self: &mut Governance, taker_fee: u64) {
     assert!(!self.whitelisted, EWhitelistedPoolCannotChange);
     assert!(taker_fee % FEE_MULTIPLE == 0, EInvalidTakerFee);
-    assert!(maker_fee % FEE_MULTIPLE == 0, EInvalidMakerFee);
-
-    if (self.stable) {
-        assert!(taker_fee >= MIN_TAKER_STABLE && taker_fee <= MAX_TAKER_STABLE, EInvalidTakerFee);
-        assert!(maker_fee >= MIN_MAKER_STABLE && maker_fee <= MAX_MAKER_STABLE, EInvalidMakerFee);
+    let (min, max) = if (self.stable) {
+        (MIN_TAKER_STABLE, MAX_TAKER_STABLE)
     } else {
-        assert!(
-            taker_fee >= MIN_TAKER_VOLATILE && taker_fee <= MAX_TAKER_VOLATILE,
-            EInvalidTakerFee,
-        );
-        assert!(
-            maker_fee >= MIN_MAKER_VOLATILE && maker_fee <= MAX_MAKER_VOLATILE,
-            EInvalidMakerFee,
-        );
+        (MIN_TAKER_VOLATILE, MAX_TAKER_VOLATILE)
     };
-
-    let voting_power = stake_to_voting_power(stake_amount);
-    if (self.proposals.length() == MAX_PROPOSALS) {
-        self.remove_lowest_proposal(voting_power);
-    };
-
-    let new_proposal = new_proposal(taker_fee, maker_fee, stake_required);
-    self.proposals.insert(balance_manager_id, new_proposal);
+    assert!(taker_fee >= min && taker_fee <= max, EInvalidTakerFee);
+    self.next_trade_params =
+        trade_params::new(
+            taker_fee,
+            self.next_trade_params.maker_fee(),
+            self.next_trade_params.maker_rebate_share(),
+        );
 }
 
-/// Vote on a proposal. Validation of the account and stake is done in `State`.
-/// If `from_proposal_id` is some, the account is removing their vote from that
-/// proposal.
-/// If `to_proposal_id` is some, the account is voting for that proposal.
-public(package) fun adjust_vote(
-    self: &mut Governance,
-    from_proposal_id: Option<ID>,
-    to_proposal_id: Option<ID>,
-    stake_amount: u64,
-) {
-    let votes = stake_to_voting_power(stake_amount);
-
-    if (
-        from_proposal_id.is_some() && self
-            .proposals
-            .contains(from_proposal_id.borrow())
-    ) {
-        let proposal = &mut self.proposals[from_proposal_id.borrow()];
-        proposal.votes = proposal.votes - votes;
-        if (proposal.votes + votes > self.quorum && proposal.votes < self.quorum) {
-            self.next_trade_params = self.trade_params;
-        };
-    };
-
-    to_proposal_id.do_ref!(|proposal_id| {
-        assert!(self.proposals.contains(proposal_id), EProposalDoesNotExist);
-
-        let proposal = &mut self.proposals[proposal_id];
-        proposal.votes = proposal.votes + votes;
-        if (proposal.votes > self.quorum) {
-            self.next_trade_params = proposal.to_trade_params();
-        };
-    });
-}
-
-/// Adjust the total voting power by adding and removing stake. For example, if
-/// an account's
-/// stake goes from 2000 to 3000, then `stake_before` is 2000 and `stake_after`
-/// is 3000.
-/// Validation of inputs done in `State`.
-public(package) fun adjust_voting_power(
-    self: &mut Governance,
-    stake_before: u64,
-    stake_after: u64,
-) {
-    self.voting_power =
-        self.voting_power +
-        stake_to_voting_power(stake_after) -
-        stake_to_voting_power(stake_before);
+/// Schedule the maker rebate share for the next epoch, within the protocol bounds.
+public(package) fun set_next_maker_rebate_share(self: &mut Governance, maker_rebate_share: u64) {
+    assert!(!self.whitelisted, EWhitelistedPoolCannotChange);
+    assert!(
+        maker_rebate_share >= constants::min_maker_rebate_share()
+            && maker_rebate_share <= constants::max_maker_rebate_share(),
+        EInvalidMakerRebateShare,
+    );
+    self.next_trade_params =
+        trade_params::new(
+            self.next_trade_params.taker_fee(),
+            self.next_trade_params.maker_fee(),
+            maker_rebate_share,
+        );
 }
 
 public(package) fun trade_params(self: &Governance): TradeParams {
@@ -234,69 +133,75 @@ public(package) fun next_trade_params(self: &Governance): TradeParams {
     self.next_trade_params
 }
 
-// === Private Functions ===
-/// Convert stake to voting power.
-fun stake_to_voting_power(stake: u64): u64 {
-    let mut voting_power = stake.min(VOTING_POWER_THRESHOLD);
-    if (stake > VOTING_POWER_THRESHOLD) {
-        voting_power =
-            voting_power + math::sqrt(stake, constants::myso_unit()) -
-            math::sqrt(VOTING_POWER_THRESHOLD, constants::myso_unit());
-    };
-
-    voting_power
+// === Tests ===
+#[test]
+fun all_pool_classes_start_with_zero_maker_fees_and_default_share() {
+    let ctx = myso::tx_context::dummy();
+    let volatile = empty(false, false, &ctx);
+    let stable = empty(false, true, &ctx);
+    let free = empty(true, false, &ctx);
+    assert!(volatile.trade_params().maker_fee() == 0, 0);
+    assert!(stable.trade_params().maker_fee() == 0, 1);
+    assert!(free.trade_params().maker_fee() == 0 && free.trade_params().taker_fee() == 0, 2);
+    assert!(volatile.trade_params().maker_rebate_share() == 700_000_000, 3);
+    std::unit_test::destroy(volatile);
+    std::unit_test::destroy(stable);
+    std::unit_test::destroy(free);
 }
 
-fun new_proposal(taker_fee: u64, maker_fee: u64, stake_required: u64): Proposal {
-    Proposal { taker_fee, maker_fee, stake_required, votes: 0 }
+#[test]
+fun admin_changes_apply_only_next_epoch() {
+    let hash = x"0000000000000000000000000000000000000000000000000000000000000000";
+    let ctx = myso::tx_context::new(@0x1, hash, 0, 0, 0);
+    let mut g = empty(false, false, &ctx);
+    g.set_next_maker_rebate_share(600_000_000);
+    g.set_next_taker_fee(500_000);
+    assert!(g.trade_params().maker_rebate_share() == 700_000_000, 0);
+    assert!(g.trade_params().taker_fee() == MAX_TAKER_VOLATILE, 1);
+    assert!(g.next_trade_params().maker_rebate_share() == 600_000_000, 2);
+    assert!(g.next_trade_params().taker_fee() == 500_000, 3);
+    // A second change in the same epoch replaces only its own field.
+    g.set_next_maker_rebate_share(900_000_000);
+    assert!(g.next_trade_params().taker_fee() == 500_000, 4);
+    let next = myso::tx_context::new(@0x1, hash, 1, 0, 0);
+    g.update(object::id_from_address(@0xB), &next);
+    assert!(g.trade_params().maker_rebate_share() == 900_000_000, 5);
+    assert!(g.trade_params().taker_fee() == 500_000, 6);
+    std::unit_test::destroy(g);
 }
 
-/// Remove the proposal with the lowest votes if it has less votes than the
-/// voting power.
-/// If there are multiple proposals with the same lowest votes, the latest one
-/// is removed.
-fun remove_lowest_proposal(self: &mut Governance, voting_power: u64) {
-    let mut removal_id = option::none();
-    let mut cur_lowest_votes = constants::max_u64();
-    let (keys, values) = self.proposals.into_keys_values();
-
-    self.proposals.length().do!(|i| {
-        let proposal_votes = values[i].votes;
-        if (proposal_votes < voting_power && proposal_votes <= cur_lowest_votes) {
-            removal_id = option::some(keys[i]);
-            cur_lowest_votes = proposal_votes;
-        };
-    });
-
-    assert!(removal_id.is_some(), EMaxProposalsReachedNotEnoughVotes);
-    self.proposals.remove(removal_id.borrow());
+#[test]
+#[expected_failure(abort_code = 6, location = orderbook::governance)]
+fun share_below_fifty_percent_is_rejected() {
+    let ctx = myso::tx_context::dummy();
+    let mut g = empty(false, false, &ctx);
+    g.set_next_maker_rebate_share(499_999_999);
+    std::unit_test::destroy(g);
 }
 
-fun to_trade_params(proposal: &Proposal): TradeParams {
-    trade_params::new(
-        proposal.taker_fee,
-        proposal.maker_fee,
-        proposal.stake_required,
-    )
+#[test]
+#[expected_failure(abort_code = 6, location = orderbook::governance)]
+fun share_above_ninety_percent_is_rejected() {
+    let ctx = myso::tx_context::dummy();
+    let mut g = empty(false, false, &ctx);
+    g.set_next_maker_rebate_share(900_000_001);
+    std::unit_test::destroy(g);
 }
 
-// === Test Functions ===
-#[test_only]
-public fun voting_power(self: &Governance): u64 {
-    self.voting_power
+#[test]
+#[expected_failure(abort_code = 2, location = orderbook::governance)]
+fun stable_taker_fee_above_bound_is_rejected() {
+    let ctx = myso::tx_context::dummy();
+    let mut g = empty(false, true, &ctx);
+    g.set_next_taker_fee(MAX_TAKER_STABLE + FEE_MULTIPLE);
+    std::unit_test::destroy(g);
 }
 
-#[test_only]
-public fun proposals(self: &Governance): VecMap<ID, Proposal> {
-    self.proposals
-}
-
-#[test_only]
-public fun votes(proposal: &Proposal): u64 {
-    proposal.votes
-}
-
-#[test_only]
-public fun params(proposal: &Proposal): (u64, u64, u64) {
-    (proposal.taker_fee, proposal.maker_fee, proposal.stake_required)
+#[test]
+#[expected_failure(abort_code = 5, location = orderbook::governance)]
+fun whitelisted_pool_cannot_change_share() {
+    let ctx = myso::tx_context::dummy();
+    let mut g = empty(true, false, &ctx);
+    g.set_next_maker_rebate_share(600_000_000);
+    std::unit_test::destroy(g);
 }

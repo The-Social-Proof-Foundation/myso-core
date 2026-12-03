@@ -6,30 +6,23 @@ Account module manages the account data for each user.
 
 
 -  [Struct `Account`](#orderbook_account_Account)
+-  [Constants](#@Constants_0)
 -  [Function `open_orders`](#orderbook_account_open_orders)
 -  [Function `taker_volume`](#orderbook_account_taker_volume)
 -  [Function `maker_volume`](#orderbook_account_maker_volume)
 -  [Function `total_volume`](#orderbook_account_total_volume)
--  [Function `active_stake`](#orderbook_account_active_stake)
--  [Function `inactive_stake`](#orderbook_account_inactive_stake)
--  [Function `created_proposal`](#orderbook_account_created_proposal)
--  [Function `voted_proposal`](#orderbook_account_voted_proposal)
+-  [Function `epoch`](#orderbook_account_epoch)
 -  [Function `settled_balances`](#orderbook_account_settled_balances)
 -  [Function `empty`](#orderbook_account_empty)
 -  [Function `update`](#orderbook_account_update)
 -  [Function `process_maker_fill`](#orderbook_account_process_maker_fill)
 -  [Function `add_taker_volume`](#orderbook_account_add_taker_volume)
--  [Function `set_voted_proposal`](#orderbook_account_set_voted_proposal)
--  [Function `set_created_proposal`](#orderbook_account_set_created_proposal)
 -  [Function `add_settled_balances`](#orderbook_account_add_settled_balances)
+-  [Function `debit_received_fee`](#orderbook_account_debit_received_fee)
 -  [Function `add_owed_balances`](#orderbook_account_add_owed_balances)
 -  [Function `settle`](#orderbook_account_settle)
--  [Function `add_rebates`](#orderbook_account_add_rebates)
--  [Function `claim_rebates`](#orderbook_account_claim_rebates)
 -  [Function `add_order`](#orderbook_account_add_order)
 -  [Function `remove_order`](#orderbook_account_remove_order)
--  [Function `add_stake`](#orderbook_account_add_stake)
--  [Function `remove_stake`](#orderbook_account_remove_stake)
 
 
 <pre><code><b>use</b> <a href="../myso/accumulator.md#myso_accumulator">myso::accumulator</a>;
@@ -82,7 +75,7 @@ One Account struct per BalanceManager object.
 
 <dl>
 <dt>
-<code>epoch: u64</code>
+<code><a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>: u64</code>
 </dt>
 <dd>
 </dd>
@@ -102,31 +95,6 @@ One Account struct per BalanceManager object.
 <dd>
 </dd>
 <dt>
-<code><a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a>: u64</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code><a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>: u64</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code><a href="../orderbook/account.md#orderbook_account_created_proposal">created_proposal</a>: bool</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code><a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a>: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;</code>
-</dt>
-<dd>
-</dd>
-<dt>
-<code>unclaimed_rebates: <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a></code>
-</dt>
-<dd>
-</dd>
-<dt>
 <code><a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>: <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a></code>
 </dt>
 <dd>
@@ -140,6 +108,20 @@ One Account struct per BalanceManager object.
 
 
 </details>
+
+<a name="@Constants_0"></a>
+
+## Constants
+
+
+<a name="orderbook_account_EFeeConsumesOutput"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/account.md#orderbook_account_EFeeConsumesOutput">EFeeConsumesOutput</a>: u64 = 0;
+</code></pre>
+
+
 
 <a name="orderbook_account_open_orders"></a>
 
@@ -237,13 +219,13 @@ One Account struct per BalanceManager object.
 
 </details>
 
-<a name="orderbook_account_active_stake"></a>
+<a name="orderbook_account_epoch"></a>
 
-## Function `active_stake`
+## Function `epoch`
 
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>): u64
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>): u64
 </code></pre>
 
 
@@ -252,80 +234,8 @@ One Account struct per BalanceManager object.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">Account</a>): u64 {
-    self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_account_inactive_stake"></a>
-
-## Function `inactive_stake`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">Account</a>): u64 {
-    self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_account_created_proposal"></a>
-
-## Function `created_proposal`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_created_proposal">created_proposal</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>): bool
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_created_proposal">created_proposal</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">Account</a>): bool {
-    self.<a href="../orderbook/account.md#orderbook_account_created_proposal">created_proposal</a>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_account_voted_proposal"></a>
-
-## Function `voted_proposal`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>): <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">Account</a>): Option&lt;ID&gt; {
-    self.<a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>(self: &<a href="../orderbook/account.md#orderbook_account_Account">Account</a>): u64 {
+    self.<a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>
 }
 </code></pre>
 
@@ -374,15 +284,10 @@ One Account struct per BalanceManager object.
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_empty">empty</a>(ctx: &TxContext): <a href="../orderbook/account.md#orderbook_account_Account">Account</a> {
     <a href="../orderbook/account.md#orderbook_account_Account">Account</a> {
-        epoch: ctx.epoch(),
+        <a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>: ctx.<a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>(),
         <a href="../orderbook/account.md#orderbook_account_open_orders">open_orders</a>: vec_set::empty(),
         <a href="../orderbook/account.md#orderbook_account_taker_volume">taker_volume</a>: 0,
         <a href="../orderbook/account.md#orderbook_account_maker_volume">maker_volume</a>: 0,
-        <a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a>: 0,
-        <a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>: 0,
-        <a href="../orderbook/account.md#orderbook_account_created_proposal">created_proposal</a>: <b>false</b>,
-        <a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a>: option::none(),
-        unclaimed_rebates: <a href="../orderbook/balances.md#orderbook_balances_empty">balances::empty</a>(),
         <a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>: <a href="../orderbook/balances.md#orderbook_balances_empty">balances::empty</a>(),
         owed_balances: <a href="../orderbook/balances.md#orderbook_balances_empty">balances::empty</a>(),
     }
@@ -397,11 +302,10 @@ One Account struct per BalanceManager object.
 
 ## Function `update`
 
-Update the account data for the new epoch.
-Returns the previous epoch, maker volume, and active stake.
+Reset the per-epoch volumes when the epoch changes.
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_update">update</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): (u64, u128, u64)
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_update">update</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
 </code></pre>
 
 
@@ -410,19 +314,11 @@ Returns the previous epoch, maker volume, and active stake.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_update">update</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, ctx: &TxContext): (u64, u128, u64) {
-    <b>if</b> (self.epoch == ctx.epoch()) <b>return</b> (0, 0, 0);
-    <b>let</b> prev_epoch = self.epoch;
-    <b>let</b> prev_maker_volume = self.<a href="../orderbook/account.md#orderbook_account_maker_volume">maker_volume</a>;
-    <b>let</b> prev_active_stake = self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a>;
-    self.epoch = ctx.epoch();
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_update">update</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, ctx: &TxContext) {
+    <b>if</b> (self.<a href="../orderbook/account.md#orderbook_account_epoch">epoch</a> == ctx.<a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>()) <b>return</b>;
+    self.<a href="../orderbook/account.md#orderbook_account_epoch">epoch</a> = ctx.<a href="../orderbook/account.md#orderbook_account_epoch">epoch</a>();
     self.<a href="../orderbook/account.md#orderbook_account_maker_volume">maker_volume</a> = 0;
     self.<a href="../orderbook/account.md#orderbook_account_taker_volume">taker_volume</a> = 0;
-    self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a> = self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a> + self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>;
-    self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a> = 0;
-    self.<a href="../orderbook/account.md#orderbook_account_created_proposal">created_proposal</a> = <b>false</b>;
-    self.<a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a> = option::none();
-    (prev_epoch, prev_maker_volume, prev_active_stake)
 }
 </code></pre>
 
@@ -486,58 +382,6 @@ Given a fill, update the account balances and volumes as the maker.
 
 </details>
 
-<a name="orderbook_account_set_voted_proposal"></a>
-
-## Function `set_voted_proposal`
-
-Set the voted proposal for the account and return the
-previous proposal.
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_set_voted_proposal">set_voted_proposal</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>, proposal: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;): <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>&gt;
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_set_voted_proposal">set_voted_proposal</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, proposal: Option&lt;ID&gt;): Option&lt;ID&gt; {
-    <b>let</b> prev_proposal = self.<a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a>;
-    self.<a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a> = proposal;
-    prev_proposal
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_account_set_created_proposal"></a>
-
-## Function `set_created_proposal`
-
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_set_created_proposal">set_created_proposal</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>, created: bool)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_set_created_proposal">set_created_proposal</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, created: bool) {
-    self.<a href="../orderbook/account.md#orderbook_account_created_proposal">created_proposal</a> = created;
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_account_add_settled_balances"></a>
 
 ## Function `add_settled_balances`
@@ -555,6 +399,38 @@ previous proposal.
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_add_settled_balances">add_settled_balances</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, <a href="../orderbook/balances.md#orderbook_balances">balances</a>: Balances) {
     self.<a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>.add_balances(<a href="../orderbook/balances.md#orderbook_balances">balances</a>);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_account_debit_received_fee"></a>
+
+## Function `debit_received_fee`
+
+Remove a received-asset trading fee from a maker credit. The fee must be smaller than the output.
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_debit_received_fee">debit_received_fee</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>, fee: <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_debit_received_fee">debit_received_fee</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, fee: Balances) {
+    <b>if</b> (fee.base() &gt; 0) {
+        <b>assert</b>!(self.<a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>.base() &gt; fee.base(), <a href="../orderbook/account.md#orderbook_account_EFeeConsumesOutput">EFeeConsumesOutput</a>);
+        self.<a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>.sub_base(fee.base());
+    };
+    <b>if</b> (fee.quote() &gt; 0) {
+        <b>assert</b>!(self.<a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>.quote() &gt; fee.quote(), <a href="../orderbook/account.md#orderbook_account_EFeeConsumesOutput">EFeeConsumesOutput</a>);
+        self.<a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>.sub_quote(fee.quote());
+    };
 }
 </code></pre>
 
@@ -615,57 +491,6 @@ to perform any necessary transfers.
 
 </details>
 
-<a name="orderbook_account_add_rebates"></a>
-
-## Function `add_rebates`
-
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_add_rebates">add_rebates</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>, rebates: <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_add_rebates">add_rebates</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, rebates: Balances) {
-    self.unclaimed_rebates.add_balances(rebates);
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_account_claim_rebates"></a>
-
-## Function `claim_rebates`
-
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_claim_rebates">claim_rebates</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>): <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_claim_rebates">claim_rebates</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>): Balances {
-    <b>let</b> rebate_amount = self.unclaimed_rebates;
-    self.<a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>.add_balances(self.unclaimed_rebates);
-    self.unclaimed_rebates.reset();
-    rebate_amount
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_account_add_order"></a>
 
 ## Function `add_order`
@@ -707,61 +532,6 @@ to perform any necessary transfers.
 
 <pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_remove_order">remove_order</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, order_id: u128) {
     self.<a href="../orderbook/account.md#orderbook_account_open_orders">open_orders</a>.remove(&order_id)
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_account_add_stake"></a>
-
-## Function `add_stake`
-
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_add_stake">add_stake</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>, stake: u64): (u64, u64)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_add_stake">add_stake</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>, stake: u64): (u64, u64) {
-    <b>let</b> stake_before = self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a> + self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>;
-    self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a> = self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a> + stake;
-    self.owed_balances.add_myso(stake);
-    (stake_before, self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a> + self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>)
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_account_remove_stake"></a>
-
-## Function `remove_stake`
-
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_remove_stake">remove_stake</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">orderbook::account::Account</a>)
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/account.md#orderbook_account_remove_stake">remove_stake</a>(self: &<b>mut</b> <a href="../orderbook/account.md#orderbook_account_Account">Account</a>) {
-    <b>let</b> stake_before = self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a> + self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a>;
-    self.<a href="../orderbook/account.md#orderbook_account_active_stake">active_stake</a> = 0;
-    self.<a href="../orderbook/account.md#orderbook_account_inactive_stake">inactive_stake</a> = 0;
-    self.<a href="../orderbook/account.md#orderbook_account_voted_proposal">voted_proposal</a> = option::none();
-    self.<a href="../orderbook/account.md#orderbook_account_settled_balances">settled_balances</a>.add_myso(stake_before);
 }
 </code></pre>
 

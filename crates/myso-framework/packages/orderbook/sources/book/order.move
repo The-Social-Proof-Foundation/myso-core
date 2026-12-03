@@ -28,7 +28,7 @@ public struct Order has drop, store {
     client_order_id: u64,
     quantity: u64,
     filled_quantity: u64,
-    fee_is_deep: bool,
+    fee_is_myso: bool,
     order_myso_price: OrderMySoPrice,
     epoch: u64,
     status: u8,
@@ -85,8 +85,8 @@ public fun filled_quantity(self: &Order): u64 {
     self.filled_quantity
 }
 
-public fun fee_is_deep(self: &Order): bool {
-    self.fee_is_deep
+public fun fee_is_myso(self: &Order): bool {
+    self.fee_is_myso
 }
 
 public fun order_myso_price(self: &Order): &OrderMySoPrice {
@@ -119,7 +119,7 @@ public(package) fun new(
     client_order_id: u64,
     quantity: u64,
     filled_quantity: u64,
-    fee_is_deep: bool,
+    fee_is_myso: bool,
     order_myso_price: OrderMySoPrice,
     epoch: u64,
     status: u8,
@@ -131,7 +131,7 @@ public(package) fun new(
         client_order_id,
         quantity,
         filled_quantity,
-        fee_is_deep,
+        fee_is_myso,
         order_myso_price,
         epoch,
         status,
@@ -147,7 +147,7 @@ public(package) fun generate_fill(
     quantity: u64,
     is_bid: bool,
     expire_maker: bool,
-    taker_fee_is_deep: bool,
+    taker_fee_is_myso: bool,
 ): Fill {
     let remaining_quantity = self.quantity - self.filled_quantity;
     let mut base_quantity = remaining_quantity.min(quantity);
@@ -180,8 +180,8 @@ public(package) fun generate_fill(
         is_bid,
         self.epoch,
         self.order_myso_price,
-        taker_fee_is_deep,
-        self.fee_is_deep,
+        taker_fee_is_myso,
+        self.fee_is_myso,
     )
 }
 
@@ -211,15 +211,6 @@ public(package) fun calculate_cancel_refund(
     let cancel_quantity = cancel_quantity.get_with_default(
         self.quantity - self.filled_quantity,
     );
-    let mut fee_quantity = self
-        .order_myso_price
-        .fee_quantity(
-            cancel_quantity,
-            math::mul(cancel_quantity, self.price()),
-            self.is_bid(),
-        );
-    fee_quantity.mul(maker_fee);
-
     let mut base_out = 0;
     let mut quote_out = 0;
     if (self.is_bid()) {
@@ -229,7 +220,17 @@ public(package) fun calculate_cancel_refund(
     };
 
     let mut refund = balances::new(base_out, quote_out, 0);
-    refund.add_balances(fee_quantity);
+    if (self.fee_is_myso) {
+        let mut fee_quantity = self
+            .order_myso_price
+            .fee_quantity(
+                cancel_quantity,
+                math::mul(cancel_quantity, self.price()),
+                self.is_bid(),
+            );
+        fee_quantity.apply_fee_rate(maker_fee, false);
+        refund.add_balances(fee_quantity);
+    };
 
     refund
 }
@@ -249,17 +250,18 @@ public(package) fun locked_balance(self: &Order, maker_fee: u64): Balances {
     } else {
         base_quantity = base_quantity + remaining_base_quantity;
     };
-    let mut fee_quantity = self
-        .order_myso_price()
-        .fee_quantity(
-            remaining_base_quantity,
-            remaining_quote_quantity,
-            is_bid,
-        );
-    fee_quantity.mul(maker_fee);
-
     let mut locked_balance = balances::new(base_quantity, quote_quantity, 0);
-    locked_balance.add_balances(fee_quantity);
+    if (self.fee_is_myso) {
+        let mut fee_quantity = self
+            .order_myso_price()
+            .fee_quantity(
+                remaining_base_quantity,
+                remaining_quote_quantity,
+                is_bid,
+            );
+        fee_quantity.apply_fee_rate(maker_fee, false);
+        locked_balance.add_balances(fee_quantity);
+    };
 
     locked_balance
 }
@@ -345,7 +347,7 @@ public(package) fun copy_order(order: &Order): Order {
         client_order_id: order.client_order_id,
         quantity: order.quantity,
         filled_quantity: order.filled_quantity,
-        fee_is_deep: order.fee_is_deep,
+        fee_is_myso: order.fee_is_myso,
         order_myso_price: order.order_myso_price,
         epoch: order.epoch,
         status: order.status,

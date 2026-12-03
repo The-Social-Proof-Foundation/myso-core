@@ -108,6 +108,10 @@ use crate::api::types::username::{UsernameAvailability, UsernameRegistry};
 use crate::api::types::vesting::{
     VestingLeaderboardEntry, VestingLeaderboardResponse, VestingWallet,
 };
+use crate::api::types::signature_verify;
+use crate::api::types::signature_verify::Accept;
+use crate::api::types::signature_verify::SignatureIntentScope;
+use crate::api::types::signature_verify::SignatureVerifyResult;
 use crate::api::types::wallet::Wallet;
 use crate::api::types::zklogin;
 use crate::api::types::zklogin::ZkLoginIntentScope;
@@ -1873,6 +1877,7 @@ impl Query {
                             registry_type: r.registry_type,
                             governance_registry_id: r.governance_registry_id.clone(),
                             is_active_delegate: true,
+                            cycle_id: r.vote_generation,
                         })
                         .collect();
                     reader
@@ -1893,6 +1898,7 @@ impl Query {
                                     registry_type: row.registry_type,
                                     governance_registry_id: row.governance_registry_id.clone(),
                                     is_active_delegate: true,
+                                    cycle_id: row.vote_generation,
                                 });
                             m.get(&key).copied()
                         });
@@ -1948,6 +1954,7 @@ impl Query {
                                 registry_type: row.registry_type,
                                 governance_registry_id: row.governance_registry_id.clone(),
                                 is_active_delegate: true,
+                                cycle_id: row.vote_generation,
                             };
                             let key = delegate_rating_viewer_lookup_key(&t);
                             reader
@@ -2033,6 +2040,7 @@ impl Query {
                             registry_type: r.registry_type,
                             governance_registry_id: r.governance_registry_id.clone(),
                             is_active_delegate: false,
+                            cycle_id: r.cycle_id,
                         })
                         .collect();
                     reader
@@ -2053,9 +2061,11 @@ impl Query {
                                     registry_type: row.registry_type,
                                     governance_registry_id: row.governance_registry_id.clone(),
                                     is_active_delegate: false,
+                                    cycle_id: row.cycle_id,
                                 });
                             m.get(&key).copied()
                         });
+                        let vote = if row.status == 2 { None } else { vote };
                         NominatedDelegate::with_viewer(row, c, vote)
                     })
                     .collect())
@@ -2456,7 +2466,11 @@ impl Query {
                 .list_poc_username_beneficiaries_by_wallet(&wallet.to_string())
                 .await
                 .map_err(Into::into)
-                .map(|rows| rows.into_iter().map(PocUsernameBeneficiary::from_row).collect()),
+                .map(|rows| {
+                    rows.into_iter()
+                        .map(PocUsernameBeneficiary::from_row)
+                        .collect()
+                }),
         )
     }
 
@@ -3678,7 +3692,42 @@ impl Query {
         }
     }
 
-    /// Verify a zkLogin signature os from the given `author`.
+    /// Verify a signature is from the given `author`.
+    ///
+    /// Accepts plain key signatures (Ed25519, Secp256k1, Secp256r1), zkLogin signatures, and multisig
+    /// signatures whose members are plain keys or zkLogin. A multisig passes when its public key
+    /// hashes to `author` and its member signatures meet the threshold. Legacy multisig and passkey
+    /// signatures are refused.
+    ///
+    /// Returns a `SignatureVerifyResult` where `success` is `true` and `error` is empty if the signature is valid. If the signature is invalid, `success` is `false` and `error` contains the relevant error message.
+    ///
+    /// - `bytes` are either the bytes of a serialized personal message, or `TransactionData`, Base64-encoded.
+    /// - `signature` is a serialized signature (flag byte first), also Base64-encoded.
+    /// - `intentScope` indicates whether `bytes` are to be parsed as a personal message or `TransactionData`.
+    /// - `author` is the signer's address.
+    async fn verify_signature(
+        &self,
+        ctx: &Context<'_>,
+        bytes: Base64,
+        signature: Base64,
+        intent_scope: SignatureIntentScope,
+        author: MySoAddress,
+    ) -> Result<SignatureVerifyResult, RpcError<signature_verify::Error>> {
+        signature_verify::verify_signature(
+            ctx,
+            self.scope(ctx)?,
+            bytes,
+            signature,
+            intent_scope,
+            author,
+            Accept::Any,
+        )
+        .await
+    }
+
+    /// Deprecated: use `verifySignature`, which also accepts multisig and plain key signatures.
+    ///
+    /// Verify a zkLogin signature is from the given `author`.
     ///
     /// Returns a `ZkLoginVerifyResult` where `success` is `true` and `error` is empty if the signature is valid. If the signature is invalid, `success` is `false` and `error` contains the relevant error message.
     ///

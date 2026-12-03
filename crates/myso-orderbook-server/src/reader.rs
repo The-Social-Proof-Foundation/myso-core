@@ -17,8 +17,8 @@ use orderbook_schema::models::{
     MarginManagerState, MarginPoolConfigUpdated, MarginPoolCreated, OrderFillSummary, OrderStatus,
     OrderbookPoolConfigUpdated, OrderbookPoolRegistered, OrderbookPoolUpdated,
     OrderbookPoolUpdatedRegistry, PauseCapUpdated, PoolCreated, Pools, ProtocolFeesIncreasedEvent,
-    ProtocolFeesWithdrawn, ReferralFeeEvent, ReferralFeesClaimedEvent, SupplierCapMinted,
-    SupplyReferralMinted,
+    ProtocolFeesWithdrawn, SupplierCapMinted, SupplyReferralMinted, TradeParamsUpdate,
+    UnrebatedFeesAccrued,
 };
 use orderbook_schema::schema;
 
@@ -234,6 +234,8 @@ impl Reader {
             String,
             bool,
             bool,
+            i16,
+            i16,
             i64,
             i64,
         )>,
@@ -283,6 +285,8 @@ impl Reader {
                 schema::order_fills::taker_balance_manager_id,
                 schema::order_fills::taker_fee_is_myso,
                 schema::order_fills::maker_fee_is_myso,
+                schema::order_fills::taker_fee_asset,
+                schema::order_fills::maker_fee_asset,
                 schema::order_fills::taker_fee,
                 schema::order_fills::maker_fee,
             ))
@@ -302,6 +306,8 @@ impl Reader {
                 String,
                 bool,
                 bool,
+                i16,
+                i16,
                 i64,
                 i64,
             )>(&mut connection)
@@ -907,51 +913,6 @@ impl Reader {
         Ok(self.results(query).await?)
     }
 
-    pub async fn get_referral_fees_claimed(
-        &self,
-        start_time: i64,
-        end_time: i64,
-        limit: i64,
-        referral_id_filter: String,
-        owner_filter: String,
-    ) -> Result<Vec<ReferralFeesClaimedEvent>, OrderbookError> {
-        let query = schema::referral_fees_claimed::table
-            .select(ReferralFeesClaimedEvent::as_select())
-            .filter(
-                schema::referral_fees_claimed::checkpoint_timestamp_ms
-                    .between(start_time, end_time),
-            )
-            .filter(
-                schema::referral_fees_claimed::referral_id.like(to_pattern(&referral_id_filter)),
-            )
-            .filter(schema::referral_fees_claimed::owner.like(to_pattern(&owner_filter)))
-            .order_by(schema::referral_fees_claimed::checkpoint_timestamp_ms.desc())
-            .limit(limit);
-
-        Ok(self.results(query).await?)
-    }
-
-    pub async fn get_referral_fee_events(
-        &self,
-        start_time: i64,
-        end_time: i64,
-        limit: i64,
-        pool_id_filter: String,
-        referral_id_filter: String,
-    ) -> Result<Vec<ReferralFeeEvent>, OrderbookError> {
-        let query = schema::referral_fee_events::table
-            .select(ReferralFeeEvent::as_select())
-            .filter(
-                schema::referral_fee_events::checkpoint_timestamp_ms.between(start_time, end_time),
-            )
-            .filter(schema::referral_fee_events::pool_id.like(to_pattern(&pool_id_filter)))
-            .filter(schema::referral_fee_events::referral_id.like(to_pattern(&referral_id_filter)))
-            .order_by(schema::referral_fee_events::checkpoint_timestamp_ms.desc())
-            .limit(limit);
-
-        Ok(self.results(query).await?)
-    }
-
     pub async fn get_orderbook_pool_registered(
         &self,
         start_time: i64,
@@ -1378,5 +1339,192 @@ impl Reader {
                 .collect()
         })
         .map_err(|e| OrderbookError::database(format!("Error fetching points: {}", e)))
+    }
+
+    // === Fees ===
+
+    pub async fn get_trade_params_updates(
+        &self,
+        pool_id: &str,
+        limit: i64,
+    ) -> Result<Vec<TradeParamsUpdate>, OrderbookError> {
+        let query = schema::trade_params_update::table
+            .select(TradeParamsUpdate::as_select())
+            .filter(schema::trade_params_update::pool_id.eq(pool_id.to_string()))
+            .order_by(schema::trade_params_update::checkpoint.desc())
+            .limit(limit);
+        Ok(self.results(query).await?)
+    }
+
+    pub async fn get_ecosystem_fee_payments(
+        &self,
+        pool_id: &str,
+        limit: i64,
+    ) -> Result<Vec<UnrebatedFeesAccrued>, OrderbookError> {
+        let query = schema::unrebated_fees_accrued::table
+            .select(UnrebatedFeesAccrued::as_select())
+            .filter(schema::unrebated_fees_accrued::pool_id.eq(pool_id.to_string()))
+            .order_by(schema::unrebated_fees_accrued::checkpoint.desc())
+            .limit(limit);
+        Ok(self.results(query).await?)
+    }
+
+    /// Fees each pool started with: (pool_id, taker_fee, maker_fee, maker_rebate_share,
+    /// whitelisted).
+    pub async fn get_initial_pool_fees(
+        &self,
+    ) -> Result<Vec<(String, i64, i64, i64, bool)>, OrderbookError> {
+        let query = schema::pool_created::table.select((
+            schema::pool_created::pool_id,
+            schema::pool_created::taker_fee,
+            schema::pool_created::maker_fee,
+            schema::pool_created::maker_rebate_share,
+            schema::pool_created::whitelisted_pool,
+        ));
+        Ok(self.results(query).await?)
+    }
+
+    /// The most recent epoch fee update of every pool that has one:
+    /// (pool_id, taker_fee, maker_fee, maker_rebate_share).
+    pub async fn get_latest_pool_fee_updates(
+        &self,
+    ) -> Result<Vec<(String, i64, i64, i64)>, OrderbookError> {
+        let query = schema::trade_params_update::table
+            .select((
+                schema::trade_params_update::pool_id,
+                schema::trade_params_update::taker_fee,
+                schema::trade_params_update::maker_fee,
+                schema::trade_params_update::maker_rebate_share,
+            ))
+            .order_by((
+                schema::trade_params_update::pool_id.asc(),
+                schema::trade_params_update::checkpoint.desc(),
+            ))
+            .distinct_on(schema::trade_params_update::pool_id);
+        Ok(self.results(query).await?)
+    }
+
+    /// A maker's rebates in one pool, totalled per fee asset
+    /// (0 = MYSO, 1 = base, 2 = quote): (fee_asset, total as decimal text, fill count).
+    pub async fn get_maker_rebate_totals(
+        &self,
+        pool_id: &str,
+        balance_manager_id: &str,
+    ) -> Result<Vec<(i16, Option<String>, i64)>, OrderbookError> {
+        let query = schema::order_fills::table
+            .filter(schema::order_fills::pool_id.eq(pool_id.to_string()))
+            .filter(
+                schema::order_fills::maker_balance_manager_id.eq(balance_manager_id.to_string()),
+            )
+            .filter(schema::order_fills::maker_rebate.gt(0))
+            .group_by(schema::order_fills::taker_fee_asset)
+            .select((
+                schema::order_fills::taker_fee_asset,
+                sql::<Nullable<Text>>("SUM(maker_rebate)::TEXT"),
+                diesel::dsl::count_star(),
+            ));
+        Ok(self.results(query).await?)
+    }
+}
+
+#[cfg(test)]
+mod fee_payment_tests {
+    use super::*;
+    use myso_pg_db::{temp::TempDb, DbArgs};
+    use orderbook_schema::models::OrderFill;
+
+    #[tokio::test]
+    async fn fee_history_filters_pool_and_limit_and_maker_rebates_total_per_asset(
+    ) -> anyhow::Result<()> {
+        let temporary_database = TempDb::new()?;
+        let db = Db::for_write(
+            temporary_database.database().url().clone(),
+            DbArgs::default(),
+        )
+        .await?;
+        db.run_migrations(Some(&orderbook_schema::MIGRATIONS))
+            .await?;
+        {
+            let mut conn = db.connect().await?;
+            let payment = |pool: &str, checkpoint, recipient: &str| UnrebatedFeesAccrued {
+                event_digest: format!("payment-{checkpoint}"),
+                digest: "tx".into(),
+                sender: "payer".into(),
+                checkpoint,
+                checkpoint_timestamp_ms: 1000,
+                package: "0xb0c".into(),
+                pool_id: pool.into(),
+                recipient: recipient.into(),
+                base_type: "test::base::BASE".into(),
+                quote_type: "test::quote::QUOTE".into(),
+                base_amount: u64::MAX.into(),
+                quote_amount: 22u64.into(),
+                myso_amount: 33u64.into(),
+            };
+            diesel::insert_into(schema::unrebated_fees_accrued::table)
+                .values(vec![
+                    payment("pool-a", 10, "first-wallet"),
+                    payment("pool-a", 11, "new-wallet"),
+                    payment("pool-b", 12, "other-wallet"),
+                ])
+                .execute(&mut conn)
+                .await?;
+            let fill = |id: &str, pool: &str, maker: &str, asset: i16, rebate: i64| OrderFill {
+                event_digest: format!("fill-{id}"),
+                digest: "tx".into(),
+                sender: "taker".into(),
+                checkpoint: 11,
+                checkpoint_timestamp_ms: 1000,
+                package: "0xb0c".into(),
+                pool_id: pool.into(),
+                maker_order_id: "1".into(),
+                taker_order_id: "2".into(),
+                maker_client_order_id: 0,
+                taker_client_order_id: 0,
+                price: 1,
+                taker_fee: rebate.saturating_mul(2),
+                taker_fee_is_myso: asset == 0,
+                taker_fee_asset: asset,
+                maker_fee: 0,
+                maker_fee_is_myso: false,
+                maker_fee_asset: 2,
+                maker_rebate: rebate,
+                taker_is_bid: true,
+                base_quantity: 1,
+                quote_quantity: 1,
+                maker_balance_manager_id: maker.into(),
+                taker_balance_manager_id: "taker-bm".into(),
+                onchain_timestamp: 1000,
+            };
+            diesel::insert_into(schema::order_fills::table)
+                .values(vec![
+                    fill("1", "pool-a", "maker-a", 1, i64::MAX),
+                    fill("2", "pool-a", "maker-a", 1, 1),
+                    fill("3", "pool-a", "maker-a", 0, 33),
+                    fill("4", "pool-b", "maker-a", 2, 50),
+                    fill("5", "pool-a", "maker-b", 2, 70),
+                    fill("6", "pool-a", "maker-a", 2, 0),
+                ])
+                .execute(&mut conn)
+                .await?;
+        }
+        let registry = Registry::new();
+        let reader = Reader::new_with_shared_db(db, RpcMetrics::new(&registry), &registry).await?;
+        let payments = reader.get_ecosystem_fee_payments("pool-a", 1).await?;
+        assert_eq!(payments.len(), 1);
+        assert_eq!(payments[0].recipient, "new-wallet");
+        assert_eq!(payments[0].base_amount.to_string(), u64::MAX.to_string());
+        let payments = reader.get_ecosystem_fee_payments("pool-a", 100).await?;
+        assert_eq!(payments.len(), 2);
+        assert_eq!(payments[1].recipient, "first-wallet");
+        let mut totals = reader.get_maker_rebate_totals("pool-a", "maker-a").await?;
+        totals.sort();
+        // Sums past i64 do not overflow; other pools, other makers and zero rebates are excluded.
+        let base_total = (i64::MAX as i128 + 1).to_string();
+        assert_eq!(
+            totals,
+            vec![(0, Some("33".to_string()), 1), (1, Some(base_total), 2)]
+        );
+        Ok(())
     }
 }

@@ -18,10 +18,15 @@ myso. Whenever funds are moved, they are moved in the form of <code><a href="../
 -  [Function `quote`](#orderbook_balances_quote)
 -  [Function `myso`](#orderbook_balances_myso)
 -  [Function `mul`](#orderbook_balances_mul)
+-  [Function `apply_fee_rate`](#orderbook_balances_apply_fee_rate)
+-  [Function `sub_base`](#orderbook_balances_sub_base)
+-  [Function `sub_quote`](#orderbook_balances_sub_quote)
 -  [Function `non_zero_value`](#orderbook_balances_non_zero_value)
+-  [Function `sub_myso`](#orderbook_balances_sub_myso)
 
 
-<pre><code><b>use</b> <a href="../orderbook/math.md#orderbook_math">orderbook::math</a>;
+<pre><code><b>use</b> <a href="../orderbook/constants.md#orderbook_constants">orderbook::constants</a>;
+<b>use</b> <a href="../orderbook/math.md#orderbook_math">orderbook::math</a>;
 <b>use</b> <a href="../std/ascii.md#std_ascii">std::ascii</a>;
 <b>use</b> <a href="../std/option.md#std_option">std::option</a>;
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
@@ -339,6 +344,82 @@ myso. Whenever funds are moved, they are moved in the form of <code><a href="../
 
 </details>
 
+<a name="orderbook_balances_apply_fee_rate"></a>
+
+## Function `apply_fee_rate`
+
+Scale a notional by the fee rate. Received-asset mode then applies the 1.25× premium.
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_apply_fee_rate">apply_fee_rate</a>(<a href="../orderbook/balances.md#orderbook_balances">balances</a>: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>, fee_rate: u64, received_asset: bool)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_apply_fee_rate">apply_fee_rate</a>(<a href="../orderbook/balances.md#orderbook_balances">balances</a>: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">Balances</a>, fee_rate: u64, received_asset: bool) {
+    <a href="../orderbook/balances.md#orderbook_balances">balances</a>.<a href="../orderbook/balances.md#orderbook_balances_mul">mul</a>(fee_rate);
+    <b>if</b> (received_asset) {
+        <a href="../orderbook/balances.md#orderbook_balances">balances</a>.<a href="../orderbook/balances.md#orderbook_balances_mul">mul</a>(<a href="../orderbook/constants.md#orderbook_constants_fee_penalty_multiplier">constants::fee_penalty_multiplier</a>());
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_balances_sub_base"></a>
+
+## Function `sub_base`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_sub_base">sub_base</a>(<a href="../orderbook/balances.md#orderbook_balances">balances</a>: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>, amount: u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_sub_base">sub_base</a>(<a href="../orderbook/balances.md#orderbook_balances">balances</a>: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">Balances</a>, amount: u64) {
+    <a href="../orderbook/balances.md#orderbook_balances">balances</a>.<a href="../orderbook/balances.md#orderbook_balances_base">base</a> = <a href="../orderbook/balances.md#orderbook_balances">balances</a>.<a href="../orderbook/balances.md#orderbook_balances_base">base</a> - amount;
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_balances_sub_quote"></a>
+
+## Function `sub_quote`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_sub_quote">sub_quote</a>(<a href="../orderbook/balances.md#orderbook_balances">balances</a>: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>, amount: u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_sub_quote">sub_quote</a>(<a href="../orderbook/balances.md#orderbook_balances">balances</a>: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">Balances</a>, amount: u64) {
+    <a href="../orderbook/balances.md#orderbook_balances">balances</a>.<a href="../orderbook/balances.md#orderbook_balances_quote">quote</a> = <a href="../orderbook/balances.md#orderbook_balances">balances</a>.<a href="../orderbook/balances.md#orderbook_balances_quote">quote</a> - amount;
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="orderbook_balances_non_zero_value"></a>
 
 ## Function `non_zero_value`
@@ -363,6 +444,28 @@ myso. Whenever funds are moved, they are moved in the form of <code><a href="../
         <a href="../orderbook/balances.md#orderbook_balances">balances</a>.<a href="../orderbook/balances.md#orderbook_balances_myso">myso</a>
     }
 }
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_balances_sub_myso"></a>
+
+## Function `sub_myso`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_sub_myso">sub_myso</a>(self: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>, amount: u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/balances.md#orderbook_balances_sub_myso">sub_myso</a>(self: &<b>mut</b> <a href="../orderbook/balances.md#orderbook_balances_Balances">Balances</a>, amount: u64) { self.<a href="../orderbook/balances.md#orderbook_balances_myso">myso</a> = self.<a href="../orderbook/balances.md#orderbook_balances_myso">myso</a> - amount; }
 </code></pre>
 
 

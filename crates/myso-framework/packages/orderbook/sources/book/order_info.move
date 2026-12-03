@@ -26,6 +26,7 @@ const EPOSTOrderCrossesOrderbook: u64 = 5;
 const EFOKOrderCannotBeFullyFilled: u64 = 6;
 const EMarketOrderCannotBePostOnly: u64 = 7;
 const ESelfMatchingCancelTaker: u64 = 8;
+const EFeeConsumesOutput: u64 = 9;
 
 // === Structs ===
 /// OrderInfo struct represents all order information.
@@ -94,8 +95,12 @@ public struct OrderFilled has copy, drop, store {
     taker_is_bid: bool,
     taker_fee: u64,
     taker_fee_is_myso: bool,
+    taker_fee_asset: u8,
+    /// Part of `taker_fee` credited to the maker in the same transaction.
+    maker_rebate: u64,
     maker_fee: u64,
     maker_fee_is_myso: bool,
+    maker_fee_asset: u8,
     base_quantity: u64,
     quote_quantity: u64,
     maker_balance_manager_id: ID,
@@ -115,6 +120,7 @@ public struct OrderPlaced has copy, drop, store {
     placed_quantity: u64,
     expire_timestamp: u64,
     timestamp: u64,
+    fee_is_myso: bool,
 }
 
 /// Emitted when a maker order is expired.
@@ -301,9 +307,9 @@ public(package) fun paid_fees_balances(self: &OrderInfo): Balances {
     if (self.fee_is_myso) {
         balances::new(0, 0, self.paid_fees)
     } else if (self.is_bid) {
-        balances::new(0, self.paid_fees, 0)
-    } else {
         balances::new(self.paid_fees, 0, 0)
+    } else {
+        balances::new(0, self.paid_fees, 0)
     }
 }
 
@@ -323,34 +329,36 @@ public(package) fun calculate_partial_fill_balances(
             self.cumulative_quote_quantity,
             self.is_bid,
         );
-    taker_fee_quantity.mul(taker_fee);
+    taker_fee_quantity.apply_fee_rate(taker_fee, !self.fee_is_myso);
     self.paid_fees = taker_fee_quantity.non_zero_value();
 
+    // Attribute the actual aggregate fee across fills without creating fees through
+    // per-fill rounding. Prefix allocation conserves every charged unit.
+    let weight_is_base = if (self.fee_is_myso) self.order_myso_price.asset_is_base() else self.is_bid;
+    let total_weight = if (weight_is_base) self.executed_quantity else self.cumulative_quote_quantity;
+    let mut cumulative_weight = 0u128;
+    let mut allocated = 0;
     let fills = &mut self.fills;
     let mut i = 0;
-    let num_fills = fills.length();
-    while (i < num_fills) {
+    while (i < fills.length()) {
         let fill = &mut fills[i];
         if (!fill.expired()) {
-            let base_quantity = fill.base_quantity();
-            let quote_quantity = fill.quote_quantity();
-            let mut fill_taker_fee_quantity = self
-                .order_myso_price
-                .fee_quantity(
-                    base_quantity,
-                    quote_quantity,
-                    self.is_bid,
-                );
-            fill_taker_fee_quantity.mul(taker_fee);
-            fill.set_fill_taker_fee(&fill_taker_fee_quantity);
+            let weight = if (weight_is_base) fill.base_quantity() else fill.quote_quantity();
+            cumulative_weight = cumulative_weight + (weight as u128);
+            let cumulative_fee = if (total_weight == 0) 0 else
+                (((self.paid_fees as u128) * cumulative_weight) / (total_weight as u128)) as u64;
+            let amount = cumulative_fee - allocated;
+            allocated = cumulative_fee;
+            let fee = if (self.fee_is_myso) balances::new(0, 0, amount)
+                else if (self.is_bid) balances::new(amount, 0, 0)
+                else balances::new(0, amount, 0);
+            fill.set_fill_taker_fee(&fee);
         };
-
         i = i + 1;
     };
 
     let mut settled_balances = balances::new(0, 0, 0);
     let mut owed_balances = balances::new(0, 0, 0);
-    owed_balances.add_balances(taker_fee_quantity);
 
     if (self.is_bid) {
         settled_balances.add_base(self.executed_quantity);
@@ -359,19 +367,26 @@ public(package) fun calculate_partial_fill_balances(
         settled_balances.add_quote(self.cumulative_quote_quantity);
         owed_balances.add_base(self.executed_quantity);
     };
+    if (self.fee_is_myso) {
+        owed_balances.add_balances(taker_fee_quantity);
+    } else {
+        debit_received_fee(&mut settled_balances, &taker_fee_quantity);
+    };
 
     let remaining_quantity = self.remaining_quantity();
     if (self.order_inserted()) {
-        let mut maker_fee_quantity = self
-            .order_myso_price
-            .fee_quantity(
-                remaining_quantity,
-                math::mul(remaining_quantity, self.price()),
-                self.is_bid,
-            );
-        maker_fee_quantity.mul(maker_fee);
-        self.maker_fees = maker_fee_quantity.non_zero_value();
-        owed_balances.add_balances(maker_fee_quantity);
+        if (self.fee_is_myso) {
+            let mut maker_fee_quantity = self
+                .order_myso_price
+                .fee_quantity(
+                    remaining_quantity,
+                    math::mul(remaining_quantity, self.price()),
+                    self.is_bid,
+                );
+            maker_fee_quantity.apply_fee_rate(maker_fee, false);
+            self.maker_fees = maker_fee_quantity.non_zero_value();
+            owed_balances.add_balances(maker_fee_quantity);
+        };
         if (self.is_bid) {
             owed_balances.add_quote(
                 math::mul(remaining_quantity, self.price()),
@@ -382,6 +397,17 @@ public(package) fun calculate_partial_fill_balances(
     };
 
     (settled_balances, owed_balances)
+}
+
+fun debit_received_fee(settled: &mut Balances, fee: &Balances) {
+    if (fee.base() > 0) {
+        assert!(settled.base() > fee.base(), EFeeConsumesOutput);
+        settled.sub_base(fee.base());
+    };
+    if (fee.quote() > 0) {
+        assert!(settled.quote() > fee.quote(), EFeeConsumesOutput);
+        settled.sub_quote(fee.quote());
+    };
 }
 
 /// `OrderInfo` is converted to an `Order` before being injected into the order book.
@@ -552,6 +578,7 @@ public(package) fun emit_order_placed(self: &OrderInfo) {
         price: self.price,
         expire_timestamp: self.expire_timestamp,
         timestamp: self.timestamp,
+        fee_is_myso: self.fee_is_myso,
     });
 }
 
@@ -612,8 +639,11 @@ fun order_filled_from_fill(self: &OrderInfo, fill: &Fill, timestamp: u64): Order
         taker_is_bid: self.is_bid,
         taker_fee: fill.taker_fee(),
         taker_fee_is_myso: fill.taker_fee_is_myso(),
+        taker_fee_asset: fill.taker_fee_asset(),
+        maker_rebate: fill.maker_rebate(),
         maker_fee: fill.maker_fee(),
         maker_fee_is_myso: fill.maker_fee_is_myso(),
+        maker_fee_asset: fill.maker_fee_asset(),
         base_quantity: fill.base_quantity(),
         quote_quantity: fill.quote_quantity(),
         maker_balance_manager_id: fill.balance_manager_id(),

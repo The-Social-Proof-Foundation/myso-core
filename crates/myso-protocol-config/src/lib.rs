@@ -296,8 +296,8 @@ const MAX_PROTOCOL_VERSION: u64 = 113;
 //              function on mainnet.
 //              split_checkpoints_in_consensus_handler in devnet
 //              Enable additional validation on zkLogin public identifier.
-// Version 113: Raise zklogin_max_epoch_upper_bound_delta to 365 (one year of 1-day epochs) so a
-//              zkLogin proof lasts as long as the app's refresh session.
+// Version 113: Framework upgrade only. zklogin_max_epoch_upper_bound_delta stays 30: a zkLogin
+//              proof can't be revoked, and clients cap their own proofs at 7 epochs anyway.
 
 #[derive(Copy, Clone, Debug, Hash, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ProtocolVersion(u64);
@@ -4632,9 +4632,7 @@ impl ProtocolConfig {
                     cfg.feature_flags.enable_verify_bulletproofs_ristretto255 = true;
                     cfg.max_move_package_size = Some(512 * 1024);
                 }
-                113 => {
-                    cfg.feature_flags.zklogin_max_epoch_upper_bound_delta = Some(365);
-                }
+                113 => {}
                 // Use this template when making changes:
                 //
                 //     // modify an existing constant.

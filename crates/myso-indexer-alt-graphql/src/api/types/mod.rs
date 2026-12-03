@@ -60,6 +60,7 @@ pub(crate) mod promotion;
 pub(crate) mod protocol_configs;
 pub(crate) mod returns;
 pub(crate) mod service_config;
+pub(crate) mod signature_verify;
 pub(crate) mod simulation_result;
 pub(crate) mod social_config;
 pub(crate) mod spot;

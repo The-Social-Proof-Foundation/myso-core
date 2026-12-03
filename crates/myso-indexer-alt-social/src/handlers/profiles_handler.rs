@@ -747,7 +747,8 @@ async fn commit_profile_row<'a>(row: &ProfileRow, conn: &mut Connection<'a>) -> 
                 .execute(conn)
                 .await?;
             // Soulbound badges stay with the old wallet: re-derive the verified X handle.
-            total += sync_wallet_x_username(&common::normalize_hex_address(new_owner), conn).await?;
+            total +=
+                sync_wallet_x_username(&common::normalize_hex_address(new_owner), conn).await?;
         }
         ProfileRow::ProfileUsernameSet {
             profile_id,

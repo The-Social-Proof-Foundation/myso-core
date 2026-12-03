@@ -6,7 +6,7 @@
 /// between MYSO and the base and quote assets.
 module orderbook::myso_price;
 
-use orderbook::{balances::{Self, Balances}, constants, math};
+use orderbook::{balances::{Self, Balances}, math};
 use myso::event;
 
 // === Errors ===
@@ -103,20 +103,11 @@ public(package) fun fee_quantity(
     if (self.myso_per_asset > 0) {
         balances::new(0, 0, myso_quantity)
     } else if (is_bid) {
-        balances::new(
-            0,
-            math::mul(
-                quote_quantity,
-                constants::fee_penalty_multiplier(),
-            ),
-            0,
-        )
+        // Buying base: the received asset is base.
+        balances::new(base_quantity, 0, 0)
     } else {
-        balances::new(
-            math::mul(base_quantity, constants::fee_penalty_multiplier()),
-            0,
-            0,
-        )
+        // Selling base: the received asset is quote.
+        balances::new(0, quote_quantity, 0)
     }
 }
 

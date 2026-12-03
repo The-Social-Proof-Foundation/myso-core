@@ -73,3 +73,18 @@ curl "http://localhost:9008/status?max_checkpoint_lag=10&max_time_lag_seconds=5"
 - `UNHEALTHY` - Indexer is behind or experiencing delays
 
 This endpoint is useful for monitoring the indexer's synchronization status and detecting stale data.
+## Trading fees
+
+Only takers pay a fee. On each fill, the maker whose order filled is credited a share of that
+fill's taker fee (70% by default; the orderbook admin can set 50%-90% per pool with
+`pool::set_maker_rebate_share_admin`, starting next epoch). Makers don't stake or claim: the
+credit sits in their settled balance and is withdrawn with their trade proceeds.
+
+The rest of the fee goes straight to the payout wallet currently set on the Social
+`EcosystemTreasury`, in the same transaction. Pool creation fees go to the same wallet.
+
+- `/ecosystem_fee_payments/:pool_name` - treasury payments, from `UnrebatedFeesAccrued`
+- `/maker_rebates/:pool_name/:balance_manager_id` - a maker's earned rebates in raw units per
+  asset (`base`, `quote`, `myso`), totalled from the `maker_rebate` on each `OrderFilled`
+- `/trade_params_updates/:pool_name` - taker fee and maker share as each epoch applied them
+- `/pool_fees` - taker fee and maker share in effect for every pool, each scaled by 1e9

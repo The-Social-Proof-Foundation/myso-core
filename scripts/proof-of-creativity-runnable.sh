@@ -2228,7 +2228,7 @@ create_post_poc_enabled() {
     prepare_for_create_post || return 1
 
     if [[ -z "$content_hex" || -z "$fingerprint_hex" ]]; then
-        mapfile -t _commits < <(deterministic_commitments_for_run "${POC_RUN_ID:-$SOCIAL_RUN_ID}")
+        load_deterministic_commitments "${POC_RUN_ID:-$SOCIAL_RUN_ID}"
         content_hex="${_commits[0]}"
         fingerprint_hex="${_commits[1]}"
     fi

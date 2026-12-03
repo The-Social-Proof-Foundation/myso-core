@@ -1784,7 +1784,10 @@ mod ecosystem_badge_tests {
         }
         assert!(matches!(
             &rows[1],
-            SocialEventRow::WalletXUsernameUpdate { x_username: None, .. }
+            SocialEventRow::WalletXUsernameUpdate {
+                x_username: None,
+                ..
+            }
         ));
     }
 }

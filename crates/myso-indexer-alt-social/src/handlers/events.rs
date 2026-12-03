@@ -848,19 +848,9 @@ pub struct BcsDelegateNominatedEvent {
     nominee_address: AccountAddress,
     scheduled_term_start_epoch: u64,
     registry_type: u8,
+    cycle_id: u64,
+    registry_id: AccountAddress,
 }
-
-/// Pre-vote-counts on-chain layout (BCS replay compatibility).
-#[derive(Debug, Deserialize, Serialize)]
-pub struct BcsDelegateElectedEventV0 {
-    delegate_address: AccountAddress,
-    term_start: u64,
-    term_end: u64,
-    registry_type: u8,
-}
-
-/// BCS byte length for [`BcsDelegateElectedEventV0`]: 32 (address) + 8 + 8 + 1.
-const DELEGATE_ELECTED_BCS_V0_LEN: usize = 32 + 8 + 8 + 1;
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct BcsDelegateElectedEvent {
@@ -870,9 +860,11 @@ pub struct BcsDelegateElectedEvent {
     registry_type: u8,
     upvotes: u64,
     downvotes: u64,
+    vote_generation: u64,
+    registry_id: AccountAddress,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct BcsDelegateVotedEvent {
     target_address: AccountAddress,
     voter: AccountAddress,
@@ -881,9 +873,11 @@ pub struct BcsDelegateVotedEvent {
     new_upvote_count: u64,
     new_downvote_count: u64,
     registry_type: u8,
+    cycle_id: u64,
+    registry_id: AccountAddress,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct BcsDelegateVoteClearedEvent {
     target_address: AccountAddress,
     voter: AccountAddress,
@@ -891,6 +885,29 @@ pub struct BcsDelegateVoteClearedEvent {
     new_upvote_count: u64,
     new_downvote_count: u64,
     registry_type: u8,
+    cycle_id: u64,
+    registry_id: AccountAddress,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsNomineeRejectionEvent {
+    nominee_address: AccountAddress,
+    delegate_address: AccountAddress,
+    cycle_id: u64,
+    rejection_count: u64,
+    seated_count: u64,
+    registry_type: u8,
+    registry_id: AccountAddress,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsNomineeVoidedEvent {
+    nominee_address: AccountAddress,
+    cycle_id: u64,
+    registry_type: u8,
+    registry_id: AccountAddress,
+    cleared_upvotes: u64,
+    cleared_downvotes: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -2449,6 +2466,289 @@ pub struct BcsMediaAssetRightsUpdatedEvent {
     creators: Vec<AccountAddress>,
     controllers: Vec<AccountAddress>,
     timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsMediaAssetResolvedEvent {
+    media_asset_id: AccountAddress,
+    linked_existing: bool,
+    content_commitment: Vec<u8>,
+    media_type: u8,
+    asset_kind: u8,
+    registered_by: AccountAddress,
+    originality_status: u8,
+    lineage_parent_id: Option<AccountAddress>,
+    rights_snapshot_available: bool,
+    usage_grants: Vec<BcsUsageGrant>,
+    creators: Vec<AccountAddress>,
+    controllers: Vec<AccountAddress>,
+    oracle_address: AccountAddress,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsFingerprintLinkedEvent {
+    media_asset_id: AccountAddress,
+    fingerprint_commitment: Vec<u8>,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsMediaAssetUsedEvent {
+    container_id: AccountAddress,
+    container_type: u8,
+    asset_id: AccountAddress,
+    usage_class: u8,
+    position: u8,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsPostCompositionAnalyzedEvent {
+    post_id: AccountAddress,
+    composition_status: u8,
+    monetization_status: u8,
+    contains_derivatives: bool,
+    contains_unresolved_assets: bool,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsPostMediaAssetsAttachedEvent {
+    post_id: AccountAddress,
+    media_asset_ids: Vec<BcsMoveObjectId>,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsMediaAssetIdentity {
+    content_commitment: Vec<u8>,
+    media_type: u8,
+    asset_kind: u8,
+    creator: AccountAddress,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsResolvedRoyaltyObligation {
+    beneficiary_asset_id: Option<AccountAddress>,
+    beneficiary_address: AccountAddress,
+    share_bps: u64,
+    source_relationship_id: Option<u64>,
+    source_license_instance_id: Option<AccountAddress>,
+    obligation_kind: u8,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsPendingComposeAccumulator {
+    effective_rights: u64,
+    derivatives_allowed: bool,
+    commercial_allowed: bool,
+    attribution_required: bool,
+    total_edge_share_bps: u64,
+    accumulated_obligations: Vec<BcsResolvedRoyaltyObligation>,
+    parent_asset_ids: Vec<AccountAddress>,
+    license_instance_ids: Vec<AccountAddress>,
+    template_version_ids: Vec<AccountAddress>,
+    parent_policy_versions: Vec<u64>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsDerivativeRelationship {
+    relationship_id: u64,
+    parent_asset_id: AccountAddress,
+    child_asset_id: AccountAddress,
+    relationship_type: u8,
+    license_instance_id: AccountAddress,
+    template_version_id: AccountAddress,
+    parent_share_bps: u64,
+    evidence_commitment: Option<Vec<u8>>,
+    created_at: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsDerivativeAssetFinalizedEvent {
+    pending_id: AccountAddress,
+    child_asset_id: AccountAddress,
+    identity: BcsMediaAssetIdentity,
+    parent_count: u64,
+    total_edge_share_bps: u64,
+    ancestry_version: u64,
+    ancestor_ids: Vec<AccountAddress>,
+    ancestry_hash: Vec<u8>,
+    compose_inputs: BcsPendingComposeAccumulator,
+    finalized_edges: Vec<BcsDerivativeRelationship>,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsOriginalAssetFinalizedEvent {
+    pending_id: AccountAddress,
+    child_asset_id: AccountAddress,
+    identity: BcsMediaAssetIdentity,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsDerivativeRelationshipAddedEvent {
+    pending_id: AccountAddress,
+    parent_asset_id: AccountAddress,
+    relationship_id: u64,
+    relationship_type: u8,
+    license_instance_id: AccountAddress,
+    template_version_id: AccountAddress,
+    parent_share_bps: u64,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsAncestryUpdatedEvent {
+    pending_id: AccountAddress,
+    ancestry_version: u64,
+    ancestor_ids: Vec<AccountAddress>,
+    ancestry_hash: Vec<u8>,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsMediaAssetEconomicsUpdatedEvent {
+    media_asset_id: AccountAddress,
+    economics_version: u64,
+    beneficiaries: Vec<AccountAddress>,
+    share_bps: Vec<u64>,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsEmbeddedAssetBinding {
+    binding_id: u64,
+    source_asset_id: AccountAddress,
+    usage_class: u8,
+    stem: u8,
+    media_component: u8,
+    evidence_commitment: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsEmbeddedBindingRecordedEvent {
+    post_id: AccountAddress,
+    bindings: Vec<BcsEmbeddedAssetBinding>,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsUsageDecisionRefreshedEvent {
+    post_id: AccountAddress,
+    binding_id: u64,
+    policy_playback_permitted: bool,
+    playback_permitted: bool,
+    policy_reason_code: u8,
+    policy_version_at_decision: u64,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsContainerUsageDeniedEvent {
+    post_id: AccountAddress,
+    binding_id: u64,
+    denial_scope: u8,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsContainerUsageDenialLiftedEvent {
+    post_id: AccountAddress,
+    binding_id: u64,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsManifestEntry {
+    beneficiary: AccountAddress,
+    share_bps: u64,
+    source_asset_id: Option<AccountAddress>,
+    payout_mode: u8,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsCandidateManifestSubmittedEvent {
+    post_id: AccountAddress,
+    manifest_version: u64,
+    entries_json: Vec<BcsManifestEntry>,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsLicenseTemplatePublishedEvent {
+    template_version_id: AccountAddress,
+    family_id: AccountAddress,
+    version: u64,
+    creator: AccountAddress,
+    granted_rights: u64,
+    allow_derivatives: bool,
+    attribution_required: bool,
+    royalty_bps: u64,
+    derivative_royalty_bps: u64,
+    instance_revocable: bool,
+    legal_terms_uri_bytes: Vec<u8>,
+    legal_terms_hash: Vec<u8>,
+    governing_law: Vec<u8>,
+    license_schema_version: u64,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsLicenseInstanceAcceptedEvent {
+    license_instance_id: AccountAddress,
+    template_version_id: AccountAddress,
+    licensor_asset_id: AccountAddress,
+    licensee: AccountAddress,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct BcsLicenseInstanceRevokedEvent {
+    license_instance_id: AccountAddress,
+    template_version_id: AccountAddress,
+    revoked_by: AccountAddress,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsMediaAssetLicenseOfferDisabledEvent {
+    licensor_asset_id: AccountAddress,
+    template_version_id: AccountAddress,
+    usage_class: u8,
+    disabled_by: AccountAddress,
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsUsernameBeneficiaryTransferProposedEvent {
+    beneficiary_id: AccountAddress,
+    identity_source: u8,
+    identity_hash: Vec<u8>,
+    recipient: AccountAddress,
+    evidence_hash: Vec<u8>,
+    proposed_by: AccountAddress,
+    proposed_at: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsUsernameBeneficiaryTransferAcceptedEvent {
+    beneficiary_id: AccountAddress,
+    identity_source: u8,
+    identity_hash: Vec<u8>,
+    recipient: AccountAddress,
+    accepted_at: u64,
+}
+
+fn identity_json(identity: &BcsMediaAssetIdentity) -> serde_json::Value {
+    serde_json::json!({
+        "content_commitment": hex::encode(&identity.content_commitment),
+        "media_type": identity.media_type,
+        "asset_kind": identity.asset_kind,
+        "creator": addr_to_string(&identity.creator),
+    })
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -4979,46 +5279,23 @@ fn parse_governance_event(
                 "nominee_address": addr_to_string(&ev.nominee_address),
                 "registry_type": ev.registry_type,
                 "scheduled_term_start_epoch": ev.scheduled_term_start_epoch,
+                "cycle_id": ev.cycle_id,
+                "registry_id": addr_to_string(&ev.registry_id),
             })))
         }
         "DelegateElectedEvent" => {
-            let json = match bcs::from_bytes::<BcsDelegateElectedEvent>(contents) {
-                Ok(ev) => serde_json::json!({
-                    "delegate_address": addr_to_string(&ev.delegate_address),
-                    "registry_type": ev.registry_type,
-                    "term_start": ev.term_start,
-                    "term_end": ev.term_end,
-                    "upvotes": ev.upvotes,
-                    "downvotes": ev.downvotes,
-                }),
-                Err(e1) => {
-                    if contents.len() == DELEGATE_ELECTED_BCS_V0_LEN {
-                        tracing::warn!(
-                            full_format_error = %e1,
-                            payload_len = contents.len(),
-                            "DelegateElectedEvent: legacy BCS layout (no vote fields); JSON will use 0/0 unless governance handler carries counts from nominated_delegates"
-                        );
-                        let ev = bcs::from_bytes::<BcsDelegateElectedEventV0>(contents)
-                            .map_err(|e2| EventParseError {
-                                error: format!(
-                                    "DelegateElectedEvent: v1: {e1}; v0 ({DELEGATE_ELECTED_BCS_V0_LEN} bytes): {e2}"
-                                ),
-                                contents: contents.to_vec(),
-                            })?;
-                        serde_json::json!({
-                            "delegate_address": addr_to_string(&ev.delegate_address),
-                            "registry_type": ev.registry_type,
-                            "term_start": ev.term_start,
-                            "term_end": ev.term_end,
-                            "upvotes": 0u64,
-                            "downvotes": 0u64,
-                        })
-                    } else {
-                        return Err(bcs_parse_err(e1, contents));
-                    }
-                }
-            };
-            Ok(Some(json))
+            let ev = bcs::from_bytes::<BcsDelegateElectedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "delegate_address": addr_to_string(&ev.delegate_address),
+                "registry_type": ev.registry_type,
+                "term_start": ev.term_start,
+                "term_end": ev.term_end,
+                "upvotes": ev.upvotes,
+                "downvotes": ev.downvotes,
+                "vote_generation": ev.vote_generation,
+                "registry_id": addr_to_string(&ev.registry_id),
+            })))
         }
         "DelegateVotedEvent" => {
             let ev = bcs::from_bytes::<BcsDelegateVotedEvent>(contents)
@@ -5031,6 +5308,8 @@ fn parse_governance_event(
                 "upvote": ev.upvote,
                 "new_upvote_count": ev.new_upvote_count,
                 "new_downvote_count": ev.new_downvote_count,
+                "cycle_id": ev.cycle_id,
+                "registry_id": addr_to_string(&ev.registry_id),
             })))
         }
         "DelegateVoteClearedEvent" => {
@@ -5043,6 +5322,33 @@ fn parse_governance_event(
                 "is_active_delegate": ev.is_active_delegate,
                 "new_upvote_count": ev.new_upvote_count,
                 "new_downvote_count": ev.new_downvote_count,
+                "cycle_id": ev.cycle_id,
+                "registry_id": addr_to_string(&ev.registry_id),
+            })))
+        }
+        "NomineeRejectionCastEvent" | "NomineeRejectionWithdrawnEvent" => {
+            let ev = bcs::from_bytes::<BcsNomineeRejectionEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "nominee_address": addr_to_string(&ev.nominee_address),
+                "delegate_address": addr_to_string(&ev.delegate_address),
+                "cycle_id": ev.cycle_id,
+                "rejection_count": ev.rejection_count,
+                "seated_count": ev.seated_count,
+                "registry_type": ev.registry_type,
+                "registry_id": addr_to_string(&ev.registry_id),
+            })))
+        }
+        "NomineeVoidedEvent" => {
+            let ev = bcs::from_bytes::<BcsNomineeVoidedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "nominee_address": addr_to_string(&ev.nominee_address),
+                "cycle_id": ev.cycle_id,
+                "registry_type": ev.registry_type,
+                "registry_id": addr_to_string(&ev.registry_id),
+                "cleared_upvotes": ev.cleared_upvotes,
+                "cleared_downvotes": ev.cleared_downvotes,
             })))
         }
         "ProposalSubmittedEvent" => {
@@ -5399,6 +5705,15 @@ fn parse_post_event(
     contents: &[u8],
 ) -> Result<Option<serde_json::Value>, EventParseError> {
     match event_name {
+        "PostMediaAssetsAttachedEvent" => {
+            let ev = bcs::from_bytes::<BcsPostMediaAssetsAttachedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "post_id": addr_to_string(&ev.post_id),
+                "media_asset_ids": move_object_ids_to_json(&ev.media_asset_ids),
+                "timestamp": ev.timestamp,
+            })))
+        }
         "PostCreatedEvent" => {
             let ev = bcs_post_created_from_bytes(contents)?;
             let access_json = post_access_json_from_bcs(
@@ -5664,6 +5979,82 @@ fn parse_post_event(
                 "service_id": addr_to_string(&ev.service_id),
                 "subscription_id": addr_to_string(&ev.subscription_id),
                 "subscriber": addr_to_string(&ev.subscriber),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "EmbeddedBindingRecordedEvent" => {
+            let ev = bcs::from_bytes::<BcsEmbeddedBindingRecordedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            let bindings: Vec<_> = ev
+                .bindings
+                .iter()
+                .map(|b| {
+                    serde_json::json!({
+                        "binding_id": b.binding_id,
+                        "source_asset_id": addr_to_string(&b.source_asset_id),
+                        "usage_class": b.usage_class,
+                        "stem": b.stem,
+                        "media_component": b.media_component,
+                    })
+                })
+                .collect();
+            Ok(Some(serde_json::json!({
+                "post_id": addr_to_string(&ev.post_id),
+                "bindings": bindings,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "UsageDecisionRefreshedEvent" => {
+            let ev = bcs::from_bytes::<BcsUsageDecisionRefreshedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "post_id": addr_to_string(&ev.post_id),
+                "binding_id": ev.binding_id,
+                "policy_playback_permitted": ev.policy_playback_permitted,
+                "playback_permitted": ev.playback_permitted,
+                "policy_reason_code": ev.policy_reason_code,
+                "policy_version_at_decision": ev.policy_version_at_decision,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "ContainerUsageDeniedEvent" => {
+            let ev = bcs::from_bytes::<BcsContainerUsageDeniedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "post_id": addr_to_string(&ev.post_id),
+                "binding_id": ev.binding_id,
+                "denial_scope": ev.denial_scope,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "ContainerUsageDenialLiftedEvent" => {
+            let ev = bcs::from_bytes::<BcsContainerUsageDenialLiftedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "post_id": addr_to_string(&ev.post_id),
+                "binding_id": ev.binding_id,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "CandidateManifestSubmittedEvent" => {
+            let ev = bcs::from_bytes::<BcsCandidateManifestSubmittedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            let entries: Vec<_> = ev
+                .entries_json
+                .iter()
+                .map(|e| {
+                    serde_json::json!({
+                        "beneficiary": addr_to_string(&e.beneficiary),
+                        "share_bps": e.share_bps,
+                        "source_asset_id": e.source_asset_id.as_ref().map(addr_to_string),
+                        "payout_mode": e.payout_mode,
+                    })
+                })
+                .collect();
+            Ok(Some(serde_json::json!({
+                "post_id": addr_to_string(&ev.post_id),
+                "manifest_version": ev.manifest_version,
+                "entries_json": entries,
                 "timestamp": ev.timestamp,
             })))
         }
@@ -6679,6 +7070,151 @@ fn parse_media_asset_event(
     contents: &[u8],
 ) -> Result<Option<serde_json::Value>, EventParseError> {
     match event_name {
+        "MediaAssetResolvedEvent" => {
+            let ev = bcs::from_bytes::<BcsMediaAssetResolvedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "media_asset_id": addr_to_string(&ev.media_asset_id),
+                "linked_existing": ev.linked_existing,
+                "content_commitment": hex::encode(&ev.content_commitment),
+                "media_type": ev.media_type,
+                "asset_kind": ev.asset_kind,
+                "registered_by": addr_to_string(&ev.registered_by),
+                "originality_status": ev.originality_status,
+                "lineage_parent_id": ev.lineage_parent_id.as_ref().map(addr_to_string),
+                "rights_snapshot_available": ev.rights_snapshot_available,
+                "creators": ev.creators.iter().map(addr_to_string).collect::<Vec<_>>(),
+                "controllers": ev.controllers.iter().map(addr_to_string).collect::<Vec<_>>(),
+                "oracle_address": addr_to_string(&ev.oracle_address),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "FingerprintLinkedEvent" => {
+            let ev = bcs::from_bytes::<BcsFingerprintLinkedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "media_asset_id": addr_to_string(&ev.media_asset_id),
+                "fingerprint_commitment": hex::encode(&ev.fingerprint_commitment),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "MediaAssetUsedEvent" => {
+            let ev = bcs::from_bytes::<BcsMediaAssetUsedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "container_id": addr_to_string(&ev.container_id),
+                "container_type": ev.container_type,
+                "asset_id": addr_to_string(&ev.asset_id),
+                "usage_class": ev.usage_class,
+                "position": ev.position,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "DerivativeAssetFinalizedEvent" => {
+            let ev = bcs::from_bytes::<BcsDerivativeAssetFinalizedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "pending_id": addr_to_string(&ev.pending_id),
+                "child_asset_id": addr_to_string(&ev.child_asset_id),
+                "identity": identity_json(&ev.identity),
+                "parent_count": ev.parent_count,
+                "total_edge_share_bps": ev.total_edge_share_bps,
+                "ancestry_version": ev.ancestry_version,
+                "ancestor_ids": ev.ancestor_ids.iter().map(addr_to_string).collect::<Vec<_>>(),
+                "ancestry_hash": hex::encode(&ev.ancestry_hash),
+                "finalized_edges": ev.finalized_edges.iter().map(|e| serde_json::json!({
+                    "relationship_id": e.relationship_id,
+                    "parent_asset_id": addr_to_string(&e.parent_asset_id),
+                    "child_asset_id": addr_to_string(&e.child_asset_id),
+                    "relationship_type": e.relationship_type,
+                    "license_instance_id": addr_to_string(&e.license_instance_id),
+                    "template_version_id": addr_to_string(&e.template_version_id),
+                    "parent_share_bps": e.parent_share_bps,
+                })).collect::<Vec<_>>(),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "OriginalAssetFinalizedEvent" => {
+            let ev = bcs::from_bytes::<BcsOriginalAssetFinalizedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "pending_id": addr_to_string(&ev.pending_id),
+                "child_asset_id": addr_to_string(&ev.child_asset_id),
+                "identity": identity_json(&ev.identity),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "DerivativeRelationshipAddedEvent" => {
+            let ev = bcs::from_bytes::<BcsDerivativeRelationshipAddedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "pending_id": addr_to_string(&ev.pending_id),
+                "parent_asset_id": addr_to_string(&ev.parent_asset_id),
+                "relationship_id": ev.relationship_id,
+                "relationship_type": ev.relationship_type,
+                "license_instance_id": addr_to_string(&ev.license_instance_id),
+                "template_version_id": addr_to_string(&ev.template_version_id),
+                "parent_share_bps": ev.parent_share_bps,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "AncestryUpdatedEvent" => {
+            let ev = bcs::from_bytes::<BcsAncestryUpdatedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "pending_id": addr_to_string(&ev.pending_id),
+                "ancestry_version": ev.ancestry_version,
+                "ancestor_ids": ev.ancestor_ids.iter().map(addr_to_string).collect::<Vec<_>>(),
+                "ancestry_hash": hex::encode(&ev.ancestry_hash),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "MediaAssetEconomicsUpdatedEvent" => {
+            let ev = bcs::from_bytes::<BcsMediaAssetEconomicsUpdatedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            let splits: Vec<_> = ev
+                .beneficiaries
+                .iter()
+                .zip(ev.share_bps.iter())
+                .map(|(beneficiary, share_bps)| {
+                    serde_json::json!({
+                        "beneficiary": addr_to_string(beneficiary),
+                        "share_bps": share_bps,
+                    })
+                })
+                .collect();
+            Ok(Some(serde_json::json!({
+                "media_asset_id": addr_to_string(&ev.media_asset_id),
+                "economics_version": ev.economics_version,
+                "beneficiaries": ev.beneficiaries.iter().map(addr_to_string).collect::<Vec<_>>(),
+                "share_bps": ev.share_bps,
+                "beneficiary_splits": splits,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "MediaAssetLicenseOfferDisabledEvent" => {
+            let ev = bcs::from_bytes::<BcsMediaAssetLicenseOfferDisabledEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "licensor_asset_id": addr_to_string(&ev.licensor_asset_id),
+                "template_version_id": addr_to_string(&ev.template_version_id),
+                "usage_class": ev.usage_class,
+                "disabled_by": addr_to_string(&ev.disabled_by),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "PostCompositionAnalyzedEvent" => {
+            let ev = bcs::from_bytes::<BcsPostCompositionAnalyzedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "post_id": addr_to_string(&ev.post_id),
+                "composition_status": ev.composition_status,
+                "monetization_status": ev.monetization_status,
+                "contains_derivatives": ev.contains_derivatives,
+                "contains_unresolved_assets": ev.contains_unresolved_assets,
+                "timestamp": ev.timestamp,
+            })))
+        }
         "MediaAssetRightsUpdatedEvent" => {
             let ev = bcs::from_bytes::<BcsMediaAssetRightsUpdatedEvent>(contents)
                 .map_err(|e| bcs_parse_err(e, contents))?;
@@ -6696,6 +7232,48 @@ fn parse_media_asset_event(
                 "media_asset_id": addr_to_string(&ev.media_asset_id),
                 "paused": ev.paused,
                 "authorization_version": ev.authorization_version,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "LicenseTemplatePublishedEvent" => {
+            let ev = bcs::from_bytes::<BcsLicenseTemplatePublishedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "template_version_id": addr_to_string(&ev.template_version_id),
+                "family_id": addr_to_string(&ev.family_id),
+                "version": ev.version,
+                "creator": addr_to_string(&ev.creator),
+                "granted_rights": ev.granted_rights,
+                "allow_derivatives": ev.allow_derivatives,
+                "attribution_required": ev.attribution_required,
+                "royalty_bps": ev.royalty_bps,
+                "derivative_royalty_bps": ev.derivative_royalty_bps,
+                "instance_revocable": ev.instance_revocable,
+                "legal_terms_uri_bytes": hex::encode(&ev.legal_terms_uri_bytes),
+                "legal_terms_hash": hex::encode(&ev.legal_terms_hash),
+                "governing_law": hex::encode(&ev.governing_law),
+                "license_schema_version": ev.license_schema_version,
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "LicenseInstanceAcceptedEvent" => {
+            let ev = bcs::from_bytes::<BcsLicenseInstanceAcceptedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "license_instance_id": addr_to_string(&ev.license_instance_id),
+                "template_version_id": addr_to_string(&ev.template_version_id),
+                "licensor_asset_id": addr_to_string(&ev.licensor_asset_id),
+                "licensee": addr_to_string(&ev.licensee),
+                "timestamp": ev.timestamp,
+            })))
+        }
+        "LicenseInstanceRevokedEvent" => {
+            let ev = bcs::from_bytes::<BcsLicenseInstanceRevokedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "license_instance_id": addr_to_string(&ev.license_instance_id),
+                "template_version_id": addr_to_string(&ev.template_version_id),
+                "revoked_by": addr_to_string(&ev.revoked_by),
                 "timestamp": ev.timestamp,
             })))
         }
@@ -6907,6 +7485,30 @@ fn parse_poc_username_beneficiary_event(
     contents: &[u8],
 ) -> Result<Option<serde_json::Value>, EventParseError> {
     match event_name {
+        "UsernameBeneficiaryTransferProposedEvent" => {
+            let ev = bcs::from_bytes::<BcsUsernameBeneficiaryTransferProposedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "beneficiary_id": addr_to_string(&ev.beneficiary_id),
+                "identity_source": ev.identity_source,
+                "identity_hash": hex::encode(&ev.identity_hash),
+                "recipient": addr_to_string(&ev.recipient),
+                "evidence_hash": hex::encode(&ev.evidence_hash),
+                "proposed_by": addr_to_string(&ev.proposed_by),
+                "proposed_at": ev.proposed_at,
+            })))
+        }
+        "UsernameBeneficiaryTransferAcceptedEvent" => {
+            let ev = bcs::from_bytes::<BcsUsernameBeneficiaryTransferAcceptedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "beneficiary_id": addr_to_string(&ev.beneficiary_id),
+                "identity_source": ev.identity_source,
+                "identity_hash": hex::encode(&ev.identity_hash),
+                "recipient": addr_to_string(&ev.recipient),
+                "accepted_at": ev.accepted_at,
+            })))
+        }
         "UsernameBeneficiaryProvisionedEvent" => {
             let ev = bcs::from_bytes::<BcsUsernameBeneficiaryProvisionedEvent>(contents)
                 .map_err(|e| bcs_parse_err(e, contents))?;
@@ -9029,10 +9631,13 @@ mod tests {
         use move_core_types::account_address::AccountAddress;
 
         let nominee = AccountAddress::from_hex_literal("0xace").unwrap();
+        let registry = AccountAddress::from_hex_literal("0x50c1").unwrap();
         let ev = BcsDelegateNominatedEvent {
             nominee_address: nominee,
             scheduled_term_start_epoch: 42,
             registry_type: 3,
+            cycle_id: 1,
+            registry_id: registry,
         };
         let bytes = bcs::to_bytes(&ev).expect("serialize");
         let result = parse_event_contents("governance", "DelegateNominatedEvent", &bytes);
@@ -9041,6 +9646,8 @@ mod tests {
         assert_eq!(json["scheduled_term_start_epoch"], 42);
         assert_eq!(json["registry_type"], 3);
         assert_eq!(json["nominee_address"], addr_to_string(&nominee));
+        assert_eq!(json["cycle_id"], 1);
+        assert_eq!(json["registry_id"], addr_to_string(&registry));
     }
 
     #[test]
@@ -9048,6 +9655,7 @@ mod tests {
         use move_core_types::account_address::AccountAddress;
 
         let a = AccountAddress::from_hex_literal("0xace").unwrap();
+        let registry = AccountAddress::from_hex_literal("0x50c1").unwrap();
         let ev = BcsDelegateElectedEvent {
             delegate_address: a,
             term_start: 10,
@@ -9055,6 +9663,8 @@ mod tests {
             registry_type: 1,
             upvotes: 42,
             downvotes: 5,
+            vote_generation: 2,
+            registry_id: registry,
         };
         let bytes = bcs::to_bytes(&ev).expect("serialize");
         let result = parse_event_contents("governance", "DelegateElectedEvent", &bytes);
@@ -9064,33 +9674,39 @@ mod tests {
         assert_eq!(json["downvotes"], 5);
         assert_eq!(json["term_start"], 10);
         assert_eq!(json["term_end"], 100);
+        assert_eq!(json["vote_generation"], 2);
+        assert_eq!(json["registry_id"], addr_to_string(&registry));
     }
 
     #[test]
-    fn test_parse_delegate_elected_event_v0_legacy() {
+    fn test_parse_nominee_voided_event_bcs_round_trip() {
         use move_core_types::account_address::AccountAddress;
 
-        let a = AccountAddress::from_hex_literal("0xbeef").unwrap();
-        let ev = BcsDelegateElectedEventV0 {
-            delegate_address: a,
-            term_start: 1,
-            term_end: 2,
-            registry_type: 0,
+        let nominee = AccountAddress::from_hex_literal("0xbeef").unwrap();
+        let registry = AccountAddress::from_hex_literal("0x50c1").unwrap();
+        let ev = BcsNomineeVoidedEvent {
+            nominee_address: nominee,
+            cycle_id: 1,
+            registry_type: 3,
+            registry_id: registry,
+            cleared_upvotes: 4,
+            cleared_downvotes: 1,
         };
         let bytes = bcs::to_bytes(&ev).expect("serialize");
-        assert_eq!(bytes.len(), super::DELEGATE_ELECTED_BCS_V0_LEN);
-        let result = parse_event_contents("governance", "DelegateElectedEvent", &bytes);
-        assert!(result.is_ok(), "BCS v0 parse should succeed");
+        let result = parse_event_contents("governance", "NomineeVoidedEvent", &bytes);
+        assert!(result.is_ok(), "BCS parse should succeed");
         let json = result.unwrap();
-        assert_eq!(json["upvotes"], 0u64);
-        assert_eq!(json["downvotes"], 0u64);
+        assert_eq!(json["cycle_id"], 1);
+        assert_eq!(json["cleared_upvotes"], 4);
+        assert_eq!(json["cleared_downvotes"], 1);
+        assert_eq!(json["registry_id"], addr_to_string(&registry));
     }
 
     #[test]
-    fn test_parse_delegate_elected_event_rejects_malformed_non_v0_len() {
+    fn test_parse_delegate_elected_event_rejects_short_payload() {
         let bad = vec![0u8; 50];
         let result = parse_event_contents("governance", "DelegateElectedEvent", &bad);
-        assert!(result.is_err(), "50-byte payload is neither v1 nor v0");
+        assert!(result.is_err(), "short payload is not the current layout");
     }
 
     #[test]
@@ -10247,6 +10863,423 @@ mod tests {
             .expect("media_asset_ids array");
         assert_eq!(ids.len(), 1);
         assert!(ids[0].as_str().unwrap().ends_with("aa"));
+    }
+
+    #[test]
+    fn post_composition_analyzed_event_bcs_carries_badge_flags() {
+        let ev = BcsPostCompositionAnalyzedEvent {
+            post_id: AccountAddress::from_hex_literal("0xd1").unwrap(),
+            composition_status: 3,
+            monetization_status: 3,
+            contains_derivatives: true,
+            contains_unresolved_assets: true,
+            timestamp: 1_700_000_000_000,
+        };
+        let bytes = bcs::to_bytes(&ev).expect("bcs");
+        let json = parse_event_contents("media_asset", "PostCompositionAnalyzedEvent", &bytes)
+            .expect("parse");
+        let rows = crate::handlers::media_asset::handle_media_asset_event(
+            "PostCompositionAnalyzedEvent",
+            &json,
+            "tx:0",
+            None,
+        )
+        .expect("rows");
+        let record = rows
+            .iter()
+            .find_map(|r| match r {
+                crate::handlers::SocialEventRow::CompositionAnalysisRecord(rec) => Some(rec),
+                _ => None,
+            })
+            .expect("composition record");
+        assert!(record.contains_derivatives);
+        assert!(record.contains_unresolved_assets);
+        assert_eq!(record.composition_status, 3);
+    }
+
+    #[test]
+    fn media_asset_used_event_bcs_round_trip() {
+        let ev = BcsMediaAssetUsedEvent {
+            container_id: AccountAddress::from_hex_literal("0xd2").unwrap(),
+            container_type: 1,
+            asset_id: AccountAddress::from_hex_literal("0xd3").unwrap(),
+            usage_class: 1,
+            position: 1,
+            timestamp: 5,
+        };
+        let bytes = bcs::to_bytes(&ev).expect("bcs");
+        let json = parse_event_contents("media_asset", "MediaAssetUsedEvent", &bytes).expect("parse");
+        let rows =
+            crate::handlers::media_asset::handle_media_asset_event("MediaAssetUsedEvent", &json, "tx:0", None)
+                .expect("rows");
+        assert_eq!(rows.len(), 1);
+        assert!(json["asset_id"].as_str().unwrap().ends_with("d3"));
+    }
+
+    #[test]
+    fn media_asset_resolved_event_bcs_round_trip() {
+        let ev = BcsMediaAssetResolvedEvent {
+            media_asset_id: AccountAddress::from_hex_literal("0xd4").unwrap(),
+            linked_existing: false,
+            content_commitment: vec![0xab, 0xcd],
+            media_type: 2,
+            asset_kind: 1,
+            registered_by: AccountAddress::from_hex_literal("0xd5").unwrap(),
+            originality_status: 2,
+            lineage_parent_id: Some(AccountAddress::from_hex_literal("0xd6").unwrap()),
+            rights_snapshot_available: true,
+            usage_grants: vec![],
+            creators: vec![AccountAddress::from_hex_literal("0xd5").unwrap()],
+            controllers: vec![],
+            oracle_address: AccountAddress::from_hex_literal("0xd7").unwrap(),
+            timestamp: 9,
+        };
+        let bytes = bcs::to_bytes(&ev).expect("bcs");
+        let json =
+            parse_event_contents("media_asset", "MediaAssetResolvedEvent", &bytes).expect("parse");
+        assert_eq!(json["content_commitment"], "abcd");
+        assert!(json["lineage_parent_id"].as_str().unwrap().ends_with("d6"));
+        assert!(crate::handlers::media_asset::handle_media_asset_event(
+            "MediaAssetResolvedEvent",
+            &json,
+            "tx:0",
+            None,
+        )
+        .is_some());
+    }
+
+    #[test]
+    fn post_media_assets_attached_event_replaces_post_asset_list() {
+        let ev = BcsPostMediaAssetsAttachedEvent {
+            post_id: AccountAddress::from_hex_literal("0xd8").unwrap(),
+            media_asset_ids: vec![
+                BcsMoveObjectId::from_address(AccountAddress::from_hex_literal("0xa1").unwrap()),
+                BcsMoveObjectId::from_address(AccountAddress::from_hex_literal("0xa2").unwrap()),
+            ],
+            timestamp: 11,
+        };
+        let bytes = bcs::to_bytes(&ev).expect("bcs");
+        let json =
+            parse_event_contents("post", "PostMediaAssetsAttachedEvent", &bytes).expect("parse");
+        let rows = crate::handlers::post::handle_post_event(
+            "PostMediaAssetsAttachedEvent",
+            &json,
+            "tx:0",
+            &std::collections::HashMap::new(),
+            11,
+        )
+        .expect("rows");
+        match &rows[0] {
+            crate::handlers::SocialEventRow::PostMediaAssetsReplace {
+                post_id,
+                media_asset_ids,
+            } => {
+                assert!(post_id.ends_with("d8"));
+                assert_eq!(media_asset_ids.len(), 2);
+                assert!(media_asset_ids[1].ends_with("a2"));
+            }
+            _ => panic!("expected PostMediaAssetsReplace"),
+        }
+    }
+
+    fn addr(hex: &str) -> AccountAddress {
+        AccountAddress::from_hex_literal(hex).unwrap()
+    }
+
+    fn media_rows(module: &str, event: &str, bytes: &[u8]) -> Vec<crate::handlers::SocialEventRow> {
+        let json = parse_event_contents(module, event, bytes).expect("parse");
+        if module == "poc_username_beneficiary" {
+            crate::handlers::poc::handle_poc_event(event, &json, "tx:0", None).expect("rows")
+        } else {
+            crate::handlers::media_asset::handle_media_asset_event(event, &json, "tx:0", None)
+                .expect("rows")
+        }
+    }
+
+    #[test]
+    fn derivative_asset_finalized_event_bcs_writes_edges_and_clears_pending_rows() {
+        let ev = BcsDerivativeAssetFinalizedEvent {
+            pending_id: addr("0xe1"),
+            child_asset_id: addr("0xe2"),
+            identity: BcsMediaAssetIdentity {
+                content_commitment: vec![1, 2],
+                media_type: 2,
+                asset_kind: 1,
+                creator: addr("0xe3"),
+            },
+            parent_count: 1,
+            total_edge_share_bps: 2000,
+            ancestry_version: 1,
+            ancestor_ids: vec![addr("0xe4")],
+            ancestry_hash: vec![9],
+            compose_inputs: BcsPendingComposeAccumulator {
+                effective_rights: 3,
+                derivatives_allowed: true,
+                commercial_allowed: true,
+                attribution_required: false,
+                total_edge_share_bps: 2000,
+                accumulated_obligations: vec![BcsResolvedRoyaltyObligation {
+                    beneficiary_asset_id: Some(addr("0xe4")),
+                    beneficiary_address: addr("0xe5"),
+                    share_bps: 2000,
+                    source_relationship_id: Some(1),
+                    source_license_instance_id: None,
+                    obligation_kind: 1,
+                }],
+                parent_asset_ids: vec![addr("0xe4")],
+                license_instance_ids: vec![addr("0xe6")],
+                template_version_ids: vec![addr("0xe7")],
+                parent_policy_versions: vec![1],
+            },
+            finalized_edges: vec![BcsDerivativeRelationship {
+                relationship_id: 1,
+                parent_asset_id: addr("0xe4"),
+                child_asset_id: addr("0xe2"),
+                relationship_type: 1,
+                license_instance_id: addr("0xe6"),
+                template_version_id: addr("0xe7"),
+                parent_share_bps: 2000,
+                evidence_commitment: None,
+                created_at: 3,
+            }],
+            timestamp: 4,
+        };
+        let rows = media_rows(
+            "media_asset",
+            "DerivativeAssetFinalizedEvent",
+            &bcs::to_bytes(&ev).unwrap(),
+        );
+        assert!(matches!(
+            &rows[0],
+            crate::handlers::SocialEventRow::MediaAssetPendingGraphCleared { pending_id }
+                if pending_id.ends_with("e1")
+        ));
+        assert!(rows.iter().any(|r| matches!(
+            r,
+            crate::handlers::SocialEventRow::MediaAssetDerivativeEdge(e)
+                if e.child_asset_id.ends_with("e2") && e.parent_share_bps == 2000
+        )));
+    }
+
+    #[test]
+    fn derivative_relationship_added_event_bcs_keys_edge_by_pending_id() {
+        let ev = BcsDerivativeRelationshipAddedEvent {
+            pending_id: addr("0xf1"),
+            parent_asset_id: addr("0xf2"),
+            relationship_id: 7,
+            relationship_type: 2,
+            license_instance_id: addr("0xf3"),
+            template_version_id: addr("0xf4"),
+            parent_share_bps: 1500,
+            timestamp: 8,
+        };
+        let rows = media_rows(
+            "media_asset",
+            "DerivativeRelationshipAddedEvent",
+            &bcs::to_bytes(&ev).unwrap(),
+        );
+        match &rows[0] {
+            crate::handlers::SocialEventRow::MediaAssetDerivativeEdge(e) => {
+                assert!(e.child_asset_id.ends_with("f1"));
+                assert_eq!(e.relationship_id, 7);
+                assert_eq!(e.parent_share_bps, 1500);
+            }
+            _ => panic!("expected edge row"),
+        }
+
+        let ancestry = BcsAncestryUpdatedEvent {
+            pending_id: addr("0xf1"),
+            ancestry_version: 2,
+            ancestor_ids: vec![addr("0xf2")],
+            ancestry_hash: vec![0xaa],
+            timestamp: 9,
+        };
+        let rows = media_rows("media_asset", "AncestryUpdatedEvent", &bcs::to_bytes(&ancestry).unwrap());
+        match &rows[0] {
+            crate::handlers::SocialEventRow::MediaAssetAncestrySnapshot(a) => {
+                assert!(a.media_asset_id.ends_with("f1"));
+                assert_eq!(a.ancestry_version, 2);
+                assert_eq!(a.ancestry_hash.as_deref(), Some("aa"));
+            }
+            _ => panic!("expected ancestry row"),
+        }
+    }
+
+    #[test]
+    fn economics_and_license_offer_disabled_events_bcs_round_trip() {
+        let econ = BcsMediaAssetEconomicsUpdatedEvent {
+            media_asset_id: addr("0xa7"),
+            economics_version: 4,
+            beneficiaries: vec![addr("0xabc")],
+            share_bps: vec![10_000],
+            timestamp: 1,
+        };
+        let rows = media_rows(
+            "media_asset",
+            "MediaAssetEconomicsUpdatedEvent",
+            &bcs::to_bytes(&econ).unwrap(),
+        );
+        assert!(matches!(
+            &rows[0],
+            crate::handlers::SocialEventRow::MediaAssetEconomicsUpdate { economics_version: 4, .. }
+        ));
+
+        let disabled = BcsMediaAssetLicenseOfferDisabledEvent {
+            licensor_asset_id: addr("0xa8"),
+            template_version_id: addr("0xa9"),
+            usage_class: 3,
+            disabled_by: addr("0xaa"),
+            timestamp: 2,
+        };
+        let rows = media_rows(
+            "media_asset",
+            "MediaAssetLicenseOfferDisabledEvent",
+            &bcs::to_bytes(&disabled).unwrap(),
+        );
+        match &rows[0] {
+            crate::handlers::SocialEventRow::MediaAssetLicenseOfferDisable(r) => {
+                assert!(r.licensor_asset_id.ends_with("a8"));
+                assert_eq!(r.usage_class, 3);
+            }
+            _ => panic!("expected license offer disable row"),
+        }
+    }
+
+    #[test]
+    fn post_loop_and_license_events_bcs_round_trip() {
+        let binding = BcsEmbeddedBindingRecordedEvent {
+            post_id: addr("0xb1"),
+            bindings: vec![BcsEmbeddedAssetBinding {
+                binding_id: 7,
+                source_asset_id: addr("0xb2"),
+                usage_class: 5,
+                stem: 0,
+                media_component: 3,
+                evidence_commitment: None,
+            }],
+            timestamp: 9,
+        };
+        let json = parse_event_contents(
+            "post",
+            "EmbeddedBindingRecordedEvent",
+            &bcs::to_bytes(&binding).unwrap(),
+        )
+        .expect("binding parse");
+        let rows = crate::handlers::post_enforcement::handle_post_enforcement_event(
+            "EmbeddedBindingRecordedEvent",
+            &json,
+            "tx:0",
+        )
+        .expect("binding rows");
+        assert!(matches!(
+            &rows[0],
+            crate::handlers::SocialEventRow::PostEnforcementUpdate { .. }
+        ));
+
+        let manifest = BcsCandidateManifestSubmittedEvent {
+            post_id: addr("0xb1"),
+            manifest_version: 1,
+            entries_json: vec![BcsManifestEntry {
+                beneficiary: addr("0xb3"),
+                share_bps: 10_000,
+                source_asset_id: None,
+                payout_mode: 0,
+            }],
+            timestamp: 9,
+        };
+        let json = parse_event_contents(
+            "post",
+            "CandidateManifestSubmittedEvent",
+            &bcs::to_bytes(&manifest).unwrap(),
+        )
+        .expect("manifest parse");
+        let rows = crate::handlers::post_enforcement::handle_post_enforcement_event(
+            "CandidateManifestSubmittedEvent",
+            &json,
+            "tx:0",
+        )
+        .expect("manifest rows");
+        match &rows[0] {
+            crate::handlers::SocialEventRow::RevenueManifestRecord(r) => {
+                assert_eq!(r.manifest_version, 1);
+            }
+            _ => panic!("expected revenue manifest"),
+        }
+
+        let published = BcsLicenseTemplatePublishedEvent {
+            template_version_id: addr("0xc1"),
+            family_id: addr("0xc2"),
+            version: 1,
+            creator: addr("0xc3"),
+            granted_rights: 1,
+            allow_derivatives: true,
+            attribution_required: false,
+            royalty_bps: 0,
+            derivative_royalty_bps: 0,
+            instance_revocable: true,
+            legal_terms_uri_bytes: b"https://terms".to_vec(),
+            legal_terms_hash: vec![1, 2],
+            governing_law: b"US".to_vec(),
+            license_schema_version: 1,
+            timestamp: 3,
+        };
+        let rows = media_rows(
+            "media_asset",
+            "LicenseTemplatePublishedEvent",
+            &bcs::to_bytes(&published).unwrap(),
+        );
+        assert!(matches!(
+            &rows[0],
+            crate::handlers::SocialEventRow::LicenseTemplateVersion(_)
+        ));
+    }
+
+    #[test]
+    fn username_beneficiary_transfer_events_bcs_set_transfer_state() {
+        let proposed = BcsUsernameBeneficiaryTransferProposedEvent {
+            beneficiary_id: addr("0xb1"),
+            identity_source: 1,
+            identity_hash: vec![1; 32],
+            recipient: addr("0xb2"),
+            evidence_hash: vec![2; 32],
+            proposed_by: addr("0xb3"),
+            proposed_at: 10,
+        };
+        let rows = media_rows(
+            "poc_username_beneficiary",
+            "UsernameBeneficiaryTransferProposedEvent",
+            &bcs::to_bytes(&proposed).unwrap(),
+        );
+        assert!(matches!(
+            &rows[0],
+            crate::handlers::SocialEventRow::PocUsernameBeneficiaryTransfer {
+                status: 1,
+                proposed_at_ms: Some(10),
+                accepted_at_ms: None,
+                ..
+            }
+        ));
+
+        let accepted = BcsUsernameBeneficiaryTransferAcceptedEvent {
+            beneficiary_id: addr("0xb1"),
+            identity_source: 1,
+            identity_hash: vec![1; 32],
+            recipient: addr("0xb2"),
+            accepted_at: 20,
+        };
+        let rows = media_rows(
+            "poc_username_beneficiary",
+            "UsernameBeneficiaryTransferAcceptedEvent",
+            &bcs::to_bytes(&accepted).unwrap(),
+        );
+        assert!(matches!(
+            &rows[0],
+            crate::handlers::SocialEventRow::PocUsernameBeneficiaryTransfer {
+                status: 2,
+                accepted_at_ms: Some(20),
+                ..
+            }
+        ));
     }
 
     #[test]

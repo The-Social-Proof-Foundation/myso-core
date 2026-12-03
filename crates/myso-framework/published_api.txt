@@ -3946,48 +3946,6 @@ check_zklogin_issuer
 check_zklogin_issuer_internal
 	fun
 	0x2::zklogin_verified_issuer
-mul
-	public fun
-	0xb0c::math
-mul_u128
-	public fun
-	0xb0c::math
-mul_round_up
-	public fun
-	0xb0c::math
-div
-	public fun
-	0xb0c::math
-div_u128
-	public fun
-	0xb0c::math
-div_round_up
-	public fun
-	0xb0c::math
-median
-	public fun
-	0xb0c::math
-sqrt
-	public fun
-	0xb0c::math
-is_power_of_ten
-	public fun
-	0xb0c::math
-quick_sort
-	fun
-	0xb0c::math
-mul_internal
-	fun
-	0xb0c::math
-mul_internal_u128
-	fun
-	0xb0c::math
-div_internal
-	fun
-	0xb0c::math
-div_internal_u128
-	fun
-	0xb0c::math
 current_version
 	public fun
 	0xb0c::constants
@@ -4051,16 +4009,31 @@ min_price
 max_price
 	public fun
 	0xb0c::constants
-phase_out_epochs
+default_maker_rebate_share
 	public fun
 	0xb0c::constants
-default_stake_required
+min_maker_rebate_share
+	public fun
+	0xb0c::constants
+max_maker_rebate_share
 	public fun
 	0xb0c::constants
 half
 	public fun
 	0xb0c::constants
 fee_is_myso
+	public fun
+	0xb0c::constants
+fee_asset_myso
+	public fun
+	0xb0c::constants
+fee_asset_base
+	public fun
+	0xb0c::constants
+fee_asset_quote
+	public fun
+	0xb0c::constants
+fee_asset
 	public fun
 	0xb0c::constants
 myso_unit
@@ -4102,18 +4075,54 @@ max_additional_taker_fee
 ewma_df_key
 	public fun
 	0xb0c::constants
-referral_max_multiplier
-	public fun
-	0xb0c::constants
-referral_multiplier
-	public fun
-	0xb0c::constants
 max_balance_managers
 	public fun
 	0xb0c::constants
-referral_df_key
+received_asset_fee
 	public fun
-	0xb0c::constants
+	0xb0c::math
+mul
+	public fun
+	0xb0c::math
+mul_u128
+	public fun
+	0xb0c::math
+mul_round_up
+	public fun
+	0xb0c::math
+div
+	public fun
+	0xb0c::math
+div_u128
+	public fun
+	0xb0c::math
+div_round_up
+	public fun
+	0xb0c::math
+median
+	public fun
+	0xb0c::math
+sqrt
+	public fun
+	0xb0c::math
+is_power_of_ten
+	public fun
+	0xb0c::math
+quick_sort
+	fun
+	0xb0c::math
+mul_internal
+	fun
+	0xb0c::math
+mul_internal_u128
+	fun
+	0xb0c::math
+div_internal
+	fun
+	0xb0c::math
+div_internal_u128
+	fun
+	0xb0c::math
 Balances
 	public struct
 	0xb0c::balances
@@ -4150,7 +4159,19 @@ myso
 mul
 	public(package) fun
 	0xb0c::balances
+apply_fee_rate
+	public(package) fun
+	0xb0c::balances
+sub_base
+	public(package) fun
+	0xb0c::balances
+sub_quote
+	public(package) fun
+	0xb0c::balances
 non_zero_value
+	public(package) fun
+	0xb0c::balances
+sub_myso
 	public(package) fun
 	0xb0c::balances
 Price
@@ -4246,10 +4267,19 @@ taker_fee
 taker_fee_is_myso
 	public fun
 	0xb0c::fill
+maker_rebate
+	public fun
+	0xb0c::fill
 maker_fee
 	public fun
 	0xb0c::fill
 maker_fee_is_myso
+	public fun
+	0xb0c::fill
+taker_fee_asset
+	public fun
+	0xb0c::fill
+maker_fee_asset
 	public fun
 	0xb0c::fill
 new
@@ -4262,6 +4292,12 @@ set_fill_maker_fee
 	public(package) fun
 	0xb0c::fill
 set_fill_taker_fee
+	public(package) fun
+	0xb0c::fill
+taker_fee_balances
+	public(package) fun
+	0xb0c::fill
+set_fill_maker_rebate
 	public(package) fun
 	0xb0c::fill
 Account
@@ -4279,16 +4315,7 @@ maker_volume
 total_volume
 	public fun
 	0xb0c::account
-active_stake
-	public fun
-	0xb0c::account
-inactive_stake
-	public fun
-	0xb0c::account
-created_proposal
-	public fun
-	0xb0c::account
-voted_proposal
+epoch
 	public fun
 	0xb0c::account
 settled_balances
@@ -4306,13 +4333,10 @@ process_maker_fill
 add_taker_volume
 	public(package) fun
 	0xb0c::account
-set_voted_proposal
-	public(package) fun
-	0xb0c::account
-set_created_proposal
-	public(package) fun
-	0xb0c::account
 add_settled_balances
+	public(package) fun
+	0xb0c::account
+debit_received_fee
 	public(package) fun
 	0xb0c::account
 add_owed_balances
@@ -4321,22 +4345,10 @@ add_owed_balances
 settle
 	public(package) fun
 	0xb0c::account
-add_rebates
-	public(package) fun
-	0xb0c::account
-claim_rebates
-	public(package) fun
-	0xb0c::account
 add_order
 	public(package) fun
 	0xb0c::account
 remove_order
-	public(package) fun
-	0xb0c::account
-add_stake
-	public(package) fun
-	0xb0c::account
-remove_stake
 	public(package) fun
 	0xb0c::account
 OrderbookAdminCap
@@ -4360,6 +4372,9 @@ BalanceManagerKey
 AppKey
 	public struct
 	0xb0c::registry
+FeeRecipient
+	public struct
+	0xb0c::registry
 authorize_app
 	public fun
 	0xb0c::registry
@@ -4375,8 +4390,23 @@ create_orderbook_admin_cap_for_bootstrap
 create
 	fun
 	0xb0c::registry
-set_treasury_address
+assert_social_route
+	fun
+	0xb0c::registry
+bind_ecosystem_treasury
 	public fun
+	0xb0c::registry
+ecosystem_treasury_id
+	public fun
+	0xb0c::registry
+new_fee_recipient
+	public fun
+	0xb0c::registry
+bound_treasury
+	public(package) fun
+	0xb0c::registry
+recipient
+	public(package) fun
 	0xb0c::registry
 enable_version
 	public fun
@@ -4417,8 +4447,8 @@ add_balance_manager
 get_pool_id
 	public(package) fun
 	0xb0c::registry
-treasury_address
-	public(package) fun
+pool_ids
+	public fun
 	0xb0c::registry
 allowed_versions
 	public(package) fun
@@ -4435,9 +4465,6 @@ BalanceEvent
 BalanceKey
 	public struct
 	0xb0c::balance_manager
-ReferralKey
-	public struct
-	0xb0c::balance_manager
 TradeCap
 	public struct
 	0xb0c::balance_manager
@@ -4445,18 +4472,6 @@ DepositCap
 	public struct
 	0xb0c::balance_manager
 WithdrawCap
-	public struct
-	0xb0c::balance_manager
-OrderbookReferral
-	public struct
-	0xb0c::balance_manager
-OrderbookPoolReferral
-	public struct
-	0xb0c::balance_manager
-OrderbookReferralCreatedEvent
-	public struct
-	0xb0c::balance_manager
-OrderbookReferralSetEvent
 	public struct
 	0xb0c::balance_manager
 TradeProof
@@ -4475,18 +4490,6 @@ new_with_custom_owner_and_caps
 	public fun
 	0xb0c::balance_manager
 new_with_custom_owner_caps
-	public fun
-	0xb0c::balance_manager
-set_referral
-	public fun
-	0xb0c::balance_manager
-set_balance_manager_referral
-	public fun
-	0xb0c::balance_manager
-unset_referral
-	public fun
-	0xb0c::balance_manager
-unset_balance_manager_referral
 	public fun
 	0xb0c::balance_manager
 balance
@@ -4531,12 +4534,6 @@ register_manager
 register_balance_manager
 	public fun
 	0xb0c::balance_manager
-get_referral_id
-	public fun
-	0xb0c::balance_manager
-get_balance_manager_referral_id
-	public fun
-	0xb0c::balance_manager
 validate_proof
 	public fun
 	0xb0c::balance_manager
@@ -4545,21 +4542,6 @@ owner
 	0xb0c::balance_manager
 id
 	public fun
-	0xb0c::balance_manager
-referral_owner
-	public fun
-	0xb0c::balance_manager
-balance_manager_referral_owner
-	public fun
-	0xb0c::balance_manager
-balance_manager_referral_pool_id
-	public fun
-	0xb0c::balance_manager
-mint_referral
-	public(package) fun
-	0xb0c::balance_manager
-assert_referral_owner
-	public(package) fun
 	0xb0c::balance_manager
 deposit_with_proof
 	public(package) fun
@@ -4783,7 +4765,7 @@ quantity
 filled_quantity
 	public fun
 	0xb0c::order
-fee_is_deep
+fee_is_myso
 	public fun
 	0xb0c::order
 order_myso_price
@@ -4939,6 +4921,9 @@ paid_fees_balances
 calculate_partial_fill_balances
 	public(package) fun
 	0xb0c::order_info
+debit_received_fee
+	fun
+	0xb0c::order_info
 to_order
 	public(package) fun
 	0xb0c::order_info
@@ -5014,6 +4999,9 @@ create_order
 get_quantity_out
 	public(package) fun
 	0xb0c::book
+net_received
+	fun
+	0xb0c::book
 get_base_quantity_in
 	public(package) fun
 	0xb0c::book
@@ -5071,6 +5059,9 @@ round_up_to_lot_size
 get_quantity_in
 	fun
 	0xb0c::book
+gross_output_for_net
+	fun
+	0xb0c::book
 EWMAState
 	public struct
 	0xb0c::ewma
@@ -5078,6 +5069,9 @@ EWMAUpdate
 	public struct
 	0xb0c::ewma
 init_ewma_state
+	public(package) fun
+	0xb0c::ewma
+preview
 	public(package) fun
 	0xb0c::ewma
 update
@@ -5137,15 +5131,9 @@ maker_fee
 taker_fee
 	public(package) fun
 	0xb0c::trade_params
-taker_fee_for_user
+maker_rebate_share
 	public(package) fun
 	0xb0c::trade_params
-stake_required
-	public(package) fun
-	0xb0c::trade_params
-Proposal
-	public struct
-	0xb0c::governance
 Governance
 	public struct
 	0xb0c::governance
@@ -5158,22 +5146,19 @@ empty
 whitelisted
 	public(package) fun
 	0xb0c::governance
-stable
+epoch
 	public(package) fun
 	0xb0c::governance
-quorum
+stable
 	public(package) fun
 	0xb0c::governance
 update
 	public(package) fun
 	0xb0c::governance
-add_proposal
+set_next_taker_fee
 	public(package) fun
 	0xb0c::governance
-adjust_vote
-	public(package) fun
-	0xb0c::governance
-adjust_voting_power
+set_next_maker_rebate_share
 	public(package) fun
 	0xb0c::governance
 trade_params
@@ -5181,18 +5166,6 @@ trade_params
 	0xb0c::governance
 next_trade_params
 	public(package) fun
-	0xb0c::governance
-stake_to_voting_power
-	fun
-	0xb0c::governance
-new_proposal
-	fun
-	0xb0c::governance
-remove_lowest_proposal
-	fun
-	0xb0c::governance
-to_trade_params
-	fun
 	0xb0c::governance
 Volumes
 	public struct
@@ -5212,19 +5185,13 @@ update
 reset_volumes
 	public(package) fun
 	0xb0c::history
-calculate_rebate_amount
-	public(package) fun
-	0xb0c::history
-update_historic_median
-	public(package) fun
-	0xb0c::history
 add_volume
 	public(package) fun
 	0xb0c::history
-balance_to_burn
+maker_rebate
 	public(package) fun
 	0xb0c::history
-reset_balance_to_burn
+add_maker_rebates_paid
 	public(package) fun
 	0xb0c::history
 historic_maker_fee
@@ -5232,6 +5199,9 @@ historic_maker_fee
 	0xb0c::history
 add_total_fees_collected
 	public(package) fun
+	0xb0c::history
+new_volumes
+	fun
 	0xb0c::history
 margin_version
 	public fun
@@ -5320,7 +5290,7 @@ settle_balance_manager
 settle_balance_manager_permissionless
 	public(package) fun
 	0xb0c::vault
-withdraw_myso_to_burn
+withdraw_ecosystem_fees
 	public(package) fun
 	0xb0c::vault
 borrow_flashloan_base
@@ -5336,21 +5306,6 @@ return_flashloan_quote
 	public(package) fun
 	0xb0c::vault
 State
-	public struct
-	0xb0c::state
-StakeEvent
-	public struct
-	0xb0c::state
-ProposalEvent
-	public struct
-	0xb0c::state
-VoteEvent
-	public struct
-	0xb0c::state
-RebateEventV2
-	public struct
-	0xb0c::state
-RebateEvent
 	public struct
 	0xb0c::state
 TakerFeePenaltyApplied
@@ -5371,25 +5326,13 @@ process_cancel
 process_modify
 	public(package) fun
 	0xb0c::state
-process_stake
+set_next_taker_fee
 	public(package) fun
 	0xb0c::state
-process_unstake
-	public(package) fun
-	0xb0c::state
-process_proposal
-	public(package) fun
-	0xb0c::state
-process_vote
-	public(package) fun
-	0xb0c::state
-process_claim_rebates
+set_next_maker_rebate_share
 	public(package) fun
 	0xb0c::state
 governance
-	public(package) fun
-	0xb0c::state
-governance_mut
 	public(package) fun
 	0xb0c::state
 account_exists
@@ -5398,13 +5341,16 @@ account_exists
 account
 	public(package) fun
 	0xb0c::state
-history_mut
-	public(package) fun
-	0xb0c::state
 history
 	public(package) fun
 	0xb0c::state
+refresh
+	fun
+	0xb0c::state
 process_fills
+	fun
+	0xb0c::state
+credit_maker_rebates
 	fun
 	0xb0c::state
 update_account
@@ -5422,19 +5368,10 @@ PoolCreated
 BookParamsUpdated
 	public struct
 	0xb0c::pool
-MysoBurned
+UnrebatedFeesAccrued
 	public struct
 	0xb0c::pool
-ReferralRewards
-	public struct
-	0xb0c::pool
-ReferralClaimedEvent
-	public struct
-	0xb0c::pool
-ReferralClaimed
-	public struct
-	0xb0c::pool
-ReferralFeeEvent
+TradeQuote
 	public struct
 	0xb0c::pool
 create_permissionless_pool
@@ -5482,21 +5419,6 @@ withdraw_settled_amounts
 withdraw_settled_amounts_permissionless
 	public fun
 	0xb0c::pool
-stake
-	public fun
-	0xb0c::pool
-unstake
-	public fun
-	0xb0c::pool
-submit_proposal
-	public fun
-	0xb0c::pool
-vote
-	public fun
-	0xb0c::pool
-claim_rebates
-	public fun
-	0xb0c::pool
 borrow_flashloan_base
 	public fun
 	0xb0c::pool
@@ -5510,27 +5432,6 @@ return_flashloan_quote
 	public fun
 	0xb0c::pool
 add_myso_price_point
-	public fun
-	0xb0c::pool
-burn_myso
-	public fun
-	0xb0c::pool
-mint_referral
-	public fun
-	0xb0c::pool
-update_referral_multiplier
-	public fun
-	0xb0c::pool
-update_orderbook_referral_multiplier
-	public fun
-	0xb0c::pool
-update_pool_referral_multiplier
-	public fun
-	0xb0c::pool
-claim_referral_rewards
-	public fun
-	0xb0c::pool
-claim_pool_referral_rewards
 	public fun
 	0xb0c::pool
 create_pool_admin
@@ -5551,6 +5452,12 @@ adjust_tick_size_admin
 adjust_min_lot_size_admin
 	public fun
 	0xb0c::pool
+set_taker_fee_admin
+	public fun
+	0xb0c::pool
+set_maker_rebate_share_admin
+	public fun
+	0xb0c::pool
 enable_ewma_state
 	public fun
 	0xb0c::pool
@@ -5566,22 +5473,61 @@ stable_pool
 registered_pool
 	public fun
 	0xb0c::pool
+execution_taker_fee
+	fun
+	0xb0c::pool
 get_quote_quantity_out
 	public fun
 	0xb0c::pool
 get_base_quantity_out
 	public fun
 	0xb0c::pool
-get_quote_quantity_out_input_fee
+get_quote_quantity_out_trading_asset_fee
 	public fun
 	0xb0c::pool
-get_base_quantity_out_input_fee
+get_base_quantity_out_trading_asset_fee
 	public fun
 	0xb0c::pool
 get_quantity_out
 	public fun
 	0xb0c::pool
-get_quantity_out_input_fee
+filled_amounts
+	fun
+	0xb0c::pool
+book_quantity_out
+	fun
+	0xb0c::pool
+get_quantity_out_trading_asset_fee
+	public fun
+	0xb0c::pool
+net_output
+	fun
+	0xb0c::pool
+quote_pay_with_myso
+	public fun
+	0xb0c::pool
+quote_fee_asset
+	public fun
+	0xb0c::pool
+quote_fee_amount
+	public fun
+	0xb0c::pool
+quote_gross_base_out
+	public fun
+	0xb0c::pool
+quote_net_base_out
+	public fun
+	0xb0c::pool
+quote_gross_quote_out
+	public fun
+	0xb0c::pool
+quote_net_quote_out
+	public fun
+	0xb0c::pool
+quote_myso_required
+	public fun
+	0xb0c::pool
+quote_swap
 	public fun
 	0xb0c::pool
 get_base_quantity_in
@@ -5589,6 +5535,9 @@ get_base_quantity_in
 	0xb0c::pool
 get_quote_quantity_in
 	public fun
+	0xb0c::pool
+quantity_in_with_execution_fee
+	fun
 	0xb0c::pool
 mid_price
 	public fun
@@ -5653,19 +5602,7 @@ account_exists
 account
 	public fun
 	0xb0c::pool
-quorum
-	public fun
-	0xb0c::pool
 id
-	public fun
-	0xb0c::pool
-get_referral_balances
-	public fun
-	0xb0c::pool
-get_pool_referral_balances
-	public fun
-	0xb0c::pool
-pool_referral_multiplier
 	public fun
 	0xb0c::pool
 create_pool
@@ -5689,7 +5626,10 @@ load_ewma_state
 place_order_int
 	fun
 	0xb0c::pool
-process_referral_fees
+pay_ecosystem_fees
+	fun
+	0xb0c::pool
+pay_fee
 	fun
 	0xb0c::pool
 update_ewma_state
@@ -9004,6 +8944,21 @@ bump_authorization_version
 new_asset_version_commitment
 	public(package) fun
 	0x50c1::media_asset
+composition_analysis_from_parts
+	public(package) fun
+	0x50c1::media_asset
+revenue_manifest_from_parts
+	public(package) fun
+	0x50c1::media_asset
+claims_from_parts
+	public(package) fun
+	0x50c1::media_asset
+usage_grants_from_parts
+	public(package) fun
+	0x50c1::media_asset
+beneficiary_splits_from_parts
+	public(package) fun
+	0x50c1::media_asset
 assert_valid_usage_class
 	public(package) fun
 	0x50c1::media_asset
@@ -9211,6 +9166,9 @@ compute_rights_resolution_commitment
 oracle_set_sole_beneficiary_split
 	public(package) fun
 	0x50c1::media_asset
+split_share_bps
+	fun
+	0x50c1::media_asset
 update_media_asset_economics
 	public fun
 	0x50c1::media_asset
@@ -9344,9 +9302,6 @@ pending_derivative_creator
 	public(package) fun
 	0x50c1::media_asset
 pending_derivative_id
-	public(package) fun
-	0x50c1::media_asset
-add_derivative_parent_edge_to_pending_oracle
 	public(package) fun
 	0x50c1::media_asset
 finalize_pending_as_original
@@ -9775,6 +9730,9 @@ EcosystemBadgeAdminCap
 UsernameAdminCap
 	public struct
 	0x50c1::profile
+EcosystemTreasuryKey
+	public struct
+	0x50c1::profile
 EcosystemTreasury
 	public struct
 	0x50c1::profile
@@ -9865,7 +9823,16 @@ TokensClaimedEvent
 VestingWalletDeletedEvent
 	public struct
 	0x50c1::profile
+EcosystemTreasuryDepositEvent
+	public struct
+	0x50c1::profile
+EcosystemTreasuryWithdrawalEvent
+	public struct
+	0x50c1::profile
 EcosystemTreasuryUpdatedEvent
+	public struct
+	0x50c1::profile
+OrderbookFeeRoute
 	public struct
 	0x50c1::profile
 bootstrap_init
@@ -10068,6 +10035,18 @@ listing_min_price
 	0x50c1::profile
 get_treasury_address
 	public fun
+	0x50c1::profile
+orderbook_fee_recipient
+	public fun
+	0x50c1::profile
+ecosystem_treasury_balance
+	public fun
+	0x50c1::profile
+fund_ecosystem_treasury
+	public fun
+	0x50c1::profile
+withdraw_from_ecosystem_treasury
+	public entry fun
 	0x50c1::profile
 update_treasury_address
 	public entry fun
@@ -10792,6 +10771,12 @@ GovernanceAdminCap
 GovernanceDAO
 	public struct
 	0x50c1::governance
+DelegateVoteMark
+	public struct
+	0x50c1::governance
+NomineeBallot
+	public struct
+	0x50c1::governance
 Delegate
 	public struct
 	0x50c1::governance
@@ -10859,6 +10844,15 @@ DelegateVotedEvent
 	public struct
 	0x50c1::governance
 DelegateVoteClearedEvent
+	public struct
+	0x50c1::governance
+NomineeRejectionCastEvent
+	public struct
+	0x50c1::governance
+NomineeRejectionWithdrawnEvent
+	public struct
+	0x50c1::governance
+NomineeVoidedEvent
 	public struct
 	0x50c1::governance
 ProposalSubmittedEvent
@@ -10945,14 +10939,29 @@ nominate_delegate
 vote_for_delegate
 	public entry fun
 	0x50c1::governance
+apply_generation_vote
+	fun
+	0x50c1::governance
 clear_vote_for_delegate
 	public entry fun
+	0x50c1::governance
+panel_refresh_due
+	fun
 	0x50c1::governance
 try_update_delegate_panel_if_due
 	fun
 	0x50c1::governance
 update_delegate_panel
 	public entry fun
+	0x50c1::governance
+reject_nominee
+	public entry fun
+	0x50c1::governance
+withdraw_nominee_rejection
+	public entry fun
+	0x50c1::governance
+void_nominee
+	fun
 	0x50c1::governance
 submit_proposal
 	public entry fun
@@ -11132,6 +11141,36 @@ calculate_vote_cost
 	public fun
 	0x50c1::governance
 is_delegate
+	public fun
+	0x50c1::governance
+is_nominated
+	public fun
+	0x50c1::governance
+nominee_address_tracked
+	public fun
+	0x50c1::governance
+nominee_rejection_count
+	public fun
+	0x50c1::governance
+nominee_barred
+	public fun
+	0x50c1::governance
+nominee_vote_counts
+	public fun
+	0x50c1::governance
+delegate_vote_generation
+	public fun
+	0x50c1::governance
+vote_mark
+	public fun
+	0x50c1::governance
+delegate_vote_counts
+	public fun
+	0x50c1::governance
+nominee_cycle_id
+	public fun
+	0x50c1::governance
+nominee_scheduled_term_start_epoch
 	public fun
 	0x50c1::governance
 is_delegate_term_expired
@@ -13240,6 +13279,9 @@ PostParametersUpdatedEvent
 PostCreatedEvent
 	public struct
 	0x50c1::post
+PostMediaAssetsAttachedEvent
+	public struct
+	0x50c1::post
 CommentCreatedEvent
 	public struct
 	0x50c1::post
@@ -13489,6 +13531,9 @@ create_post_internal
 emit_post_media_asset_usages
 	fun
 	0x50c1::post
+append_media_asset_ids
+	public(package) fun
+	0x50c1::post
 share_post
 	public(package) fun
 	0x50c1::post
@@ -13615,10 +13660,16 @@ write_usage_decision_for_binding
 record_embedded_bindings
 	public fun
 	0x50c1::post
+record_embedded_bindings_from_parts
+	public fun
+	0x50c1::post
 refresh_post_asset_usage_decision
 	public fun
 	0x50c1::post
 submit_candidate_revenue_manifest
+	public fun
+	0x50c1::post
+submit_candidate_revenue_manifest_from_parts
 	public fun
 	0x50c1::post
 deny_container_usage
@@ -13637,6 +13688,15 @@ clear_poc_data
 	public(package) fun
 	0x50c1::post
 increment_composition_disputes_submitted
+	public(package) fun
+	0x50c1::post
+open_composition_disputes
+	public fun
+	0x50c1::post
+mark_composition_dispute_opened
+	public(package) fun
+	0x50c1::post
+mark_composition_dispute_closed
 	public(package) fun
 	0x50c1::post
 increment_poc_disputes_submitted
@@ -14920,21 +14980,6 @@ MediaAssetGovernanceProposalLinkedEvent
 MediaAssetGovernanceProposalClearedEvent
 	public struct
 	0x50c1::proof_of_creativity
-DetectedAssetRelationship
-	public struct
-	0x50c1::proof_of_creativity
-DetectedRelationshipProposedEvent
-	public struct
-	0x50c1::proof_of_creativity
-DetectedRelationshipAcceptedEvent
-	public struct
-	0x50c1::proof_of_creativity
-DetectedRelationshipRejectedEvent
-	public struct
-	0x50c1::proof_of_creativity
-RelationshipFinalizedEvent
-	public struct
-	0x50c1::proof_of_creativity
 create_poc_beneficiary_admin_cap
 	public(package) fun
 	0x50c1::proof_of_creativity
@@ -15010,7 +15055,16 @@ run_analyze_post_composition
 finalize_media_asset
 	public fun
 	0x50c1::proof_of_creativity
+finalize_media_asset_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+rights_lists_from_parts
+	fun
+	0x50c1::proof_of_creativity
 oracle_update_media_asset_claims
+	public fun
+	0x50c1::proof_of_creativity
+oracle_update_media_asset_claims_from_parts
 	public fun
 	0x50c1::proof_of_creativity
 assert_poc_governance_registry
@@ -15082,10 +15136,52 @@ implement_media_asset_rights_to_offchain_identity
 finalize_media_asset_rights_via_dao
 	public fun
 	0x50c1::proof_of_creativity
+finalize_media_asset_rights_via_dao_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+implement_media_asset_rights_to_beneficiary_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+implement_media_asset_rights_to_onchain_username_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+implement_media_asset_rights_to_profile_username_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+implement_media_asset_rights_to_offchain_identity_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+submit_media_asset_rights_dispute_for_beneficiary_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+submit_media_asset_rights_dispute_for_onchain_username_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+submit_media_asset_rights_dispute_for_profile_username_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+submit_media_asset_rights_dispute_for_offchain_identity_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+submit_media_asset_rights_dispute_for_new_offchain_identity_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+attach_resolved_media_assets
+	public fun
+	0x50c1::proof_of_creativity
 analyze_post_composition
 	public fun
 	0x50c1::proof_of_creativity
 analyze_post_composition_sync_token_pool
+	public fun
+	0x50c1::proof_of_creativity
+sync_token_pool_after_composition
+	fun
+	0x50c1::proof_of_creativity
+analyze_post_composition_from_parts
+	public fun
+	0x50c1::proof_of_creativity
+analyze_post_composition_from_parts_sync_token_pool
 	public fun
 	0x50c1::proof_of_creativity
 claim_beneficiary_vault_balance
@@ -15108,24 +15204,6 @@ resolve_dispute_voting_sync_token_pool
 	0x50c1::proof_of_creativity
 claim_voting_reward
 	public entry fun
-	0x50c1::proof_of_creativity
-clamp_similarity_bps
-	fun
-	0x50c1::proof_of_creativity
-can_accept_or_reject_proposal
-	fun
-	0x50c1::proof_of_creativity
-propose_detected_relationship
-	public fun
-	0x50c1::proof_of_creativity
-accept_detected_relationship
-	public fun
-	0x50c1::proof_of_creativity
-reject_detected_relationship
-	public fun
-	0x50c1::proof_of_creativity
-finalize_detected_lineage
-	public fun
 	0x50c1::proof_of_creativity
 is_authorized_oracle
 	public fun
@@ -15451,6 +15529,9 @@ migrate_policy
 MessagingAdminCap
 	public struct
 	0x50c1::bootstrap
+OrderbookFeeRoute
+	public struct
+	0x50c1::bootstrap
 create_messaging_admin_cap
 	public(package) fun
 	0x50c1::bootstrap
@@ -15691,6 +15772,54 @@ borrow_metadata
 borrow_metadata_mut
 	public(package) fun
 	0xe110::group_manager
+VERSION
+	public struct
+	0xe110::version
+Version
+	public struct
+	0xe110::version
+init
+	fun
+	0xe110::version
+share_initial
+	public(package) fun
+	0xe110::version
+version
+	public fun
+	0xe110::version
+package_version
+	public fun
+	0xe110::version
+validate_version
+	public(package) fun
+	0xe110::version
+KemKeyRegistry
+	public struct
+	0xe110::kem_key
+KemKeyRecord
+	public struct
+	0xe110::kem_key
+KemKeyPublished
+	public struct
+	0xe110::kem_key
+new
+	public(package) fun
+	0xe110::kem_key
+share
+	public(package) fun
+	0xe110::kem_key
+derivation_key
+	public(package) fun
+	0xe110::kem_key
+publish
+	public fun
+	0xe110::kem_key
+public_key
+	public fun
+	0xe110::kem_key
+signature
+	public fun
+	0xe110::kem_key
 MessagingConfig
 	public struct
 	0xe110::messaging_config
@@ -15814,27 +15943,6 @@ reply_to_paid_message_claim_settled_with_platform
 refund_paid_message
 	public(package) fun
 	0xe110::message_log
-VERSION
-	public struct
-	0xe110::version
-Version
-	public struct
-	0xe110::version
-init
-	fun
-	0xe110::version
-share_initial
-	public(package) fun
-	0xe110::version
-version
-	public fun
-	0xe110::version
-package_version
-	public fun
-	0xe110::version
-validate_version
-	public(package) fun
-	0xe110::version
 PaidMessagingPolicy
 	public struct
 	0xe110::paid_messaging_policy

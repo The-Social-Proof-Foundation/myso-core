@@ -24,7 +24,7 @@
 #   ./scripts/poc-media-asset-rights-runnable.sh   # interactive menu
 #
 # Environment:
-#   POC_ORACLE_URL          PoC API base (default http://127.0.0.1:8000)
+#   POC_ORACLE_URL          PoC API base (default http://127.0.0.1:8001)
 #   POC_ORACLE_NETWORK      network profile (default localnet)
 #   MYSO_POC_REPO           path to proof-of-creativity (default ../proof-of-creativity)
 #   POC_USE_DIRECT_MOVE=1   skip PoC API; oracle steps use on-chain PTBs only
@@ -368,7 +368,7 @@ step_tune_poc_governance_for_e2e() {
 step_submit_media_resolution() {
     local content_hex fingerprint_hex out digest
     require_hex_ids CLOCK_ID || return 1
-    mapfile -t _commits < <(deterministic_commitments_for_run)
+    load_deterministic_commitments
     content_hex="${_commits[0]}"
     fingerprint_hex="${_commits[1]}"
     export POC_CONTENT_HEX="$content_hex"
@@ -403,7 +403,7 @@ step_oracle_finalize_media_asset_direct() {
     require_session_fields POC_CONFIG_ID RESOLUTION_REQUEST_ID CREATOR_ADDRESS CLOCK_ID || return 1
     require_hex_ids POC_CONFIG_ID RESOLUTION_REQUEST_ID CREATOR_ADDRESS CLOCK_ID || return 1
     if [[ -z "${POC_CONTENT_HEX:-}" || -z "${POC_FINGERPRINT_HEX:-}" ]]; then
-        mapfile -t _commits < <(deterministic_commitments_for_run)
+        load_deterministic_commitments
         export POC_CONTENT_HEX="${_commits[0]}"
         export POC_FINGERPRINT_HEX="${_commits[1]}"
     fi
@@ -813,7 +813,7 @@ run_resolve_asset_flow() {
     ensure_creator_wallet || return 1
     ensure_new_rights_holder || return 1
 
-    mapfile -t _commits < <(deterministic_commitments_for_run)
+    load_deterministic_commitments
     export POC_CONTENT_HEX="${_commits[0]}"
     export POC_FINGERPRINT_HEX="${_commits[1]}"
 

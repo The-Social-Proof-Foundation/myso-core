@@ -15,7 +15,7 @@ All order matching happens in this module.
 -  [Function `client_order_id`](#orderbook_order_client_order_id)
 -  [Function `quantity`](#orderbook_order_quantity)
 -  [Function `filled_quantity`](#orderbook_order_filled_quantity)
--  [Function `fee_is_deep`](#orderbook_order_fee_is_deep)
+-  [Function `fee_is_myso`](#orderbook_order_fee_is_myso)
 -  [Function `order_myso_price`](#orderbook_order_order_myso_price)
 -  [Function `epoch`](#orderbook_order_epoch)
 -  [Function `status`](#orderbook_order_status)
@@ -109,7 +109,7 @@ Order struct represents the order in the order book. It is optimized for space.
 <dd>
 </dd>
 <dt>
-<code><a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>: bool</code>
+<code><a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>: bool</code>
 </dt>
 <dd>
 </dd>
@@ -430,13 +430,13 @@ Emitted when a maker order is modified.
 
 </details>
 
-<a name="orderbook_order_fee_is_deep"></a>
+<a name="orderbook_order_fee_is_myso"></a>
 
-## Function `fee_is_deep`
+## Function `fee_is_myso`
 
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>(self: &<a href="../orderbook/order.md#orderbook_order_Order">orderbook::order::Order</a>): bool
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>(self: &<a href="../orderbook/order.md#orderbook_order_Order">orderbook::order::Order</a>): bool
 </code></pre>
 
 
@@ -445,8 +445,8 @@ Emitted when a maker order is modified.
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>(self: &<a href="../orderbook/order.md#orderbook_order_Order">Order</a>): bool {
-    self.<a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>(self: &<a href="../orderbook/order.md#orderbook_order_Order">Order</a>): bool {
+    self.<a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>
 }
 </code></pre>
 
@@ -582,7 +582,7 @@ Emitted when a maker order is modified.
 initialize the order struct.
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/order.md#orderbook_order_new">new</a>(<a href="../orderbook/order.md#orderbook_order_order_id">order_id</a>: u128, <a href="../orderbook/order.md#orderbook_order_balance_manager_id">balance_manager_id</a>: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, <a href="../orderbook/order.md#orderbook_order_client_order_id">client_order_id</a>: u64, <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>: u64, <a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>: u64, <a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>: bool, <a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>: <a href="../orderbook/myso_price.md#orderbook_myso_price_OrderMySoPrice">orderbook::myso_price::OrderMySoPrice</a>, <a href="../orderbook/order.md#orderbook_order_epoch">epoch</a>: u64, <a href="../orderbook/order.md#orderbook_order_status">status</a>: u8, <a href="../orderbook/order.md#orderbook_order_expire_timestamp">expire_timestamp</a>: u64): <a href="../orderbook/order.md#orderbook_order_Order">orderbook::order::Order</a>
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/order.md#orderbook_order_new">new</a>(<a href="../orderbook/order.md#orderbook_order_order_id">order_id</a>: u128, <a href="../orderbook/order.md#orderbook_order_balance_manager_id">balance_manager_id</a>: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, <a href="../orderbook/order.md#orderbook_order_client_order_id">client_order_id</a>: u64, <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>: u64, <a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>: u64, <a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>: bool, <a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>: <a href="../orderbook/myso_price.md#orderbook_myso_price_OrderMySoPrice">orderbook::myso_price::OrderMySoPrice</a>, <a href="../orderbook/order.md#orderbook_order_epoch">epoch</a>: u64, <a href="../orderbook/order.md#orderbook_order_status">status</a>: u8, <a href="../orderbook/order.md#orderbook_order_expire_timestamp">expire_timestamp</a>: u64): <a href="../orderbook/order.md#orderbook_order_Order">orderbook::order::Order</a>
 </code></pre>
 
 
@@ -597,7 +597,7 @@ initialize the order struct.
     <a href="../orderbook/order.md#orderbook_order_client_order_id">client_order_id</a>: u64,
     <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>: u64,
     <a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>: u64,
-    <a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>: bool,
+    <a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>: bool,
     <a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>: OrderMySoPrice,
     <a href="../orderbook/order.md#orderbook_order_epoch">epoch</a>: u64,
     <a href="../orderbook/order.md#orderbook_order_status">status</a>: u8,
@@ -609,7 +609,7 @@ initialize the order struct.
         <a href="../orderbook/order.md#orderbook_order_client_order_id">client_order_id</a>,
         <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>,
         <a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>,
-        <a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>,
+        <a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>,
         <a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>,
         <a href="../orderbook/order.md#orderbook_order_epoch">epoch</a>,
         <a href="../orderbook/order.md#orderbook_order_status">status</a>,
@@ -630,7 +630,7 @@ Generate a fill for the resting order given the timestamp,
 quantity and whether the order is a bid.
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/order.md#orderbook_order_generate_fill">generate_fill</a>(self: &<b>mut</b> <a href="../orderbook/order.md#orderbook_order_Order">orderbook::order::Order</a>, timestamp: u64, <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>: u64, <a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>: bool, expire_maker: bool, taker_fee_is_deep: bool): <a href="../orderbook/fill.md#orderbook_fill_Fill">orderbook::fill::Fill</a>
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/order.md#orderbook_order_generate_fill">generate_fill</a>(self: &<b>mut</b> <a href="../orderbook/order.md#orderbook_order_Order">orderbook::order::Order</a>, timestamp: u64, <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>: u64, <a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>: bool, expire_maker: bool, taker_fee_is_myso: bool): <a href="../orderbook/fill.md#orderbook_fill_Fill">orderbook::fill::Fill</a>
 </code></pre>
 
 
@@ -645,7 +645,7 @@ quantity and whether the order is a bid.
     <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>: u64,
     <a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>: bool,
     expire_maker: bool,
-    taker_fee_is_deep: bool,
+    taker_fee_is_myso: bool,
 ): Fill {
     <b>let</b> remaining_quantity = self.<a href="../orderbook/order.md#orderbook_order_quantity">quantity</a> - self.<a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>;
     <b>let</b> <b>mut</b> base_quantity = remaining_quantity.min(<a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>);
@@ -675,8 +675,8 @@ quantity and whether the order is a bid.
         <a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>,
         self.<a href="../orderbook/order.md#orderbook_order_epoch">epoch</a>,
         self.<a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>,
-        taker_fee_is_deep,
-        self.<a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>,
+        taker_fee_is_myso,
+        self.<a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>,
     )
 }
 </code></pre>
@@ -746,14 +746,6 @@ based on the quantity that's reduced.
     <b>let</b> cancel_quantity = cancel_quantity.get_with_default(
         self.<a href="../orderbook/order.md#orderbook_order_quantity">quantity</a> - self.<a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>,
     );
-    <b>let</b> <b>mut</b> fee_quantity = self
-        .<a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>
-        .fee_quantity(
-            cancel_quantity,
-            <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(cancel_quantity, self.<a href="../orderbook/order.md#orderbook_order_price">price</a>()),
-            self.<a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>(),
-        );
-    fee_quantity.mul(maker_fee);
     <b>let</b> <b>mut</b> base_out = 0;
     <b>let</b> <b>mut</b> quote_out = 0;
     <b>if</b> (self.<a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>()) {
@@ -762,7 +754,17 @@ based on the quantity that's reduced.
         base_out = cancel_quantity;
     };
     <b>let</b> <b>mut</b> refund = <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(base_out, quote_out, 0);
-    refund.add_balances(fee_quantity);
+    <b>if</b> (self.<a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>) {
+        <b>let</b> <b>mut</b> fee_quantity = self
+            .<a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>
+            .fee_quantity(
+                cancel_quantity,
+                <a href="../orderbook/math.md#orderbook_math_mul">math::mul</a>(cancel_quantity, self.<a href="../orderbook/order.md#orderbook_order_price">price</a>()),
+                self.<a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>(),
+            );
+        fee_quantity.apply_fee_rate(maker_fee, <b>false</b>);
+        refund.add_balances(fee_quantity);
+    };
     refund
 }
 </code></pre>
@@ -800,16 +802,18 @@ based on the quantity that's reduced.
     } <b>else</b> {
         base_quantity = base_quantity + remaining_base_quantity;
     };
-    <b>let</b> <b>mut</b> fee_quantity = self
-        .<a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>()
-        .fee_quantity(
-            remaining_base_quantity,
-            remaining_quote_quantity,
-            <a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>,
-        );
-    fee_quantity.mul(maker_fee);
     <b>let</b> <b>mut</b> <a href="../orderbook/order.md#orderbook_order_locked_balance">locked_balance</a> = <a href="../orderbook/balances.md#orderbook_balances_new">balances::new</a>(base_quantity, quote_quantity, 0);
-    <a href="../orderbook/order.md#orderbook_order_locked_balance">locked_balance</a>.add_balances(fee_quantity);
+    <b>if</b> (self.<a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>) {
+        <b>let</b> <b>mut</b> fee_quantity = self
+            .<a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>()
+            .fee_quantity(
+                remaining_base_quantity,
+                remaining_quote_quantity,
+                <a href="../orderbook/order.md#orderbook_order_is_bid">is_bid</a>,
+            );
+        fee_quantity.apply_fee_rate(maker_fee, <b>false</b>);
+        <a href="../orderbook/order.md#orderbook_order_locked_balance">locked_balance</a>.add_balances(fee_quantity);
+    };
     <a href="../orderbook/order.md#orderbook_order_locked_balance">locked_balance</a>
 }
 </code></pre>
@@ -974,7 +978,7 @@ Copy the order struct.
         <a href="../orderbook/order.md#orderbook_order_client_order_id">client_order_id</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_client_order_id">client_order_id</a>,
         <a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_quantity">quantity</a>,
         <a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_filled_quantity">filled_quantity</a>,
-        <a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_fee_is_deep">fee_is_deep</a>,
+        <a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_fee_is_myso">fee_is_myso</a>,
         <a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_order_myso_price">order_myso_price</a>,
         <a href="../orderbook/order.md#orderbook_order_epoch">epoch</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_epoch">epoch</a>,
         <a href="../orderbook/order.md#orderbook_order_status">status</a>: <a href="../orderbook/order.md#orderbook_order">order</a>.<a href="../orderbook/order.md#orderbook_order_status">status</a>,

@@ -131,6 +131,10 @@ diesel::table! {
         time -> Timestamptz,
         transaction_id -> Text,
         governance_registry_id -> Text,
+        cycle_id -> Int8,
+        checkpoint_sequence -> Int8,
+        transaction_index -> Int8,
+        event_index -> Int8,
     }
 }
 
@@ -166,6 +170,26 @@ diesel::table! {
         updated_at -> Int8,
         time -> Timestamptz,
         transaction_id -> Text,
+        vote_generation -> Int8,
+    }
+}
+
+diesel::table! {
+    nominee_rejection_votes (id, time) {
+        id -> Int4,
+        governance_registry_id -> Text,
+        registry_type -> Int2,
+        nominee_address -> Text,
+        delegate_address -> Text,
+        cycle_id -> Int8,
+        cast -> Bool,
+        rejection_count -> Int8,
+        seated_count -> Int8,
+        transaction_id -> Text,
+        checkpoint_sequence -> Int8,
+        transaction_index -> Int8,
+        event_index -> Int8,
+        time -> Timestamptz,
     }
 }
 
@@ -211,6 +235,9 @@ diesel::table! {
         time -> Timestamptz,
         transaction_id -> Text,
         registry_id -> Varchar,
+        panel_refresh_checkpoint_sequence -> Nullable<Int8>,
+        panel_refresh_transaction_index -> Nullable<Int8>,
+        panel_refresh_event_index -> Nullable<Int8>,
     }
 }
 
@@ -669,6 +696,10 @@ diesel::table! {
         time -> Timestamptz,
         transaction_id -> Text,
         governance_registry_id -> Text,
+        cycle_id -> Int8,
+        checkpoint_sequence -> Int8,
+        transaction_index -> Int8,
+        event_index -> Int8,
     }
 }
 
@@ -1202,6 +1233,7 @@ diesel::table! {
         registered_by -> Text,
         registered_at -> Int8,
         verified_at -> Nullable<Int8>,
+        beneficiary_splits -> Nullable<Jsonb>,
         transaction_id -> Text,
         time -> Timestamptz,
     }
@@ -1239,6 +1271,8 @@ diesel::table! {
         analysis_json -> Jsonb,
         transaction_id -> Text,
         time -> Timestamptz,
+        contains_derivatives -> Bool,
+        contains_unresolved_assets -> Bool,
     }
 }
 
@@ -1247,6 +1281,32 @@ diesel::table! {
         post_id -> Text,
         manifest_version -> Int8,
         entries_json -> Jsonb,
+        transaction_id -> Text,
+        time -> Timestamptz,
+    }
+}
+
+diesel::table! {
+    media_asset_license_offer_disables (licensor_asset_id, template_version_id, usage_class) {
+        licensor_asset_id -> Text,
+        template_version_id -> Text,
+        usage_class -> Int2,
+        disabled_by -> Text,
+        disabled_at_ms -> Int8,
+        transaction_id -> Text,
+        time -> Timestamptz,
+    }
+}
+
+diesel::table! {
+    poc_username_beneficiary_transfers (beneficiary_id) {
+        beneficiary_id -> Text,
+        recipient -> Text,
+        status -> Int2,
+        evidence_hash -> Nullable<Text>,
+        proposed_by -> Nullable<Text>,
+        proposed_at_ms -> Nullable<Int8>,
+        accepted_at_ms -> Nullable<Int8>,
         transaction_id -> Text,
         time -> Timestamptz,
     }
@@ -1351,22 +1411,6 @@ diesel::table! {
         payout_permitted -> Bool,
         policy_reason_code -> Int2,
         policy_version -> Int8,
-        transaction_id -> Text,
-        time -> Timestamptz,
-    }
-}
-
-diesel::table! {
-    detected_asset_relationships (proposal_id, time) {
-        proposal_id -> Text,
-        accused_pending_id -> Text,
-        accused_asset_id -> Nullable<Text>,
-        original_asset_id -> Text,
-        similarity_bps -> Int8,
-        evidence_commitment -> Nullable<Bytea>,
-        detected_by -> Text,
-        detected_at -> Int8,
-        status -> Int2,
         transaction_id -> Text,
         time -> Timestamptz,
     }
@@ -3738,6 +3782,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     mydata_revenue,
     mydata_subscriptions,
     nominated_delegates,
+    nominee_rejection_votes,
     object_migrated_events,
     platform_blocked_profiles,
     platform_events,
@@ -3871,13 +3916,14 @@ diesel::allow_tables_to_appear_in_same_query!(
     composition_analysis_records,
     revenue_manifests,
     media_asset_derivative_edges,
+    media_asset_license_offer_disables,
+    poc_username_beneficiary_transfers,
     media_asset_ancestry_snapshots,
     license_template_versions,
     license_instances,
     media_asset_resolved_policies,
     media_asset_resolved_obligations,
     post_usage_decision_events,
-    detected_asset_relationships,
     platform_config,
     profile_config,
     subscription_config,

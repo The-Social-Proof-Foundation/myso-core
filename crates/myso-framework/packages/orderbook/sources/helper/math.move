@@ -4,6 +4,8 @@
 
 module orderbook::math;
 
+use orderbook::constants;
+
 /// scaling setting for float
 const FLOAT_SCALING: u64 = 1_000_000_000;
 const FLOAT_SCALING_U128: u128 = 1_000_000_000;
@@ -11,6 +13,23 @@ const FLOAT_SCALING_U256: u256 = 1_000_000_000;
 
 /// Error codes
 const EInvalidPrecision: u64 = 0;
+
+/// Fee taken from received output: `output * fee_rate * 1.25`, rounding down at each step.
+public fun received_asset_fee(output: u64, fee_rate: u64): u64 {
+    mul(mul(output, fee_rate), constants::fee_penalty_multiplier())
+}
+
+#[test]
+fun received_asset_fee_is_twenty_five_percent_more() {
+    let output = 1_000_000_000;
+    let taker = 1_000_000;
+    let maker = 500_000;
+    assert!(mul(output, taker) == 1_000_000, 0);
+    assert!(mul(output, maker) == 500_000, 1);
+    assert!(received_asset_fee(output, taker) == 1_250_000, 2);
+    assert!(received_asset_fee(output, maker) == 625_000, 3);
+    assert!(received_asset_fee(output, 0) == 0, 4);
+}
 
 /// Multiply two floating numbers.
 /// This function will round down the result.

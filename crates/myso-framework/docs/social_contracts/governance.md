@@ -16,9 +16,17 @@ that boundary has not been applied yet (catch-up: e.g. epoch 93 applies boundary
 Refresh is lazy until one of those transactions runs while eligible; use a keeper if you need a
 strict wall-clock guarantee when governance is idle.
 
+The seated council of one registry may unanimously void a nominee before that refresh is due
+([<code><a href="../social_contracts/governance.md#social_contracts_governance_reject_nominee">reject_nominee</a></code>]). Voiding drops the nominee record, leaves a tombstone in <code>nominee_addresses</code>,
+and bars renomination until the next applied panel. Community votes are cycle-scoped
+(<code><a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>.cycle_id</code>); the veto does not walk voters. Seating preserves the winning
+generation on <code><a href="../social_contracts/governance.md#social_contracts_governance_Delegate">Delegate</a>.vote_generation</code> so stale marks stay inactive after election.
+
 
 -  [Struct `GovernanceAdminCap`](#social_contracts_governance_GovernanceAdminCap)
 -  [Struct `GovernanceDAO`](#social_contracts_governance_GovernanceDAO)
+-  [Struct `DelegateVoteMark`](#social_contracts_governance_DelegateVoteMark)
+-  [Struct `NomineeBallot`](#social_contracts_governance_NomineeBallot)
 -  [Struct `Delegate`](#social_contracts_governance_Delegate)
 -  [Struct `NominatedDelegate`](#social_contracts_governance_NominatedDelegate)
 -  [Struct `Proposal`](#social_contracts_governance_Proposal)
@@ -42,6 +50,9 @@ strict wall-clock guarantee when governance is idle.
 -  [Struct `DelegateNominatedEvent`](#social_contracts_governance_DelegateNominatedEvent)
 -  [Struct `DelegateVotedEvent`](#social_contracts_governance_DelegateVotedEvent)
 -  [Struct `DelegateVoteClearedEvent`](#social_contracts_governance_DelegateVoteClearedEvent)
+-  [Struct `NomineeRejectionCastEvent`](#social_contracts_governance_NomineeRejectionCastEvent)
+-  [Struct `NomineeRejectionWithdrawnEvent`](#social_contracts_governance_NomineeRejectionWithdrawnEvent)
+-  [Struct `NomineeVoidedEvent`](#social_contracts_governance_NomineeVoidedEvent)
 -  [Struct `ProposalSubmittedEvent`](#social_contracts_governance_ProposalSubmittedEvent)
 -  [Struct `DelegateVoteEvent`](#social_contracts_governance_DelegateVoteEvent)
 -  [Struct `CommunityVoteEvent`](#social_contracts_governance_CommunityVoteEvent)
@@ -71,9 +82,14 @@ strict wall-clock guarantee when governance is idle.
 -  [Function `update_governance_parameters`](#social_contracts_governance_update_governance_parameters)
 -  [Function `nominate_delegate`](#social_contracts_governance_nominate_delegate)
 -  [Function `vote_for_delegate`](#social_contracts_governance_vote_for_delegate)
+-  [Function `apply_generation_vote`](#social_contracts_governance_apply_generation_vote)
 -  [Function `clear_vote_for_delegate`](#social_contracts_governance_clear_vote_for_delegate)
+-  [Function `panel_refresh_due`](#social_contracts_governance_panel_refresh_due)
 -  [Function `try_update_delegate_panel_if_due`](#social_contracts_governance_try_update_delegate_panel_if_due)
 -  [Function `update_delegate_panel`](#social_contracts_governance_update_delegate_panel)
+-  [Function `reject_nominee`](#social_contracts_governance_reject_nominee)
+-  [Function `withdraw_nominee_rejection`](#social_contracts_governance_withdraw_nominee_rejection)
+-  [Function `void_nominee`](#social_contracts_governance_void_nominee)
 -  [Function `submit_proposal`](#social_contracts_governance_submit_proposal)
 -  [Function `submit_ecosystem_proposal`](#social_contracts_governance_submit_ecosystem_proposal)
 -  [Function `submit_proof_of_creativity_proposal`](#social_contracts_governance_submit_proof_of_creativity_proposal)
@@ -134,6 +150,16 @@ strict wall-clock guarantee when governance is idle.
 -  [Function `treasury_balance`](#social_contracts_governance_treasury_balance)
 -  [Function `calculate_vote_cost`](#social_contracts_governance_calculate_vote_cost)
 -  [Function `is_delegate`](#social_contracts_governance_is_delegate)
+-  [Function `is_nominated`](#social_contracts_governance_is_nominated)
+-  [Function `nominee_address_tracked`](#social_contracts_governance_nominee_address_tracked)
+-  [Function `nominee_rejection_count`](#social_contracts_governance_nominee_rejection_count)
+-  [Function `nominee_barred`](#social_contracts_governance_nominee_barred)
+-  [Function `nominee_vote_counts`](#social_contracts_governance_nominee_vote_counts)
+-  [Function `delegate_vote_generation`](#social_contracts_governance_delegate_vote_generation)
+-  [Function `vote_mark`](#social_contracts_governance_vote_mark)
+-  [Function `delegate_vote_counts`](#social_contracts_governance_delegate_vote_counts)
+-  [Function `nominee_cycle_id`](#social_contracts_governance_nominee_cycle_id)
+-  [Function `nominee_scheduled_term_start_epoch`](#social_contracts_governance_nominee_scheduled_term_start_epoch)
 -  [Function `is_delegate_term_expired`](#social_contracts_governance_is_delegate_term_expired)
 -  [Function `get_governance_parameters`](#social_contracts_governance_get_governance_parameters)
 -  [Function `reject_proposal_manually`](#social_contracts_governance_reject_proposal_manually)
@@ -242,6 +268,8 @@ strict wall-clock guarantee when governance is idle.
 <b>use</b> <a href="../myso/vec_map.md#myso_vec_map">myso::vec_map</a>;
 <b>use</b> <a href="../myso/vec_set.md#myso_vec_set">myso::vec_set</a>;
 <b>use</b> <a href="../myso/versioned.md#myso_versioned">myso::versioned</a>;
+<b>use</b> <a href="../orderbook/constants.md#orderbook_constants">orderbook::constants</a>;
+<b>use</b> <a href="../orderbook/registry.md#orderbook_registry">orderbook::registry</a>;
 <b>use</b> <a href="../social_contracts/ai_credit.md#social_contracts_ai_credit">social_contracts::ai_credit</a>;
 <b>use</b> <a href="../social_contracts/media_asset.md#social_contracts_derivative_graph">social_contracts::derivative_graph</a>;
 <b>use</b> <a href="../social_contracts/jury.md#social_contracts_jury">social_contracts::jury</a>;
@@ -259,6 +287,7 @@ strict wall-clock guarantee when governance is idle.
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
 <b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
 <b>use</b> <a href="../std/u128.md#std_u128">std::u128</a>;
+<b>use</b> <a href="../std/u64.md#std_u64">std::u64</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
@@ -398,9 +427,10 @@ Governance registry that keeps track of all delegates and proposals
 <dd>
 </dd>
 <dt>
-<code>voters: <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, bool&gt;&gt;</code>
+<code>voters: <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">social_contracts::governance::DelegateVoteMark</a>&gt;&gt;</code>
 </dt>
 <dd>
+ target -> (voter -> cycle-scoped upvote mark)
 </dd>
 <dt>
 <code><a href="../social_contracts/governance.md#social_contracts_governance_version">version</a>: u64</code>
@@ -412,6 +442,88 @@ Governance registry that keeps track of all delegates and proposals
 </dt>
 <dd>
  Largest epoch boundary <code>k * delegate_term_epochs</code> for which a full panel election has run (<code>0</code> = none yet).
+</dd>
+<dt>
+<code>next_vote_cycle: u64</code>
+</dt>
+<dd>
+ Next nomination cycle id (starts at 1; 0 is reserved for founding delegates).
+</dd>
+<dt>
+<code>nominee_ballots: <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">social_contracts::governance::NomineeBallot</a>&gt;</code>
+</dt>
+<dd>
+ Seated-delegate rejection ballots keyed by nominee address.
+</dd>
+<dt>
+<code>nominee_bars: <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, u64&gt;</code>
+</dt>
+<dd>
+ Voided nominee -> <code><a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a></code> captured at the void.
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_governance_DelegateVoteMark"></a>
+
+## Struct `DelegateVoteMark`
+
+Cycle-scoped community rating on a nominee or seated delegate.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a> <b>has</b> drop, store
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>upvote: bool</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_governance_NomineeBallot"></a>
+
+## Struct `NomineeBallot`
+
+Unanimous-rejection ballot for one nominee cycle (seated delegates only).
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">NomineeBallot</a> <b>has</b> drop, store
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>voters: <a href="../myso/vec_set.md#myso_vec_set_VecSet">myso::vec_set::VecSet</a>&lt;<b>address</b>&gt;</code>
+</dt>
+<dd>
 </dd>
 </dl>
 
@@ -480,6 +592,12 @@ Delegate struct representing a member of the delegate council
 </dt>
 <dd>
 </dd>
+<dt>
+<code>vote_generation: u64</code>
+</dt>
+<dd>
+ Generation those up/down counters belong to (<code>0</code> for founding; otherwise a nomination cycle).
+</dd>
 </dl>
 
 
@@ -519,6 +637,11 @@ Nominee struct representing a user nominated but not yet active
 </dd>
 <dt>
 <code>downvotes: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cycle_id: u64</code>
 </dt>
 <dd>
 </dd>
@@ -1502,6 +1625,16 @@ Event emitted when a new delegate is elected
 </dt>
 <dd>
 </dd>
+<dt>
+<code>vote_generation: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>registry_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
 </dl>
 
 
@@ -1536,6 +1669,16 @@ Event emitted when a user is nominated to become a delegate in a future term
 </dd>
 <dt>
 <code><a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>registry_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
 </dt>
 <dd>
 </dd>
@@ -1596,6 +1739,16 @@ Event emitted when a delegate or nominee is voted for/against
 </dt>
 <dd>
 </dd>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>registry_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
 </dl>
 
 
@@ -1645,6 +1798,182 @@ Event emitted when a user clears their delegate/nominee up or down vote
 </dd>
 <dt>
 <code><a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>registry_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_governance_NomineeRejectionCastEvent"></a>
+
+## Struct `NomineeRejectionCastEvent`
+
+Event emitted when a seated delegate casts a nominee rejection
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/governance.md#social_contracts_governance_NomineeRejectionCastEvent">NomineeRejectionCastEvent</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>nominee_address: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>delegate_address: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>rejection_count: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>seated_count: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code><a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>registry_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_governance_NomineeRejectionWithdrawnEvent"></a>
+
+## Struct `NomineeRejectionWithdrawnEvent`
+
+Event emitted when a seated delegate withdraws a nominee rejection
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/governance.md#social_contracts_governance_NomineeRejectionWithdrawnEvent">NomineeRejectionWithdrawnEvent</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>nominee_address: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>delegate_address: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>rejection_count: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>seated_count: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code><a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>registry_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_governance_NomineeVoidedEvent"></a>
+
+## Struct `NomineeVoidedEvent`
+
+Event emitted when the seated council unanimously voids a nominee for the current cycle
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/governance.md#social_contracts_governance_NomineeVoidedEvent">NomineeVoidedEvent</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>nominee_address: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cycle_id: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code><a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: u8</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>registry_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cleared_upvotes: u64</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>cleared_downvotes: u64</code>
 </dt>
 <dd>
 </dd>
@@ -2798,6 +3127,51 @@ Error codes
 
 
 
+<a name="social_contracts_governance_ENotANominee"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/governance.md#social_contracts_governance_ENotANominee">ENotANominee</a>: u64 = 39;
+</code></pre>
+
+
+
+<a name="social_contracts_governance_ERejectionWindowClosed"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/governance.md#social_contracts_governance_ERejectionWindowClosed">ERejectionWindowClosed</a>: u64 = 40;
+</code></pre>
+
+
+
+<a name="social_contracts_governance_ENomineeBarredThisCycle"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/governance.md#social_contracts_governance_ENomineeBarredThisCycle">ENomineeBarredThisCycle</a>: u64 = 41;
+</code></pre>
+
+
+
+<a name="social_contracts_governance_EAlreadyRejectedNominee"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/governance.md#social_contracts_governance_EAlreadyRejectedNominee">EAlreadyRejectedNominee</a>: u64 = 42;
+</code></pre>
+
+
+
+<a name="social_contracts_governance_ENoRejectionVote"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/governance.md#social_contracts_governance_ENoRejectionVote">ENoRejectionVote</a>: u64 = 43;
+</code></pre>
+
+
+
 <a name="social_contracts_governance_FORFEIT_REASON_QUORUM_NOT_MET"></a>
 
 Forfeiture reason (indexer) — same values as old refund reason codes.
@@ -3474,9 +3848,12 @@ Returns PoC and SPoT registry IDs for wiring into [<code><a href="../social_cont
         nominated_delegates: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a>&gt;(ctx),
         delegate_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
         nominee_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
-        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, bool&gt;&gt;(ctx),
+        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;&gt;(ctx),
         <a href="../social_contracts/governance.md#social_contracts_governance_version">version</a>: <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(),
         <a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>: 0,
+        next_vote_cycle: 1,
+        nominee_ballots: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">NomineeBallot</a>&gt;(ctx),
+        nominee_bars: table::new&lt;<b>address</b>, u64&gt;(ctx),
     };
     // Initialize ecosystem registry's status tables
     <a href="../social_contracts/governance.md#social_contracts_governance_initialize_registry_tables">initialize_registry_tables</a>(&<b>mut</b> ecosystem_registry, ctx);
@@ -3519,9 +3896,12 @@ Returns PoC and SPoT registry IDs for wiring into [<code><a href="../social_cont
         nominated_delegates: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a>&gt;(ctx),
         delegate_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
         nominee_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
-        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, bool&gt;&gt;(ctx),
+        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;&gt;(ctx),
         <a href="../social_contracts/governance.md#social_contracts_governance_version">version</a>: <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(),
         <a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>: 0,
+        next_vote_cycle: 1,
+        nominee_ballots: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">NomineeBallot</a>&gt;(ctx),
+        nominee_bars: table::new&lt;<b>address</b>, u64&gt;(ctx),
     };
     // Initialize proof of creativity registry's status tables
     <a href="../social_contracts/governance.md#social_contracts_governance_initialize_registry_tables">initialize_registry_tables</a>(&<b>mut</b> proof_of_creativity_registry, ctx);
@@ -3562,9 +3942,12 @@ Returns PoC and SPoT registry IDs for wiring into [<code><a href="../social_cont
         nominated_delegates: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a>&gt;(ctx),
         delegate_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
         nominee_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
-        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, bool&gt;&gt;(ctx),
+        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;&gt;(ctx),
         <a href="../social_contracts/governance.md#social_contracts_governance_version">version</a>: <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(),
         <a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>: 0,
+        next_vote_cycle: 1,
+        nominee_ballots: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">NomineeBallot</a>&gt;(ctx),
+        nominee_bars: table::new&lt;<b>address</b>, u64&gt;(ctx),
     };
     <a href="../social_contracts/governance.md#social_contracts_governance_initialize_registry_tables">initialize_registry_tables</a>(&<b>mut</b> spot_registry, ctx);
     <b>let</b> spot_registry_id = object::id(&spot_registry);
@@ -3624,6 +4007,7 @@ Install the founding delegate without going through nomination (bootstrap / plat
         sided_losing_proposals: 0,
         term_start,
         term_end,
+        vote_generation: 0,
     };
     table::add(&<b>mut</b> registry.delegates, addr, new_delegate);
     vec_set::insert(&<b>mut</b> registry.delegate_addresses, addr);
@@ -3634,6 +4018,8 @@ Install the founding delegate without going through nomination (bootstrap / plat
         <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
         upvotes: 0,
         downvotes: 0,
+        vote_generation: 0,
+        registry_id: object::id(registry),
     });
 }
 </code></pre>
@@ -3892,31 +4278,57 @@ Nominate self as a delegate. The sender must own a profile.
     username_registry: &UsernameRegistry,
     ctx: &<b>mut</b> TxContext
 ) {
-    // Check <a href="../social_contracts/governance.md#social_contracts_governance_version">version</a> compatibility
     <b>assert</b>!(registry.<a href="../social_contracts/governance.md#social_contracts_governance_version">version</a> == <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(), <a href="../social_contracts/governance.md#social_contracts_governance_EWrongVersion">EWrongVersion</a>);
     <b>let</b> caller = tx_context::sender(ctx);
     <a href="../social_contracts/governance.md#social_contracts_governance_assert_has_profile">assert_has_profile</a>(username_registry, caller);
     <b>let</b> current_epoch = tx_context::epoch(ctx);
-    // Check <b>if</b> already a delegate or nominee delegate
     <b>assert</b>!(!table::contains(&registry.delegates, caller), <a href="../social_contracts/governance.md#social_contracts_governance_EAlreadyDelegate">EAlreadyDelegate</a>);
     <b>assert</b>!(!table::contains(&registry.nominated_delegates, caller), <a href="../social_contracts/governance.md#social_contracts_governance_EAlreadyNominated">EAlreadyNominated</a>);
-    <b>let</b> scheduled_term_start_epoch = ((current_epoch / registry.delegate_term_epochs) + 1) * registry.delegate_term_epochs;
+    <b>let</b> <b>mut</b> already_refreshed = <b>false</b>;
+    <b>if</b> (table::contains(&registry.nominee_bars, caller)) {
+        <b>let</b> barred_at = *table::borrow(&registry.nominee_bars, caller);
+        <b>let</b> bar_live = barred_at == registry.<a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>;
+        <b>if</b> (bar_live && <a href="../social_contracts/governance.md#social_contracts_governance_panel_refresh_due">panel_refresh_due</a>(registry, current_epoch)) {
+            <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
+            already_refreshed = <b>true</b>;
+        };
+        <b>if</b> (table::contains(&registry.nominee_bars, caller)) {
+            <b>let</b> barred_at_after = *table::borrow(&registry.nominee_bars, caller);
+            <b>if</b> (barred_at_after == registry.<a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>) {
+                <b>abort</b> <a href="../social_contracts/governance.md#social_contracts_governance_ENomineeBarredThisCycle">ENomineeBarredThisCycle</a>
+            };
+            <b>let</b> _ = table::remove(&<b>mut</b> registry.nominee_bars, caller);
+        };
+    };
+    <b>let</b> cycle_id = registry.next_vote_cycle;
+    <b>assert</b>!(cycle_id &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
+    registry.next_vote_cycle = cycle_id + 1;
+    <b>let</b> scheduled_term_start_epoch =
+        ((current_epoch / registry.delegate_term_epochs) + 1) * registry.delegate_term_epochs;
     <b>let</b> nominated_delegate = <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a> {
         <b>address</b>: caller,
         scheduled_term_start_epoch,
         upvotes: 0,
         downvotes: 0,
+        cycle_id,
     };
     table::add(&<b>mut</b> registry.nominated_delegates, caller, nominated_delegate);
     vec_set::insert(&<b>mut</b> registry.nominee_addresses, caller);
-    // Initialize voter tracking table <b>for</b> this nominee
-    table::add(&<b>mut</b> registry.voters, caller, table::new&lt;<b>address</b>, bool&gt;(ctx));
+    // Voter tables outlive a nomination (void, lost election, lost seat) and are reused;
+    // stale marks are ignored because their `cycle_id` no longer matches.
+    <b>if</b> (!table::contains(&registry.voters, caller)) {
+        table::add(&<b>mut</b> registry.voters, caller, table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;(ctx));
+    };
     event::emit(<a href="../social_contracts/governance.md#social_contracts_governance_DelegateNominatedEvent">DelegateNominatedEvent</a> {
         nominee_address: caller,
         scheduled_term_start_epoch,
         <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
+        cycle_id,
+        registry_id: object::id(registry),
     });
-    <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
+    <b>if</b> (!already_refreshed) {
+        <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
+    };
 }
 </code></pre>
 
@@ -3928,9 +4340,10 @@ Nominate self as a delegate. The sender must own a profile.
 
 ## Function `vote_for_delegate`
 
-Vote for or against a delegate or nominee delegate
-Positive votes support the delegate, negative votes express disapproval
+Vote for or against a delegate or nominee delegate.
+Positive votes support the target, negative votes express disapproval.
 Users can change their vote at any time. The sender must own a profile.
+Only a mark whose <code>cycle_id</code> matches the target's current generation is live.
 
 
 <pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_vote_for_delegate">vote_for_delegate</a>(registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, username_registry: &<a href="../social_contracts/profile.md#social_contracts_profile_UsernameRegistry">social_contracts::profile::UsernameRegistry</a>, target_address: <b>address</b>, upvote: bool, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
@@ -3949,117 +4362,74 @@ Users can change their vote at any time. The sender must own a profile.
     upvote: bool,
     ctx: &<b>mut</b> TxContext
 ) {
-    // Check <a href="../social_contracts/governance.md#social_contracts_governance_version">version</a> compatibility
     <b>assert</b>!(registry.<a href="../social_contracts/governance.md#social_contracts_governance_version">version</a> == <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(), <a href="../social_contracts/governance.md#social_contracts_governance_EWrongVersion">EWrongVersion</a>);
     <b>let</b> caller = tx_context::sender(ctx);
     <a href="../social_contracts/governance.md#social_contracts_governance_assert_has_profile">assert_has_profile</a>(username_registry, caller);
-    // Don't allow self-voting
     <b>assert</b>!(caller != target_address, <a href="../social_contracts/governance.md#social_contracts_governance_EUnauthorized">EUnauthorized</a>);
-    // Variables <b>for</b> event emission
     <b>let</b> is_active_delegate: bool;
     <b>let</b> upvote_count: u64;
     <b>let</b> downvote_count: u64;
-    // Handle voting <b>for</b> active delegates
+    <b>let</b> generation: u64;
+    <b>let</b> same_live_vote: bool;
     <b>if</b> (table::contains(&registry.delegates, target_address)) {
         is_active_delegate = <b>true</b>;
-        <b>let</b> delegate = table::borrow_mut(&<b>mut</b> registry.delegates, target_address);
-        // Create voter table <b>for</b> this target <b>if</b> it doesn't exist
         <b>if</b> (!table::contains(&registry.voters, target_address)) {
-            table::add(&<b>mut</b> registry.voters, target_address, table::new&lt;<b>address</b>, bool&gt;(ctx));
+            table::add(
+                &<b>mut</b> registry.voters,
+                target_address,
+                table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;(ctx),
+            );
         };
-        <b>let</b> voter_table = table::borrow_mut(&<b>mut</b> registry.voters, target_address);
-        // Check <b>if</b> user <b>has</b> already voted
-        <b>if</b> (table::contains(voter_table, caller)) {
-            <b>let</b> previous_vote = *table::borrow(voter_table, caller);
-            // If same vote, do nothing
-            <b>if</b> (previous_vote == upvote) {
-                <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
-                <b>return</b>
-            };
-            // Different vote - remove previous vote with underflow protection
-            <b>if</b> (previous_vote) {
-                <b>assert</b>!(delegate.upvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                delegate.upvotes = delegate.upvotes - 1;
-            } <b>else</b> {
-                <b>assert</b>!(delegate.downvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                delegate.downvotes = delegate.downvotes - 1;
-            };
-            // Add new vote
-            <b>if</b> (upvote) {
-                <b>assert</b>!(delegate.upvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                delegate.upvotes = delegate.upvotes + 1;
-            } <b>else</b> {
-                <b>assert</b>!(delegate.downvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                delegate.downvotes = delegate.downvotes + 1;
-            };
-            // Update record
-            *table::borrow_mut(voter_table, caller) = upvote;
-        } <b>else</b> {
-            // First time voting <b>for</b> this target
-            <b>if</b> (upvote) {
-                <b>assert</b>!(delegate.upvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                delegate.upvotes = delegate.upvotes + 1;
-            } <b>else</b> {
-                <b>assert</b>!(delegate.downvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                delegate.downvotes = delegate.downvotes + 1;
-            };
-            // Record vote
-            table::add(voter_table, caller, upvote);
+        <b>let</b> result = {
+            <b>let</b> delegate = table::borrow_mut(&<b>mut</b> registry.delegates, target_address);
+            <b>let</b> voter_table = table::borrow_mut(&<b>mut</b> registry.voters, target_address);
+            <a href="../social_contracts/governance.md#social_contracts_governance_apply_generation_vote">apply_generation_vote</a>(
+                voter_table,
+                caller,
+                upvote,
+                delegate.vote_generation,
+                &<b>mut</b> delegate.upvotes,
+                &<b>mut</b> delegate.downvotes,
+            )
         };
+        same_live_vote = result;
+        <b>let</b> delegate = table::borrow(&registry.delegates, target_address);
+        generation = delegate.vote_generation;
         upvote_count = delegate.upvotes;
         downvote_count = delegate.downvotes;
-    }
-    // Handle voting <b>for</b> nominee delegates
-    <b>else</b> <b>if</b> (table::contains(&registry.nominated_delegates, target_address)) {
+    } <b>else</b> <b>if</b> (table::contains(&registry.nominated_delegates, target_address)) {
         is_active_delegate = <b>false</b>;
-        <b>let</b> nominee = table::borrow_mut(&<b>mut</b> registry.nominated_delegates, target_address);
-        // Create voter table <b>for</b> this target <b>if</b> it doesn't exist
         <b>if</b> (!table::contains(&registry.voters, target_address)) {
-            table::add(&<b>mut</b> registry.voters, target_address, table::new&lt;<b>address</b>, bool&gt;(ctx));
+            table::add(
+                &<b>mut</b> registry.voters,
+                target_address,
+                table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;(ctx),
+            );
         };
-        <b>let</b> voter_table = table::borrow_mut(&<b>mut</b> registry.voters, target_address);
-        // Check <b>if</b> user <b>has</b> already voted
-        <b>if</b> (table::contains(voter_table, caller)) {
-            <b>let</b> previous_vote = *table::borrow(voter_table, caller);
-            // If same vote, do nothing
-            <b>if</b> (previous_vote == upvote) {
-                <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
-                <b>return</b>
-            };
-            // Different vote - remove previous vote with underflow protection
-            <b>if</b> (previous_vote) {
-                <b>assert</b>!(nominee.upvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                nominee.upvotes = nominee.upvotes - 1;
-            } <b>else</b> {
-                <b>assert</b>!(nominee.downvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                nominee.downvotes = nominee.downvotes - 1;
-            };
-            // Add new vote
-            <b>if</b> (upvote) {
-                <b>assert</b>!(nominee.upvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                nominee.upvotes = nominee.upvotes + 1;
-            } <b>else</b> {
-                <b>assert</b>!(nominee.downvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                nominee.downvotes = nominee.downvotes + 1;
-            };
-            // Update record
-            *table::borrow_mut(voter_table, caller) = upvote;
-        } <b>else</b> {
-            // First time voting <b>for</b> this nominee
-            <b>if</b> (upvote) {
-                <b>assert</b>!(nominee.upvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                nominee.upvotes = nominee.upvotes + 1;
-            } <b>else</b> {
-                <b>assert</b>!(nominee.downvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
-                nominee.downvotes = nominee.downvotes + 1;
-            };
-            // Record vote
-            table::add(voter_table, caller, upvote);
+        <b>let</b> result = {
+            <b>let</b> nominee = table::borrow_mut(&<b>mut</b> registry.nominated_delegates, target_address);
+            <b>let</b> voter_table = table::borrow_mut(&<b>mut</b> registry.voters, target_address);
+            <a href="../social_contracts/governance.md#social_contracts_governance_apply_generation_vote">apply_generation_vote</a>(
+                voter_table,
+                caller,
+                upvote,
+                nominee.cycle_id,
+                &<b>mut</b> nominee.upvotes,
+                &<b>mut</b> nominee.downvotes,
+            )
         };
+        same_live_vote = result;
+        <b>let</b> nominee = table::borrow(&registry.nominated_delegates, target_address);
+        generation = nominee.cycle_id;
         upvote_count = nominee.upvotes;
         downvote_count = nominee.downvotes;
-    }
-    <b>else</b> { <b>abort</b> <a href="../social_contracts/governance.md#social_contracts_governance_ENotDelegate">ENotDelegate</a> };
+    } <b>else</b> {
+        <b>abort</b> <a href="../social_contracts/governance.md#social_contracts_governance_ENotDelegate">ENotDelegate</a>
+    };
+    <b>if</b> (same_live_vote) {
+        <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
+        <b>return</b>
+    };
     event::emit(<a href="../social_contracts/governance.md#social_contracts_governance_DelegateVotedEvent">DelegateVotedEvent</a> {
         target_address,
         voter: caller,
@@ -4068,8 +4438,83 @@ Users can change their vote at any time. The sender must own a profile.
         new_upvote_count: upvote_count,
         new_downvote_count: downvote_count,
         <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
+        cycle_id: generation,
+        registry_id: object::id(registry),
     });
     <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_apply_generation_vote"></a>
+
+## Function `apply_generation_vote`
+
+Apply a vote against counters that belong to <code>generation</code>.
+A mark from another generation is treated as a first vote for the current generation.
+Returns <code><b>true</b></code> when the caller already has the same live vote (no-op).
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_apply_generation_vote">apply_generation_vote</a>(voter_table: &<b>mut</b> <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">social_contracts::governance::DelegateVoteMark</a>&gt;, caller: <b>address</b>, upvote: bool, generation: u64, upvotes: &<b>mut</b> u64, downvotes: &<b>mut</b> u64): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_apply_generation_vote">apply_generation_vote</a>(
+    voter_table: &<b>mut</b> Table&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;,
+    caller: <b>address</b>,
+    upvote: bool,
+    generation: u64,
+    upvotes: &<b>mut</b> u64,
+    downvotes: &<b>mut</b> u64,
+): bool {
+    <b>if</b> (table::contains(voter_table, caller)) {
+        <b>let</b> previous = table::borrow(voter_table, caller);
+        <b>if</b> (previous.cycle_id == generation) {
+            <b>if</b> (previous.upvote == upvote) {
+                <b>return</b> <b>true</b>
+            };
+            <b>if</b> (previous.upvote) {
+                <b>assert</b>!(*upvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
+                *upvotes = *upvotes - 1;
+            } <b>else</b> {
+                <b>assert</b>!(*downvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
+                *downvotes = *downvotes - 1;
+            };
+            <b>if</b> (upvote) {
+                <b>assert</b>!(*upvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
+                *upvotes = *upvotes + 1;
+            } <b>else</b> {
+                <b>assert</b>!(*downvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
+                *downvotes = *downvotes + 1;
+            };
+            <b>let</b> mark = table::borrow_mut(voter_table, caller);
+            mark.upvote = upvote;
+            mark.cycle_id = generation;
+            <b>return</b> <b>false</b>
+        };
+        // Stale mark: overwrite without decrementing current counters.
+        <b>let</b> mark = table::borrow_mut(voter_table, caller);
+        mark.upvote = upvote;
+        mark.cycle_id = generation;
+    } <b>else</b> {
+        table::add(voter_table, caller, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a> { upvote, cycle_id: generation });
+    };
+    <b>if</b> (upvote) {
+        <b>assert</b>!(*upvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
+        *upvotes = *upvotes + 1;
+    } <b>else</b> {
+        <b>assert</b>!(*downvotes &lt;= <a href="../social_contracts/governance.md#social_contracts_governance_MAX_U64">MAX_U64</a> - 1, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
+        *downvotes = *downvotes + 1;
+    };
+    <b>false</b>
 }
 </code></pre>
 
@@ -4082,7 +4527,7 @@ Users can change their vote at any time. The sender must own a profile.
 ## Function `clear_vote_for_delegate`
 
 Remove the caller's up or down vote on a delegate or nominee (neutral / undo).
-Aborts with <code><a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a></code> if the caller has not voted on this target.
+Aborts with <code><a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a></code> if the caller has no live vote for the current generation.
 
 
 <pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_clear_vote_for_delegate">clear_vote_for_delegate</a>(registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, target_address: <b>address</b>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
@@ -4105,38 +4550,59 @@ Aborts with <code><a href="../social_contracts/governance.md#social_contracts_go
     <b>let</b> is_active_delegate: bool;
     <b>let</b> upvote_count: u64;
     <b>let</b> downvote_count: u64;
+    <b>let</b> generation: u64;
     <b>if</b> (table::contains(&registry.delegates, target_address)) {
         is_active_delegate = <b>true</b>;
         <b>assert</b>!(table::contains(&registry.voters, target_address), <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
+        <b>let</b> generation_tmp = {
+            <b>let</b> delegate = table::borrow(&registry.delegates, target_address);
+            delegate.vote_generation
+        };
+        generation = generation_tmp;
+        <b>let</b> previous = {
+            <b>let</b> voter_table = table::borrow(&registry.voters, target_address);
+            <b>assert</b>!(table::contains(voter_table, caller), <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
+            <b>let</b> mark = table::borrow(voter_table, caller);
+            <b>assert</b>!(mark.cycle_id == generation, <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
+            mark.upvote
+        };
         <b>let</b> voter_table = table::borrow_mut(&<b>mut</b> registry.voters, target_address);
-        <b>assert</b>!(table::contains(voter_table, caller), <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
-        <b>let</b> previous_vote = *table::borrow(voter_table, caller);
+        <b>let</b> _ = table::remove(voter_table, caller);
         <b>let</b> delegate = table::borrow_mut(&<b>mut</b> registry.delegates, target_address);
-        <b>if</b> (previous_vote) {
+        <b>if</b> (previous) {
             <b>assert</b>!(delegate.upvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
             delegate.upvotes = delegate.upvotes - 1;
         } <b>else</b> {
             <b>assert</b>!(delegate.downvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
             delegate.downvotes = delegate.downvotes - 1;
         };
-        table::remove(voter_table, caller);
         upvote_count = delegate.upvotes;
         downvote_count = delegate.downvotes;
     } <b>else</b> <b>if</b> (table::contains(&registry.nominated_delegates, target_address)) {
         is_active_delegate = <b>false</b>;
         <b>assert</b>!(table::contains(&registry.voters, target_address), <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
+        <b>let</b> generation_tmp = {
+            <b>let</b> nominee = table::borrow(&registry.nominated_delegates, target_address);
+            nominee.cycle_id
+        };
+        generation = generation_tmp;
+        <b>let</b> previous = {
+            <b>let</b> voter_table = table::borrow(&registry.voters, target_address);
+            <b>assert</b>!(table::contains(voter_table, caller), <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
+            <b>let</b> mark = table::borrow(voter_table, caller);
+            <b>assert</b>!(mark.cycle_id == generation, <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
+            mark.upvote
+        };
         <b>let</b> voter_table = table::borrow_mut(&<b>mut</b> registry.voters, target_address);
-        <b>assert</b>!(table::contains(voter_table, caller), <a href="../social_contracts/governance.md#social_contracts_governance_ENoExistingVote">ENoExistingVote</a>);
-        <b>let</b> previous_vote = *table::borrow(voter_table, caller);
+        <b>let</b> _ = table::remove(voter_table, caller);
         <b>let</b> nominee = table::borrow_mut(&<b>mut</b> registry.nominated_delegates, target_address);
-        <b>if</b> (previous_vote) {
+        <b>if</b> (previous) {
             <b>assert</b>!(nominee.upvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
             nominee.upvotes = nominee.upvotes - 1;
         } <b>else</b> {
             <b>assert</b>!(nominee.downvotes &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EOverflow">EOverflow</a>);
             nominee.downvotes = nominee.downvotes - 1;
         };
-        table::remove(voter_table, caller);
         upvote_count = nominee.upvotes;
         downvote_count = nominee.downvotes;
     } <b>else</b> {
@@ -4149,8 +4615,47 @@ Aborts with <code><a href="../social_contracts/governance.md#social_contracts_go
         new_upvote_count: upvote_count,
         new_downvote_count: downvote_count,
         <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
+        cycle_id: generation,
+        registry_id: object::id(registry),
     });
     <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_panel_refresh_due"></a>
+
+## Function `panel_refresh_due`
+
+True when a completed <code>delegate_term_epochs</code> boundary is still unapplied, including catch-up.
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_panel_refresh_due">panel_refresh_due</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, current_epoch: u64): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_panel_refresh_due">panel_refresh_due</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, current_epoch: u64): bool {
+    <b>if</b> (current_epoch == 0) {
+        <b>return</b> <b>false</b>
+    };
+    <b>let</b> delegate_term_epochs = registry.delegate_term_epochs;
+    <b>if</b> (delegate_term_epochs == 0) {
+        <b>return</b> <b>false</b>
+    };
+    <b>let</b> latest_completed_boundary =
+        (current_epoch / delegate_term_epochs) * delegate_term_epochs;
+    <b>if</b> (latest_completed_boundary == 0) {
+        <b>return</b> <b>false</b>
+    };
+    registry.<a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a> &lt; latest_completed_boundary
 }
 </code></pre>
 
@@ -4184,23 +4689,18 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
     <b>let</b> current_epoch = tx_context::epoch(ctx);
     <b>let</b> delegate_term_epochs = registry.delegate_term_epochs;
     <b>assert</b>!(delegate_term_epochs &gt; 0, <a href="../social_contracts/governance.md#social_contracts_governance_EInvalidParameter">EInvalidParameter</a>);
-    <b>if</b> (current_epoch == 0) {
+    <b>if</b> (!<a href="../social_contracts/governance.md#social_contracts_governance_panel_refresh_due">panel_refresh_due</a>(registry, current_epoch)) {
         <b>return</b>
     };
     <b>let</b> latest_completed_boundary =
         (current_epoch / delegate_term_epochs) * delegate_term_epochs;
-    <b>if</b> (latest_completed_boundary == 0) {
-        <b>return</b>
-    };
-    <b>if</b> (registry.<a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a> &gt;= latest_completed_boundary) {
-        <b>return</b>
-    };
     // --- Gather Candidates Data ---
     <b>let</b> <b>mut</b> candidate_addresses = vector::empty&lt;<b>address</b>&gt;();
     <b>let</b> <b>mut</b> candidate_upvotes = vector::empty&lt;u64&gt;();
     <b>let</b> <b>mut</b> candidate_downvotes = vector::empty&lt;u64&gt;();
     <b>let</b> <b>mut</b> candidate_net_votes = vector::empty&lt;u64&gt;(); // For sorting calculations
     <b>let</b> <b>mut</b> candidate_is_incumbent = vector::empty&lt;bool&gt;(); // Track incumbent status <b>for</b> tie-breaking
+    <b>let</b> <b>mut</b> candidate_generations = vector::empty&lt;u64&gt;();
     // Use 1000 <b>as</b> the baseline score where upvotes and downvotes are equal
     <b>let</b> baseline_score: u64 = 1000;
     // 1. Gather Active Delegates (using the tracking set)
@@ -4216,6 +4716,7 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
             vector::push_back(&<b>mut</b> candidate_upvotes, delegate.upvotes);
             vector::push_back(&<b>mut</b> candidate_downvotes, delegate.downvotes);
             vector::push_back(&<b>mut</b> candidate_is_incumbent, <b>true</b>); // Mark <b>as</b> incumbent
+            vector::push_back(&<b>mut</b> candidate_generations, delegate.vote_generation);
             // Calculate net votes with baseline offset (allows negative effective scores)
             <b>let</b> net_votes = <b>if</b> (delegate.upvotes &gt;= delegate.downvotes) {
                 // If more upvotes than downvotes, add the difference to baseline
@@ -4251,6 +4752,7 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
             vector::push_back(&<b>mut</b> candidate_upvotes, nominee.upvotes);
             vector::push_back(&<b>mut</b> candidate_downvotes, nominee.downvotes);
             vector::push_back(&<b>mut</b> candidate_is_incumbent, <b>false</b>); // Mark <b>as</b> non-incumbent
+            vector::push_back(&<b>mut</b> candidate_generations, nominee.cycle_id);
             // Calculate net votes with baseline offset (allows negative effective scores)
             <b>let</b> net_votes = <b>if</b> (nominee.upvotes &gt;= nominee.downvotes) {
                 // If more upvotes than downvotes, add the difference to baseline
@@ -4312,6 +4814,9 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
                 <b>let</b> temp_inc = *vector::borrow(&candidate_is_incumbent, a);
                 *vector::borrow_mut(&<b>mut</b> candidate_is_incumbent, a) = *vector::borrow(&candidate_is_incumbent, b);
                 *vector::borrow_mut(&<b>mut</b> candidate_is_incumbent, b) = temp_inc;
+                <b>let</b> temp_gen = *vector::borrow(&candidate_generations, a);
+                *vector::borrow_mut(&<b>mut</b> candidate_generations, a) = *vector::borrow(&candidate_generations, b);
+                *vector::borrow_mut(&<b>mut</b> candidate_generations, b) = temp_gen;
             };
             b = b + 1;
         };
@@ -4330,7 +4835,7 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
         // Check <b>if</b> it exists before removing (might have been removed <b>if</b> somehow duplicated)
         <b>if</b> (table::contains(&registry.delegates, addr)) {
              <b>let</b> old_delegate = table::remove(&<b>mut</b> registry.delegates, addr);
-             <b>let</b> <a href="../social_contracts/governance.md#social_contracts_governance_Delegate">Delegate</a> { <b>address</b>: _, upvotes: _, downvotes: _, proposals_reviewed: _, proposals_submitted: _, sided_winning_proposals: _, sided_losing_proposals: _, term_start: _, term_end: _ } = old_delegate;
+             <b>let</b> <a href="../social_contracts/governance.md#social_contracts_governance_Delegate">Delegate</a> { <b>address</b>: _, upvotes: _, downvotes: _, proposals_reviewed: _, proposals_submitted: _, sided_winning_proposals: _, sided_losing_proposals: _, term_start: _, term_end: _, vote_generation: _ } = old_delegate;
         };
         k = k + 1;
     };
@@ -4340,7 +4845,7 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
         <b>let</b> addr = *vector::borrow(&nominee_keys_vec, l);
         <b>if</b> (table::contains(&registry.nominated_delegates, addr)) {
             <b>let</b> old_nominee = table::remove(&<b>mut</b> registry.nominated_delegates, addr);
-            <b>let</b> <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a> { <b>address</b>: _, scheduled_term_start_epoch: _, upvotes: _, downvotes: _ } = old_nominee;
+            <b>let</b> <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a> { <b>address</b>: _, scheduled_term_start_epoch: _, upvotes: _, downvotes: _, cycle_id: _ } = old_nominee;
          };
          l = l + 1;
     };
@@ -4351,6 +4856,7 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
         <b>let</b> winner_addr = *vector::borrow(&candidate_addresses, m);
         <b>let</b> winner_upvotes = *vector::borrow(&candidate_upvotes, m);
         <b>let</b> winner_downvotes = *vector::borrow(&candidate_downvotes, m);
+        <b>let</b> winner_generation = *vector::borrow(&candidate_generations, m);
         <b>let</b> term_start = current_epoch;
         <b>let</b> term_end = term_start + delegate_term_epochs;
         <b>let</b> new_delegate = <a href="../social_contracts/governance.md#social_contracts_governance_Delegate">Delegate</a> {
@@ -4363,6 +4869,7 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
             sided_losing_proposals: 0,
             term_start: term_start,
             term_end: term_end,
+            vote_generation: winner_generation,
         };
         // Add winner to the (previously emptied) delegates table
         table::add(&<b>mut</b> registry.delegates, winner_addr, new_delegate);
@@ -4375,6 +4882,8 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
             <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
             upvotes: winner_upvotes,
             downvotes: winner_downvotes,
+            vote_generation: winner_generation,
+            registry_id: object::id(registry),
         });
         m = m + 1;
     };
@@ -4391,6 +4900,7 @@ recomputes the delegate council from incumbents and nominees. Otherwise returns 
     candidate_downvotes.destroy!(|_| {});
     candidate_net_votes.destroy!(|_| {});
     candidate_is_incumbent.destroy!(|_| {});
+    candidate_generations.destroy!(|_| {});
     active_delegate_keys_vec.destroy!(|_| {});
     nominee_keys_vec.destroy!(|_| {});
 }
@@ -4421,6 +4931,191 @@ Updates delegate panel at the end of a delegate term cycle (keeper / manual back
     ctx: &<b>mut</b> TxContext
 ) {
     <a href="../social_contracts/governance.md#social_contracts_governance_try_update_delegate_panel_if_due">try_update_delegate_panel_if_due</a>(registry, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_reject_nominee"></a>
+
+## Function `reject_nominee`
+
+A seated delegate rejects a nominee. When every seated delegate has rejected, the nominee
+is voided for this cycle. Does not walk community voters or <code>nominee_addresses</code>.
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_reject_nominee">reject_nominee</a>(registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, nominee_address: <b>address</b>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_reject_nominee">reject_nominee</a>(
+    registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>,
+    nominee_address: <b>address</b>,
+    ctx: &<b>mut</b> TxContext
+) {
+    <b>assert</b>!(registry.<a href="../social_contracts/governance.md#social_contracts_governance_version">version</a> == <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(), <a href="../social_contracts/governance.md#social_contracts_governance_EWrongVersion">EWrongVersion</a>);
+    <b>let</b> caller = tx_context::sender(ctx);
+    <b>assert</b>!(table::contains(&registry.delegates, caller), <a href="../social_contracts/governance.md#social_contracts_governance_ENotDelegate">ENotDelegate</a>);
+    <b>assert</b>!(table::contains(&registry.nominated_delegates, nominee_address), <a href="../social_contracts/governance.md#social_contracts_governance_ENotANominee">ENotANominee</a>);
+    <b>let</b> current_epoch = tx_context::epoch(ctx);
+    <b>assert</b>!(!<a href="../social_contracts/governance.md#social_contracts_governance_panel_refresh_due">panel_refresh_due</a>(registry, current_epoch), <a href="../social_contracts/governance.md#social_contracts_governance_ERejectionWindowClosed">ERejectionWindowClosed</a>);
+    <b>let</b> cycle_id = {
+        <b>let</b> nominee = table::borrow(&registry.nominated_delegates, nominee_address);
+        nominee.cycle_id
+    };
+    <b>let</b> seated_count = table::length(&registry.delegates);
+    <b>if</b> (table::contains(&registry.nominee_ballots, nominee_address)) {
+        <b>let</b> existing_cycle = {
+            <b>let</b> ballot = table::borrow(&registry.nominee_ballots, nominee_address);
+            ballot.cycle_id
+        };
+        <b>if</b> (existing_cycle != cycle_id) {
+            <b>let</b> _ = table::remove(&<b>mut</b> registry.nominee_ballots, nominee_address);
+            table::add(&<b>mut</b> registry.nominee_ballots, nominee_address, <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">NomineeBallot</a> {
+                cycle_id,
+                voters: vec_set::empty&lt;<b>address</b>&gt;(),
+            });
+        };
+    } <b>else</b> {
+        table::add(&<b>mut</b> registry.nominee_ballots, nominee_address, <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">NomineeBallot</a> {
+            cycle_id,
+            voters: vec_set::empty&lt;<b>address</b>&gt;(),
+        });
+    };
+    <b>let</b> rejection_count = {
+        <b>let</b> ballot = table::borrow_mut(&<b>mut</b> registry.nominee_ballots, nominee_address);
+        <b>assert</b>!(!vec_set::contains(&ballot.voters, &caller), <a href="../social_contracts/governance.md#social_contracts_governance_EAlreadyRejectedNominee">EAlreadyRejectedNominee</a>);
+        vec_set::insert(&<b>mut</b> ballot.voters, caller);
+        vec_set::length(&ballot.voters)
+    };
+    event::emit(<a href="../social_contracts/governance.md#social_contracts_governance_NomineeRejectionCastEvent">NomineeRejectionCastEvent</a> {
+        nominee_address,
+        delegate_address: caller,
+        cycle_id,
+        rejection_count,
+        seated_count,
+        <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
+        registry_id: object::id(registry),
+    });
+    <b>if</b> (rejection_count == seated_count) {
+        <a href="../social_contracts/governance.md#social_contracts_governance_void_nominee">void_nominee</a>(registry, nominee_address);
+    };
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_withdraw_nominee_rejection"></a>
+
+## Function `withdraw_nominee_rejection`
+
+Withdraw a rejection before unanimity. Cannot undo a completed void.
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_withdraw_nominee_rejection">withdraw_nominee_rejection</a>(registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, nominee_address: <b>address</b>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_withdraw_nominee_rejection">withdraw_nominee_rejection</a>(
+    registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>,
+    nominee_address: <b>address</b>,
+    ctx: &<b>mut</b> TxContext
+) {
+    <b>assert</b>!(registry.<a href="../social_contracts/governance.md#social_contracts_governance_version">version</a> == <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(), <a href="../social_contracts/governance.md#social_contracts_governance_EWrongVersion">EWrongVersion</a>);
+    <b>let</b> caller = tx_context::sender(ctx);
+    <b>assert</b>!(table::contains(&registry.delegates, caller), <a href="../social_contracts/governance.md#social_contracts_governance_ENotDelegate">ENotDelegate</a>);
+    <b>assert</b>!(table::contains(&registry.nominated_delegates, nominee_address), <a href="../social_contracts/governance.md#social_contracts_governance_ENotANominee">ENotANominee</a>);
+    <b>let</b> current_epoch = tx_context::epoch(ctx);
+    <b>assert</b>!(!<a href="../social_contracts/governance.md#social_contracts_governance_panel_refresh_due">panel_refresh_due</a>(registry, current_epoch), <a href="../social_contracts/governance.md#social_contracts_governance_ERejectionWindowClosed">ERejectionWindowClosed</a>);
+    <b>let</b> cycle_id = {
+        <b>let</b> nominee = table::borrow(&registry.nominated_delegates, nominee_address);
+        nominee.cycle_id
+    };
+    <b>assert</b>!(table::contains(&registry.nominee_ballots, nominee_address), <a href="../social_contracts/governance.md#social_contracts_governance_ENoRejectionVote">ENoRejectionVote</a>);
+    <b>let</b> ballot_cycle = {
+        <b>let</b> ballot = table::borrow(&registry.nominee_ballots, nominee_address);
+        ballot.cycle_id
+    };
+    <b>assert</b>!(ballot_cycle == cycle_id, <a href="../social_contracts/governance.md#social_contracts_governance_ENoRejectionVote">ENoRejectionVote</a>);
+    <b>let</b> rejection_count = {
+        <b>let</b> ballot = table::borrow_mut(&<b>mut</b> registry.nominee_ballots, nominee_address);
+        <b>assert</b>!(vec_set::contains(&ballot.voters, &caller), <a href="../social_contracts/governance.md#social_contracts_governance_ENoRejectionVote">ENoRejectionVote</a>);
+        vec_set::remove(&<b>mut</b> ballot.voters, &caller);
+        vec_set::length(&ballot.voters)
+    };
+    <b>let</b> seated_count = table::length(&registry.delegates);
+    event::emit(<a href="../social_contracts/governance.md#social_contracts_governance_NomineeRejectionWithdrawnEvent">NomineeRejectionWithdrawnEvent</a> {
+        nominee_address,
+        delegate_address: caller,
+        cycle_id,
+        rejection_count,
+        seated_count,
+        <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
+        registry_id: object::id(registry),
+    });
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_void_nominee"></a>
+
+## Function `void_nominee`
+
+Drop the nominee record for this cycle. Leaves <code>nominee_addresses</code> and community marks in place.
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_void_nominee">void_nominee</a>(registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, nominee_address: <b>address</b>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_void_nominee">void_nominee</a>(registry: &<b>mut</b> <a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, nominee_address: <b>address</b>) {
+    <b>let</b> nominated = table::remove(&<b>mut</b> registry.nominated_delegates, nominee_address);
+    <b>let</b> <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a> {
+        <b>address</b>: _,
+        scheduled_term_start_epoch: _,
+        upvotes,
+        downvotes,
+        cycle_id,
+    } = nominated;
+    <b>if</b> (table::contains(&registry.nominee_ballots, nominee_address)) {
+        <b>let</b> _ = table::remove(&<b>mut</b> registry.nominee_ballots, nominee_address);
+    };
+    <b>let</b> barred_at = registry.<a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>;
+    <b>if</b> (table::contains(&registry.nominee_bars, nominee_address)) {
+        *table::borrow_mut(&<b>mut</b> registry.nominee_bars, nominee_address) = barred_at;
+    } <b>else</b> {
+        table::add(&<b>mut</b> registry.nominee_bars, nominee_address, barred_at);
+    };
+    event::emit(<a href="../social_contracts/governance.md#social_contracts_governance_NomineeVoidedEvent">NomineeVoidedEvent</a> {
+        nominee_address,
+        cycle_id,
+        <a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>: registry.<a href="../social_contracts/governance.md#social_contracts_governance_registry_type">registry_type</a>,
+        registry_id: object::id(registry),
+        cleared_upvotes: upvotes,
+        cleared_downvotes: downvotes,
+    });
 }
 </code></pre>
 
@@ -6992,6 +7687,275 @@ Check if an address is a delegate
 
 </details>
 
+<a name="social_contracts_governance_is_nominated"></a>
+
+## Function `is_nominated`
+
+True while <code>addr</code> has a live nomination record.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_is_nominated">is_nominated</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_is_nominated">is_nominated</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): bool {
+    table::contains(&registry.nominated_delegates, addr)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_nominee_address_tracked"></a>
+
+## Function `nominee_address_tracked`
+
+True while <code>addr</code> is still listed in <code>nominee_addresses</code>, including a void tombstone.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_address_tracked">nominee_address_tracked</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_address_tracked">nominee_address_tracked</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): bool {
+    vec_set::contains(&registry.nominee_addresses, &addr)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_nominee_rejection_count"></a>
+
+## Function `nominee_rejection_count`
+
+Seated delegates who have rejected <code>addr</code> on the live nomination cycle. <code>0</code> if none.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_rejection_count">nominee_rejection_count</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_rejection_count">nominee_rejection_count</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): u64 {
+    <b>if</b> (!table::contains(&registry.nominated_delegates, addr)) {
+        <b>return</b> 0
+    };
+    <b>if</b> (!table::contains(&registry.nominee_ballots, addr)) {
+        <b>return</b> 0
+    };
+    <b>let</b> cycle_id = table::borrow(&registry.nominated_delegates, addr).cycle_id;
+    <b>let</b> ballot = table::borrow(&registry.nominee_ballots, addr);
+    <b>if</b> (ballot.cycle_id != cycle_id) {
+        0
+    } <b>else</b> {
+        vec_set::length(&ballot.voters)
+    }
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_nominee_barred"></a>
+
+## Function `nominee_barred`
+
+True while a void bar still matches the last applied panel boundary.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_barred">nominee_barred</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_barred">nominee_barred</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): bool {
+    <b>if</b> (!table::contains(&registry.nominee_bars, addr)) {
+        <b>return</b> <b>false</b>
+    };
+    *table::borrow(&registry.nominee_bars, addr) == registry.<a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_nominee_vote_counts"></a>
+
+## Function `nominee_vote_counts`
+
+Current up and down counts on a live nominee.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_vote_counts">nominee_vote_counts</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): (u64, u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_vote_counts">nominee_vote_counts</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): (u64, u64) {
+    <b>let</b> nominee = table::borrow(&registry.nominated_delegates, addr);
+    (nominee.upvotes, nominee.downvotes)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_delegate_vote_generation"></a>
+
+## Function `delegate_vote_generation`
+
+Generation whose counters are live on a seated delegate.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_delegate_vote_generation">delegate_vote_generation</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_delegate_vote_generation">delegate_vote_generation</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): u64 {
+    table::borrow(&registry.delegates, addr).vote_generation
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_vote_mark"></a>
+
+## Function `vote_mark`
+
+Stored community mark for <code>voter</code> on <code>target</code>: <code>(upvote, cycle_id)</code>.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_vote_mark">vote_mark</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, target: <b>address</b>, voter: <b>address</b>): (bool, u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_vote_mark">vote_mark</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, target: <b>address</b>, voter: <b>address</b>): (bool, u64) {
+    <b>let</b> voter_table = table::borrow(&registry.voters, target);
+    <b>let</b> mark = table::borrow(voter_table, voter);
+    (mark.upvote, mark.cycle_id)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_delegate_vote_counts"></a>
+
+## Function `delegate_vote_counts`
+
+Up and down counts on a seated delegate.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_delegate_vote_counts">delegate_vote_counts</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): (u64, u64)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_delegate_vote_counts">delegate_vote_counts</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): (u64, u64) {
+    <b>let</b> delegate = table::borrow(&registry.delegates, addr);
+    (delegate.upvotes, delegate.downvotes)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_nominee_cycle_id"></a>
+
+## Function `nominee_cycle_id`
+
+Nomination cycle id, or aborts if <code>addr</code> is not a live nominee.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_cycle_id">nominee_cycle_id</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_cycle_id">nominee_cycle_id</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): u64 {
+    table::borrow(&registry.nominated_delegates, addr).cycle_id
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_governance_nominee_scheduled_term_start_epoch"></a>
+
+## Function `nominee_scheduled_term_start_epoch`
+
+Scheduled term start stored at nomination. Not rewritten when the term length changes.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_scheduled_term_start_epoch">nominee_scheduled_term_start_epoch</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">social_contracts::governance::GovernanceDAO</a>, addr: <b>address</b>): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/governance.md#social_contracts_governance_nominee_scheduled_term_start_epoch">nominee_scheduled_term_start_epoch</a>(registry: &<a href="../social_contracts/governance.md#social_contracts_governance_GovernanceDAO">GovernanceDAO</a>, addr: <b>address</b>): u64 {
+    table::borrow(&registry.nominated_delegates, addr).scheduled_term_start_epoch
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="social_contracts_governance_is_delegate_term_expired"></a>
 
 ## Function `is_delegate_term_expired`
@@ -7158,9 +8122,12 @@ The transaction sender is seeded as the founding delegate (same pattern as <code
         nominated_delegates: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NominatedDelegate">NominatedDelegate</a>&gt;(ctx),
         delegate_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
         nominee_addresses: vec_set::empty&lt;<b>address</b>&gt;(),
-        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, bool&gt;&gt;(ctx),
+        voters: table::new&lt;<b>address</b>, Table&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_DelegateVoteMark">DelegateVoteMark</a>&gt;&gt;(ctx),
         <a href="../social_contracts/governance.md#social_contracts_governance_version">version</a>: <a href="../social_contracts/upgrade.md#social_contracts_upgrade_current_version">upgrade::current_version</a>(),
         <a href="../social_contracts/governance.md#social_contracts_governance_last_delegate_panel_boundary_epoch">last_delegate_panel_boundary_epoch</a>: 0,
+        next_vote_cycle: 1,
+        nominee_ballots: table::new&lt;<b>address</b>, <a href="../social_contracts/governance.md#social_contracts_governance_NomineeBallot">NomineeBallot</a>&gt;(ctx),
+        nominee_bars: table::new&lt;<b>address</b>, u64&gt;(ctx),
     };
     // Initialize registry tables
     <a href="../social_contracts/governance.md#social_contracts_governance_initialize_registry_tables">initialize_registry_tables</a>(&<b>mut</b> platform_registry, ctx);

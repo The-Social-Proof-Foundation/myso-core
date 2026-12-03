@@ -13,8 +13,8 @@ use myso_indexer_alt_social_schema::{
 use crate::error::SocialError;
 
 use super::super::{
-    AppState, GovernanceDelegateGetQuery, GovernanceDelegateQuery, GovernanceNomineeQuery,
-    GovernanceProposalQuery, PageParams,
+    AppState, GovernanceDelegateGetQuery, GovernanceDelegateQuery, GovernanceDelegateRatingsQuery,
+    GovernanceNomineeQuery, GovernanceNomineeRejectionQuery, GovernanceProposalQuery, PageParams,
 };
 
 fn is_valid_proposal_type(t: i16) -> bool {
@@ -171,8 +171,16 @@ pub async fn get_governance_delegate_proposals(
 pub async fn get_governance_delegate_ratings(
     State(state): State<Arc<AppState>>,
     Path(address): Path<String>,
+    Query(params): Query<GovernanceDelegateRatingsQuery>,
 ) -> Result<Json<Vec<crate::reader::DelegateRatingRow>>, SocialError> {
-    let data = state.reader.get_delegate_ratings(&address).await?;
+    let data = state
+        .reader
+        .get_delegate_ratings(
+            &address,
+            &params.governance_registry_id,
+            params.vote_generation,
+        )
+        .await?;
     Ok(Json(data))
 }
 
@@ -191,6 +199,18 @@ pub async fn list_governance_nominees(
             params.registry_type,
             params.status,
         )
+        .await?;
+    Ok(Json(data))
+}
+
+pub async fn list_governance_nominee_rejections(
+    State(state): State<Arc<AppState>>,
+    Path(address): Path<String>,
+    Query(params): Query<GovernanceNomineeRejectionQuery>,
+) -> Result<Json<Vec<crate::reader::NomineeRejectionVoteRow>>, SocialError> {
+    let data = state
+        .reader
+        .list_live_nominee_rejections(&params.governance_registry_id, &address)
         .await?;
     Ok(Json(data))
 }

@@ -25,7 +25,8 @@ use myso_indexer_alt_social_schema::models::{
     NewPocAnalysisResult, NewPocConfiguration, NewPocCreatorIdentityLink, NewPocDispute,
     NewPocDisputeVote, NewPocRevenueRedirection, NewPocUsernameBeneficiary,
     NewPocUsernameBeneficiaryEvent, NewTip, NewUnifiedRevenue, CONTENT_TYPE_POST, CURRENCY_MYSO,
-    DISPUTE_STATUS_VOTING, EVENT_TYPE_CLAIMED, EVENT_TYPE_CONFLICT,
+    DISPUTE_STATUS_VOTING, EVENT_TYPE_CLAIMED, EVENT_TYPE_CONFLICT, EVENT_TYPE_TRANSFER_ACCEPTED,
+    EVENT_TYPE_TRANSFER_PROPOSED,
     EVENT_TYPE_CREATOR_IDENTITY_WALLET_LINKED, EVENT_TYPE_ENDED, EVENT_TYPE_PROVISIONED,
     EVENT_TYPE_RESERVED_USERNAME_ADOPTED, EVENT_TYPE_RESERVED_USERNAME_RELEASED,
     REVENUE_TYPE_TIPS_POST, USERNAME_BENEFICIARY_STATUS_ACTIVE, VAULT_CLAIM_KIND_JOIN_REFERRAL,
@@ -337,6 +338,12 @@ pub fn handle_poc_event(
         "UsernameBeneficiaryConflictEvent" => {
             process_username_beneficiary_conflict_event(data, event_id, &tx_id)
         }
+        "UsernameBeneficiaryTransferProposedEvent" => {
+            process_username_beneficiary_transfer_proposed_event(data, event_id, &tx_id)
+        }
+        "UsernameBeneficiaryTransferAcceptedEvent" => {
+            process_username_beneficiary_transfer_accepted_event(data, event_id, &tx_id)
+        }
         "CreatorIdentityWalletLinkedEvent" => {
             process_creator_identity_wallet_linked_event(data, event_id, &tx_id)
         }
@@ -356,7 +363,7 @@ pub fn handle_poc_event(
         "PostCompositionAnalyzedEvent" => {
             super::media_asset::handle_media_asset_event(event_name, data, event_id, tx_sender)
         }
-        other => super::media_asset_graph::handle_discovery_event(other, data, event_id, tx_sender),
+        _ => None,
     }
 }
 
@@ -962,6 +969,101 @@ fn process_username_beneficiary_claimed_event(
             EVENT_TYPE_CLAIMED,
             Some(ev.beneficiary_id),
             Some(ev.username),
+            data.clone(),
+            tx_id,
+            event_id,
+        ),
+    ])
+}
+
+const USERNAME_TRANSFER_PROPOSED: i16 = 1;
+const USERNAME_TRANSFER_ACCEPTED: i16 = 2;
+
+#[derive(Debug, Deserialize)]
+struct UsernameBeneficiaryTransferProposedEvent {
+    beneficiary_id: String,
+    recipient: String,
+    evidence_hash: String,
+    proposed_by: String,
+    #[serde(deserialize_with = "deserialize_u64")]
+    proposed_at: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct UsernameBeneficiaryTransferAcceptedEvent {
+    beneficiary_id: String,
+    recipient: String,
+    #[serde(deserialize_with = "deserialize_u64")]
+    accepted_at: u64,
+}
+
+fn process_username_beneficiary_transfer_proposed_event(
+    data: &serde_json::Value,
+    event_id: &str,
+    tx_id: &str,
+) -> Option<Vec<SocialEventRow>> {
+    let ev: UsernameBeneficiaryTransferProposedEvent = common::deserialize_social_event_json(
+        "poc_username_beneficiary",
+        "UsernameBeneficiaryTransferProposedEvent",
+        event_id,
+        data,
+        "poc_username_beneficiary UsernameBeneficiaryTransferProposedEvent JSON did not match",
+    )?;
+    if ev.beneficiary_id.is_empty() || ev.recipient.is_empty() {
+        return None;
+    }
+    Some(vec![
+        SocialEventRow::PocUsernameBeneficiaryTransfer {
+            beneficiary_id: ev.beneficiary_id.clone(),
+            recipient: ev.recipient,
+            status: USERNAME_TRANSFER_PROPOSED,
+            evidence_hash: Some(ev.evidence_hash),
+            proposed_by: Some(ev.proposed_by),
+            proposed_at_ms: Some(ev.proposed_at as i64),
+            accepted_at_ms: None,
+            transaction_id: tx_id.to_string(),
+        },
+        username_beneficiary_audit_row(
+            EVENT_TYPE_TRANSFER_PROPOSED,
+            Some(ev.beneficiary_id),
+            None,
+            data.clone(),
+            tx_id,
+            event_id,
+        ),
+    ])
+}
+
+fn process_username_beneficiary_transfer_accepted_event(
+    data: &serde_json::Value,
+    event_id: &str,
+    tx_id: &str,
+) -> Option<Vec<SocialEventRow>> {
+    let ev: UsernameBeneficiaryTransferAcceptedEvent = common::deserialize_social_event_json(
+        "poc_username_beneficiary",
+        "UsernameBeneficiaryTransferAcceptedEvent",
+        event_id,
+        data,
+        "poc_username_beneficiary UsernameBeneficiaryTransferAcceptedEvent JSON did not match",
+    )?;
+    if ev.beneficiary_id.is_empty() || ev.recipient.is_empty() {
+        return None;
+    }
+    Some(vec![
+        SocialEventRow::PocUsernameBeneficiaryTransfer {
+            beneficiary_id: ev.beneficiary_id.clone(),
+            recipient: ev.recipient,
+            status: USERNAME_TRANSFER_ACCEPTED,
+            evidence_hash: None,
+            proposed_by: None,
+            proposed_at_ms: None,
+            accepted_at_ms: Some(ev.accepted_at as i64),
+            transaction_id: tx_id.to_string(),
+        },
+        username_beneficiary_audit_row(
+            EVENT_TYPE_TRANSFER_ACCEPTED,
+            Some(ev.beneficiary_id),
+            None,
             data.clone(),
             tx_id,
             event_id,

@@ -32,6 +32,22 @@ mod vesting;
 
 pub use types::*;
 
+/// `myso start` puts the orderbook indexer in a sibling database named `orderbook`.
+async fn open_orderbook_db(social_database_url: &Url, db_args: &DbArgs) -> Option<Db> {
+    let url = if let Ok(explicit) = std::env::var("ORDERBOOK_DATABASE_URL") {
+        Url::parse(&explicit).ok()?
+    } else if social_database_url.path().trim_matches('/') == "social" {
+        let mut derived = social_database_url.clone();
+        derived.set_path("/orderbook");
+        derived
+    } else {
+        return None;
+    };
+    let db = Db::for_read(url, db_args.clone()).await.ok()?;
+    db.connect().await.ok()?;
+    Some(db)
+}
+
 use diesel::sql_types::{BigInt, Nullable, Text};
 use diesel::ExpressionMethods;
 use diesel::QueryDsl;
@@ -49,6 +65,7 @@ use url::Url;
 pub struct Reader {
     db: Db,
     write_db: Db,
+    orderbook_db: Option<Db>,
 }
 
 impl Reader {
@@ -59,10 +76,15 @@ impl Reader {
     ) -> Result<Self, anyhow::Error> {
         let db = Db::for_read(database_url.clone(), db_args.clone()).await?;
         let _ = db.connect().await?;
+        let orderbook_db = open_orderbook_db(&database_url, &db_args).await;
         let write_url = write_database_url.unwrap_or(database_url);
         let write_db = Db::for_write(write_url, db_args).await?;
         let _ = write_db.connect().await?;
-        Ok(Self { db, write_db })
+        Ok(Self {
+            db,
+            write_db,
+            orderbook_db,
+        })
     }
 
     pub async fn get_profiles(
@@ -91,10 +113,12 @@ impl Reader {
         platform: &str,
     ) -> Result<i32, crate::error::SocialError> {
         let mut conn = self.db.connect().await?;
-        Ok(myso_indexer_alt_social_reader::profile::get_platform_post_count(
-            &mut conn, address, platform,
+        Ok(
+            myso_indexer_alt_social_reader::profile::get_platform_post_count(
+                &mut conn, address, platform,
+            )
+            .await?,
         )
-        .await?)
     }
 
     pub async fn get_profile_by_address(
@@ -200,6 +224,13 @@ impl Reader {
         mydata_id: &str,
     ) -> Result<Option<MyDataBasic>, crate::error::SocialError> {
         mydata::get_mydata_by_id(&self.db, mydata_id).await
+    }
+
+    pub async fn get_mydata_overview(
+        &self,
+        now_ms: i64,
+    ) -> Result<MyDataOverview, crate::error::SocialError> {
+        mydata::get_mydata_overview(&self.db, now_ms).await
     }
 
     pub async fn list_mydata(
@@ -406,6 +437,12 @@ impl Reader {
         insurance::get_insurance_configuration(&self.db).await
     }
 
+    pub async fn get_insurance_overview(
+        &self,
+    ) -> Result<InsuranceOverview, crate::error::SocialError> {
+        insurance::get_insurance_overview(&self.db).await
+    }
+
     pub async fn list_insurance_vaults(
         &self,
         limit: i64,
@@ -506,6 +543,18 @@ impl Reader {
         &self,
     ) -> Result<Option<SpotConfigInfo>, crate::error::SocialError> {
         spot::get_spot_configuration(&self.db).await
+    }
+
+    pub async fn get_spot_overview(&self) -> Result<SpotOverview, crate::error::SocialError> {
+        spot::get_spot_overview(&self.db).await
+    }
+
+    pub async fn list_spot_markets(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<SpotMarketListRow>, crate::error::SocialError> {
+        spot::list_spot_markets(&self.db, limit, offset).await
     }
 
     pub async fn list_contested_spot_records(
@@ -650,8 +699,20 @@ impl Reader {
     pub async fn get_delegate_ratings(
         &self,
         address: &str,
+        governance_registry_id: &str,
+        vote_generation: i64,
     ) -> Result<Vec<DelegateRatingRow>, crate::error::SocialError> {
-        governance::get_delegate_ratings(&self.db, address).await
+        governance::get_delegate_ratings(&self.db, address, governance_registry_id, vote_generation)
+            .await
+    }
+
+    pub async fn list_live_nominee_rejections(
+        &self,
+        governance_registry_id: &str,
+        nominee_address: &str,
+    ) -> Result<Vec<NomineeRejectionVoteRow>, crate::error::SocialError> {
+        governance::list_live_nominee_rejections(&self.db, governance_registry_id, nominee_address)
+            .await
     }
 
     pub async fn list_nominees(
@@ -942,7 +1003,7 @@ impl Reader {
     pub async fn get_revenue_dashboard(
         &self,
     ) -> Result<serde_json::Value, crate::error::SocialError> {
-        revenue::get_revenue_dashboard(&self.db).await
+        revenue::get_revenue_dashboard(&self.db, self.orderbook_db.as_ref()).await
     }
 
     pub async fn get_revenue_leaderboard(
@@ -2089,7 +2150,10 @@ impl Reader {
         invitee: &str,
         limit: i64,
         offset: i64,
-    ) -> Result<Vec<myso_indexer_alt_social_schema::models::OrgInvitationRow>, crate::error::SocialError> {
+    ) -> Result<
+        Vec<myso_indexer_alt_social_schema::models::OrgInvitationRow>,
+        crate::error::SocialError,
+    > {
         enterprise::list_org_invitations_for_invitee(&self.db, invitee, limit, offset).await
     }
 
@@ -2205,7 +2269,10 @@ impl Reader {
     pub async fn list_memory_usage_for_account(
         &self,
         account_id: &str,
-    ) -> Result<Vec<myso_indexer_alt_social_schema::models::MemoryUsageStatsRow>, crate::error::SocialError> {
+    ) -> Result<
+        Vec<myso_indexer_alt_social_schema::models::MemoryUsageStatsRow>,
+        crate::error::SocialError,
+    > {
         enterprise::list_memory_usage_for_account(&self.db, account_id).await
     }
 
@@ -3081,6 +3148,15 @@ impl Reader {
         offset: i64,
     ) -> Result<Vec<SptUserHoldingItem>, crate::error::SocialError> {
         spt::get_spt_user_reservations(&self.db, address, limit, offset).await
+    }
+
+    pub async fn get_spt_user_position_history(
+        &self,
+        address: &str,
+        start_ms: i64,
+        step_ms: i64,
+    ) -> Result<SptPositionHistory, crate::error::SocialError> {
+        spt::get_spt_user_position_history(&self.db, address, start_ms, step_ms).await
     }
 
     pub async fn search(

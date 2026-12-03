@@ -47,6 +47,7 @@ Apps can implement custom <code>mydata_approve</code> with different logic:
 <b>use</b> <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry">messaging::group_handle_registry</a>;
 <b>use</b> <a href="../messaging/group_leaver.md#messaging_group_leaver">messaging::group_leaver</a>;
 <b>use</b> <a href="../messaging/group_manager.md#messaging_group_manager">messaging::group_manager</a>;
+<b>use</b> <a href="../messaging/kem_key.md#messaging_kem_key">messaging::kem_key</a>;
 <b>use</b> <a href="../messaging/message_log.md#messaging_message_log">messaging::message_log</a>;
 <b>use</b> <a href="../messaging/messaging.md#messaging_messaging">messaging::messaging</a>;
 <b>use</b> <a href="../messaging/messaging_config.md#messaging_messaging_config">messaging::messaging_config</a>;

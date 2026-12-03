@@ -128,7 +128,7 @@ Use these functions to participate in pool governance through the margin manager
 **Parameters**
 
 - `marginManagerKey`: String that identifies the margin manager.
-- `params` (submitProposal): `MarginProposalParams` object with `takerFee`, `makerFee`, and `stakeRequired`.
+- `params` (submitProposal): `MarginProposalParams` object with `takerFee`, `makerFee`, `stakeRequired`, and raw scaled `makerRebateShare` (700,000,000 = 70%).
 - `proposalId` (vote): String representing the proposal ID.
 
 <ImportContent source="packages/orderbook-v3/src/transactions/poolProxy.ts" mode="code" org="MystenLabs" repo="ts-sdks" fun="submitProposal,vote" signatureOnly />
@@ -271,8 +271,9 @@ submitGovernanceProposal = (tx: Transaction) => {
 	tx.add(
 		this.poolProxyContract.submitProposal(managerKey, {
 			takerFee: 0.0005, // 5 bps
-			makerFee: 0.0002, // 2 bps
+			makerFee: 0, // Maker fees are fixed at zero
 			stakeRequired: 1000,
+			makerRebateShare: 700_000_000,
 		}),
 	);
 };

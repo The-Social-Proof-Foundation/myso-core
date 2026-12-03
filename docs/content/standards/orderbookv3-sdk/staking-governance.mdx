@@ -9,6 +9,13 @@ Examples of interacting with staking and governance. These functions typically r
 
 See [Staking and Governance](../orderbookv3/contract-information/staking-governance.mdx) for more information on the staking and governance API.
 
+Maker fees are fixed at zero. When submitting a proposal, pass zero for any
+retained maker-fee argument. Eligible maker rebates default to 70% of the taker fees on that maker's own fills,
+without an age or volume phaseout. Pool governance may set `maker_rebate_share`
+from 0 to 1,000,000,000 (70% = 700,000,000); the treasury receives the complement.
+The new proposal argument follows `stake_required` in the Move call. SDK wrappers
+must forward it explicitly; winning changes apply next epoch and preserve earned credits.
+
 ## Staking and governance functions
 
 ### stake
@@ -66,7 +73,7 @@ vote(poolKey: string, balanceManagerKey: string, proposal_id: string)
 
 ### `claimRebates`
 
-Use `claimRebates` to claim maker/taker rebates for a balance manager in a specific pool. The call returns a function that takes a `Transaction` object.
+Use `claimRebates` to claim earned maker rebates for a balance manager in a specific pool. The call returns a function that takes a `Transaction` object.
 
 **Parameters**
 
@@ -122,6 +129,7 @@ export interface ProposalParams {
   takerFee: number;
   makerFee: number;
   stakeRequired: number;
+  makerRebateShare: number; // Raw on-chain share: 700_000_000 = 70%
 }
 
 submitProposal = (params: ProposalParams) => (tx: Transaction) => {}
@@ -135,8 +143,9 @@ submitProposal = (tx: Transaction) => {
       poolKey,
       balanceManagerKey,
       takerFee: 0.002,
-      makerFee: 0.001,
+      makerFee: 0,
       stakeRequired: 100,
+      makerRebateShare: 700_000_000,
     }),
   );
 };

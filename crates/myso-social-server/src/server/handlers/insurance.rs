@@ -20,6 +20,13 @@ pub async fn get_insurance_config(
     Ok(Json(config))
 }
 
+/// `GET /insurance/stats`: counts and volume for the Insurance explore page.
+pub async fn get_insurance_stats(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<crate::reader::InsuranceOverview>, SocialError> {
+    state.reader.get_insurance_overview().await.map(Json)
+}
+
 pub async fn list_insurance_vaults(
     State(state): State<Arc<AppState>>,
     Query(params): Query<PageParams>,

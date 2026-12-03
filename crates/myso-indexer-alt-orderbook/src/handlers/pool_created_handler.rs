@@ -1,6 +1,4 @@
-use crate::handlers::{
-    is_orderbook_tx, try_extract_move_call_package, warn_local_orderbook_tx_missing_events,
-};
+use crate::handlers::{is_orderbook_tx, warn_local_orderbook_tx_missing_events};
 use crate::models::myso::myso::MYSO;
 use crate::models::orderbook::pool::PoolCreated as PoolCreatedEvent;
 use crate::traits::MoveStruct;
@@ -44,7 +42,6 @@ impl Processor for PoolCreatedHandler {
                 continue;
             };
 
-            let package = try_extract_move_call_package(tx).unwrap_or_default();
             let checkpoint_timestamp_ms = checkpoint.summary.timestamp_ms as i64;
             let checkpoint_seq = checkpoint.summary.sequence_number as i64;
             let digest = tx.transaction.digest();
@@ -61,15 +58,16 @@ impl Processor for PoolCreatedHandler {
                     sender: tx.transaction.sender().to_string(),
                     checkpoint: checkpoint_seq,
                     checkpoint_timestamp_ms,
-                    package: package.clone(),
+                    package: ev.package_id.to_string(),
                     pool_id: event.pool_id.to_string(),
                     taker_fee: event.taker_fee as i64,
                     maker_fee: event.maker_fee as i64,
+                    maker_rebate_share: event.maker_rebate_share as i64,
                     tick_size: event.tick_size as i64,
                     lot_size: event.lot_size as i64,
                     min_size: event.min_size as i64,
                     whitelisted_pool: event.whitelisted_pool,
-                    treasury_address: event.treasury_address.to_string(),
+                    treasury_address: event.treasury_address.to_canonical_string(true),
                 };
                 debug!("Observed Orderbook PoolCreated {:?}", data);
                 results.push(data);

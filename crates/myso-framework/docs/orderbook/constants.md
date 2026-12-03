@@ -26,10 +26,15 @@ title: Module `orderbook::constants`
 -  [Function `cancel_maker`](#orderbook_constants_cancel_maker)
 -  [Function `min_price`](#orderbook_constants_min_price)
 -  [Function `max_price`](#orderbook_constants_max_price)
--  [Function `phase_out_epochs`](#orderbook_constants_phase_out_epochs)
--  [Function `default_stake_required`](#orderbook_constants_default_stake_required)
+-  [Function `default_maker_rebate_share`](#orderbook_constants_default_maker_rebate_share)
+-  [Function `min_maker_rebate_share`](#orderbook_constants_min_maker_rebate_share)
+-  [Function `max_maker_rebate_share`](#orderbook_constants_max_maker_rebate_share)
 -  [Function `half`](#orderbook_constants_half)
 -  [Function `fee_is_myso`](#orderbook_constants_fee_is_myso)
+-  [Function `fee_asset_myso`](#orderbook_constants_fee_asset_myso)
+-  [Function `fee_asset_base`](#orderbook_constants_fee_asset_base)
+-  [Function `fee_asset_quote`](#orderbook_constants_fee_asset_quote)
+-  [Function `fee_asset`](#orderbook_constants_fee_asset)
 -  [Function `myso_unit`](#orderbook_constants_myso_unit)
 -  [Function `max_fills`](#orderbook_constants_max_fills)
 -  [Function `max_open_orders`](#orderbook_constants_max_open_orders)
@@ -43,10 +48,7 @@ title: Module `orderbook::constants`
 -  [Function `max_z_score_threshold`](#orderbook_constants_max_z_score_threshold)
 -  [Function `max_additional_taker_fee`](#orderbook_constants_max_additional_taker_fee)
 -  [Function `ewma_df_key`](#orderbook_constants_ewma_df_key)
--  [Function `referral_max_multiplier`](#orderbook_constants_referral_max_multiplier)
--  [Function `referral_multiplier`](#orderbook_constants_referral_multiplier)
 -  [Function `max_balance_managers`](#orderbook_constants_max_balance_managers)
--  [Function `referral_df_key`](#orderbook_constants_referral_df_key)
 
 
 <pre><code></code></pre>
@@ -130,15 +132,6 @@ title: Module `orderbook::constants`
 
 
 
-<a name="orderbook_constants_DEFAULT_STAKE_REQUIRED"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_DEFAULT_STAKE_REQUIRED">DEFAULT_STAKE_REQUIRED</a>: u64 = 5000000000;
-</code></pre>
-
-
-
 <a name="orderbook_constants_HALF"></a>
 
 
@@ -171,24 +164,6 @@ title: Module `orderbook::constants`
 
 
 <pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_EWMA_DF_KEY">EWMA_DF_KEY</a>: vector&lt;u8&gt; = vector[101, 119, 109, 97];
-</code></pre>
-
-
-
-<a name="orderbook_constants_REFERRAL_MAX_MULTIPLIER"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_REFERRAL_MAX_MULTIPLIER">REFERRAL_MAX_MULTIPLIER</a>: u64 = 2000000000;
-</code></pre>
-
-
-
-<a name="orderbook_constants_REFERRAL_MULTIPLIER"></a>
-
-
-
-<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_REFERRAL_MULTIPLIER">REFERRAL_MULTIPLIER</a>: u64 = 100000000;
 </code></pre>
 
 
@@ -409,11 +384,29 @@ title: Module `orderbook::constants`
 
 
 
-<a name="orderbook_constants_PHASE_OUT_EPOCHS"></a>
+<a name="orderbook_constants_DEFAULT_MAKER_REBATE_SHARE"></a>
 
 
 
-<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_PHASE_OUT_EPOCHS">PHASE_OUT_EPOCHS</a>: u64 = 28;
+<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_DEFAULT_MAKER_REBATE_SHARE">DEFAULT_MAKER_REBATE_SHARE</a>: u64 = 700000000;
+</code></pre>
+
+
+
+<a name="orderbook_constants_MIN_MAKER_REBATE_SHARE"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_MIN_MAKER_REBATE_SHARE">MIN_MAKER_REBATE_SHARE</a>: u64 = 500000000;
+</code></pre>
+
+
+
+<a name="orderbook_constants_MAX_MAKER_REBATE_SHARE"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_MAX_MAKER_REBATE_SHARE">MAX_MAKER_REBATE_SHARE</a>: u64 = 900000000;
 </code></pre>
 
 
@@ -423,6 +416,33 @@ title: Module `orderbook::constants`
 
 
 <pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_FEE_IS_MYSO">FEE_IS_MYSO</a>: bool = <b>true</b>;
+</code></pre>
+
+
+
+<a name="orderbook_constants_FEE_ASSET_MYSO"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_MYSO">FEE_ASSET_MYSO</a>: u8 = 0;
+</code></pre>
+
+
+
+<a name="orderbook_constants_FEE_ASSET_BASE"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_BASE">FEE_ASSET_BASE</a>: u8 = 1;
+</code></pre>
+
+
+
+<a name="orderbook_constants_FEE_ASSET_QUOTE"></a>
+
+
+
+<pre><code><b>const</b> <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_QUOTE">FEE_ASSET_QUOTE</a>: u8 = 2;
 </code></pre>
 
 
@@ -931,13 +951,13 @@ title: Module `orderbook::constants`
 
 </details>
 
-<a name="orderbook_constants_phase_out_epochs"></a>
+<a name="orderbook_constants_default_maker_rebate_share"></a>
 
-## Function `phase_out_epochs`
+## Function `default_maker_rebate_share`
 
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_phase_out_epochs">phase_out_epochs</a>(): u64
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_default_maker_rebate_share">default_maker_rebate_share</a>(): u64
 </code></pre>
 
 
@@ -946,8 +966,8 @@ title: Module `orderbook::constants`
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_phase_out_epochs">phase_out_epochs</a>(): u64 {
-    <a href="../orderbook/constants.md#orderbook_constants_PHASE_OUT_EPOCHS">PHASE_OUT_EPOCHS</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_default_maker_rebate_share">default_maker_rebate_share</a>(): u64 {
+    <a href="../orderbook/constants.md#orderbook_constants_DEFAULT_MAKER_REBATE_SHARE">DEFAULT_MAKER_REBATE_SHARE</a>
 }
 </code></pre>
 
@@ -955,13 +975,13 @@ title: Module `orderbook::constants`
 
 </details>
 
-<a name="orderbook_constants_default_stake_required"></a>
+<a name="orderbook_constants_min_maker_rebate_share"></a>
 
-## Function `default_stake_required`
+## Function `min_maker_rebate_share`
 
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_default_stake_required">default_stake_required</a>(): u64
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_min_maker_rebate_share">min_maker_rebate_share</a>(): u64
 </code></pre>
 
 
@@ -970,8 +990,32 @@ title: Module `orderbook::constants`
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_default_stake_required">default_stake_required</a>(): u64 {
-    <a href="../orderbook/constants.md#orderbook_constants_DEFAULT_STAKE_REQUIRED">DEFAULT_STAKE_REQUIRED</a>
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_min_maker_rebate_share">min_maker_rebate_share</a>(): u64 {
+    <a href="../orderbook/constants.md#orderbook_constants_MIN_MAKER_REBATE_SHARE">MIN_MAKER_REBATE_SHARE</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_constants_max_maker_rebate_share"></a>
+
+## Function `max_maker_rebate_share`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_max_maker_rebate_share">max_maker_rebate_share</a>(): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_max_maker_rebate_share">max_maker_rebate_share</a>(): u64 {
+    <a href="../orderbook/constants.md#orderbook_constants_MAX_MAKER_REBATE_SHARE">MAX_MAKER_REBATE_SHARE</a>
 }
 </code></pre>
 
@@ -1020,6 +1064,109 @@ title: Module `orderbook::constants`
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_is_myso">fee_is_myso</a>(): bool {
     <a href="../orderbook/constants.md#orderbook_constants_FEE_IS_MYSO">FEE_IS_MYSO</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_constants_fee_asset_myso"></a>
+
+## Function `fee_asset_myso`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset_myso">fee_asset_myso</a>(): u8
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset_myso">fee_asset_myso</a>(): u8 {
+    <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_MYSO">FEE_ASSET_MYSO</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_constants_fee_asset_base"></a>
+
+## Function `fee_asset_base`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset_base">fee_asset_base</a>(): u8
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset_base">fee_asset_base</a>(): u8 {
+    <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_BASE">FEE_ASSET_BASE</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_constants_fee_asset_quote"></a>
+
+## Function `fee_asset_quote`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset_quote">fee_asset_quote</a>(): u8
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset_quote">fee_asset_quote</a>(): u8 {
+    <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_QUOTE">FEE_ASSET_QUOTE</a>
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="orderbook_constants_fee_asset"></a>
+
+## Function `fee_asset`
+
+<code>0</code> native MYSO, <code>1</code> base, <code>2</code> quote. <code>receives_base</code> is true when this order is a bid.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset">fee_asset</a>(pay_with_myso: bool, receives_base: bool): u8
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_fee_asset">fee_asset</a>(pay_with_myso: bool, receives_base: bool): u8 {
+    <b>if</b> (pay_with_myso) {
+        <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_MYSO">FEE_ASSET_MYSO</a>
+    } <b>else</b> <b>if</b> (receives_base) {
+        <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_BASE">FEE_ASSET_BASE</a>
+    } <b>else</b> {
+        <a href="../orderbook/constants.md#orderbook_constants_FEE_ASSET_QUOTE">FEE_ASSET_QUOTE</a>
+    }
 }
 </code></pre>
 
@@ -1339,54 +1486,6 @@ title: Module `orderbook::constants`
 
 </details>
 
-<a name="orderbook_constants_referral_max_multiplier"></a>
-
-## Function `referral_max_multiplier`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_referral_max_multiplier">referral_max_multiplier</a>(): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_referral_max_multiplier">referral_max_multiplier</a>(): u64 {
-    <a href="../orderbook/constants.md#orderbook_constants_REFERRAL_MAX_MULTIPLIER">REFERRAL_MAX_MULTIPLIER</a>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_constants_referral_multiplier"></a>
-
-## Function `referral_multiplier`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_referral_multiplier">referral_multiplier</a>(): u64
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_referral_multiplier">referral_multiplier</a>(): u64 {
-    <a href="../orderbook/constants.md#orderbook_constants_REFERRAL_MULTIPLIER">REFERRAL_MULTIPLIER</a>
-}
-</code></pre>
-
-
-
-</details>
-
 <a name="orderbook_constants_max_balance_managers"></a>
 
 ## Function `max_balance_managers`
@@ -1404,30 +1503,6 @@ title: Module `orderbook::constants`
 
 <pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_max_balance_managers">max_balance_managers</a>(): u64 {
     <a href="../orderbook/constants.md#orderbook_constants_MAX_BALANCE_MANAGERS">MAX_BALANCE_MANAGERS</a>
-}
-</code></pre>
-
-
-
-</details>
-
-<a name="orderbook_constants_referral_df_key"></a>
-
-## Function `referral_df_key`
-
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_referral_df_key">referral_df_key</a>(): vector&lt;u8&gt;
-</code></pre>
-
-
-
-<details>
-<summary>Implementation</summary>
-
-
-<pre><code><b>public</b> <b>fun</b> <a href="../orderbook/constants.md#orderbook_constants_referral_df_key">referral_df_key</a>(): vector&lt;u8&gt; {
-    <b>abort</b>
 }
 </code></pre>
 

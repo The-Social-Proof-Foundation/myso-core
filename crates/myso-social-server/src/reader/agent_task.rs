@@ -3,8 +3,8 @@
 
 //! Task market reads: tasks, receipts, config and reputation (scores derived from indexed sums).
 
-use diesel::sql_types::{BigInt, Text};
 use diesel::sql_query;
+use diesel::sql_types::{BigInt, Text};
 use diesel::ExpressionMethods;
 use diesel::OptionalExtension;
 use diesel::QueryDsl;
@@ -22,8 +22,8 @@ use myso_pg_db::Db;
 use crate::error::SocialError;
 use crate::reader::types::{
     AgentReputationInfo, AgentTaskInfo, CredibilityInfo, OverallScoreInfo, PrincipalReputationInfo,
-    ReputationScoreInfo, TaskConfigInfo, TaskDetailInfo, TaskDisputeInfo, TaskHistoryInfo, TaskReceiptInfo,
-    TaskReviewInfo, TaskStatsInfo, TopAgentInfo,
+    ReputationScoreInfo, TaskConfigInfo, TaskDetailInfo, TaskDisputeInfo, TaskHistoryInfo,
+    TaskReceiptInfo, TaskReviewInfo, TaskStatsInfo, TopAgentInfo,
 };
 
 const ROLE_SELLER: i16 = 1;

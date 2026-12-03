@@ -12,13 +12,10 @@ const MAX_U64: u64 = ((1u128 << 64) - 1) as u64;
 const MAX_U128: u128 = ((1u256 << 128) - 1) as u128;
 const MIN_PRICE: u64 = 1;
 const MAX_PRICE: u64 = ((1u128 << 63) - 1) as u64;
-const DEFAULT_STAKE_REQUIRED: u64 = 5 * 1_000_000_000; // 5 MYSO
 const HALF: u64 = 500_000_000;
 const MYSO_UNIT: u64 = 1_000_000_000;
 const FEE_PENALTY_MULTIPLIER: u64 = 1_250_000_000; // 25% more than normal
 const EWMA_DF_KEY: vector<u8> = b"ewma";
-const REFERRAL_MAX_MULTIPLIER: u64 = 2_000_000_000; // 2x multiplier
-const REFERRAL_MULTIPLIER: u64 = 100_000_000; // 0.1x multiplier
 const MAX_BALANCE_MANAGERS: u64 = 100;
 
 const DEFAULT_EWMA_ALPHA: u64 = 10_000_000; // 1% smoothing factor. at 3 TPS ~ one minute alpha
@@ -67,19 +64,25 @@ const MAX_OPEN_ORDERS: u64 = 100;
 const MAX_SLICE_SIZE: u64 = 64;
 const MAX_FAN_OUT: u64 = 64;
 
-// History constants
-const PHASE_OUT_EPOCHS: u64 = 28;
+// Maker rebate: the share of each fill's taker fee credited to the filled maker, scaled by 1e9.
+// The admin may set it per pool within these bounds, so the treasury always keeps at least 10%.
+const DEFAULT_MAKER_REBATE_SHARE: u64 = 700_000_000;
+const MIN_MAKER_REBATE_SHARE: u64 = 500_000_000;
+const MAX_MAKER_REBATE_SHARE: u64 = 900_000_000;
 
 // Fee type constants
 const FEE_IS_MYSO: bool = true;
+const FEE_ASSET_MYSO: u8 = 0;
+const FEE_ASSET_BASE: u8 = 1;
+const FEE_ASSET_QUOTE: u8 = 2;
 
 // Constants for testing
 #[test_only]
-const MAKER_FEE: u64 = 500000;
+const MAKER_FEE: u64 = 0;
 #[test_only]
 const TAKER_FEE: u64 = 1000000;
 #[test_only]
-const STABLE_MAKER_FEE: u64 = 50000;
+const STABLE_MAKER_FEE: u64 = 0;
 #[test_only]
 const STABLE_TAKER_FEE: u64 = 100000;
 #[test_only]
@@ -90,8 +93,6 @@ const LOT_SIZE: u64 = 1000;
 const MIN_SIZE: u64 = 10000;
 #[test_only]
 const MYSO_MULTIPLIER: u64 = 100 * FLOAT_SCALING;
-#[test_only]
-const TAKER_DISCOUNT: u64 = 500_000_000;
 #[test_only]
 const USDC_UNIT: u64 = 1_000_000;
 
@@ -191,12 +192,16 @@ public fun max_price(): u64 {
     MAX_PRICE
 }
 
-public fun phase_out_epochs(): u64 {
-    PHASE_OUT_EPOCHS
+public fun default_maker_rebate_share(): u64 {
+    DEFAULT_MAKER_REBATE_SHARE
 }
 
-public fun default_stake_required(): u64 {
-    DEFAULT_STAKE_REQUIRED
+public fun min_maker_rebate_share(): u64 {
+    MIN_MAKER_REBATE_SHARE
+}
+
+public fun max_maker_rebate_share(): u64 {
+    MAX_MAKER_REBATE_SHARE
 }
 
 public fun half(): u64 {
@@ -205,6 +210,29 @@ public fun half(): u64 {
 
 public fun fee_is_myso(): bool {
     FEE_IS_MYSO
+}
+
+public fun fee_asset_myso(): u8 {
+    FEE_ASSET_MYSO
+}
+
+public fun fee_asset_base(): u8 {
+    FEE_ASSET_BASE
+}
+
+public fun fee_asset_quote(): u8 {
+    FEE_ASSET_QUOTE
+}
+
+/// `0` native MYSO, `1` base, `2` quote. `receives_base` is true when this order is a bid.
+public fun fee_asset(pay_with_myso: bool, receives_base: bool): u8 {
+    if (pay_with_myso) {
+        FEE_ASSET_MYSO
+    } else if (receives_base) {
+        FEE_ASSET_BASE
+    } else {
+        FEE_ASSET_QUOTE
+    }
 }
 
 public fun myso_unit(): u64 {
@@ -259,21 +287,8 @@ public fun ewma_df_key(): vector<u8> {
     EWMA_DF_KEY
 }
 
-public fun referral_max_multiplier(): u64 {
-    REFERRAL_MAX_MULTIPLIER
-}
-
-public fun referral_multiplier(): u64 {
-    REFERRAL_MULTIPLIER
-}
-
 public fun max_balance_managers(): u64 {
     MAX_BALANCE_MANAGERS
-}
-
-#[deprecated]
-public fun referral_df_key(): vector<u8> {
-    abort
 }
 
 #[test_only]
@@ -314,11 +329,6 @@ public fun min_size(): u64 {
 #[test_only]
 public fun myso_multiplier(): u64 {
     MYSO_MULTIPLIER
-}
-
-#[test_only]
-public fun taker_discount(): u64 {
-    TAKER_DISCOUNT
 }
 
 #[test_only]

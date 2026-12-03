@@ -19,7 +19,6 @@ use crate::handlers::maintainer_fees_withdrawn_handler::MaintainerFeesWithdrawnH
 use crate::handlers::margin_manager_created_handler::MarginManagerCreatedHandler;
 use crate::handlers::margin_pool_config_updated_handler::MarginPoolConfigUpdatedHandler;
 use crate::handlers::margin_pool_created_handler::MarginPoolCreatedHandler;
-use crate::handlers::myso_burned_handler::MysoBurnedHandler;
 use crate::handlers::order_fill_handler::OrderFillHandler;
 use crate::handlers::order_update_handler::OrderUpdateHandler;
 use crate::handlers::orderbook_pool_config_updated_handler::OrderbookPoolConfigUpdatedHandler;
@@ -29,17 +28,12 @@ use crate::handlers::orderbook_pool_updated_registry_handler::OrderbookPoolUpdat
 use crate::handlers::pause_cap_updated_handler::PauseCapUpdatedHandler;
 use crate::handlers::pool_created_handler::PoolCreatedHandler;
 use crate::handlers::pool_price_handler::PoolPriceHandler;
-use crate::handlers::proposals_handler::ProposalsHandler;
 use crate::handlers::protocol_fees_increased_handler::ProtocolFeesIncreasedHandler;
 use crate::handlers::protocol_fees_withdrawn_handler::ProtocolFeesWithdrawnHandler;
-use crate::handlers::rebates_handler::RebatesHandler;
-use crate::handlers::referral_fee_event_handler::ReferralFeeEventHandler;
-use crate::handlers::referral_fees_claimed_handler::ReferralFeesClaimedHandler;
-use crate::handlers::stakes_handler::StakesHandler;
 use crate::handlers::supplier_cap_minted_handler::SupplierCapMintedHandler;
 use crate::handlers::supply_referral_minted_handler::SupplyReferralMintedHandler;
 use crate::handlers::trade_params_update_handler::TradeParamsUpdateHandler;
-use crate::handlers::vote_handler::VotesHandler;
+use crate::handlers::unrebated_fees_accrued_handler::UnrebatedFeesAccruedHandler;
 use crate::handlers::withdraw_collateral_handler::WithdrawCollateralHandler;
 use crate::handlers::{
     asset_supplied_handler::AssetSuppliedHandler, asset_withdrawn_handler::AssetWithdrawnHandler,
@@ -124,9 +118,6 @@ async fn register_orderbook_packages(
                     .concurrent_pipeline(PoolCreatedHandler::new(env), Default::default())
                     .await?;
                 indexer
-                    .concurrent_pipeline(MysoBurnedHandler::new(env), Default::default())
-                    .await?;
-                indexer
                     .concurrent_pipeline(FlashLoanHandler::new(env), Default::default())
                     .await?;
                 indexer
@@ -139,22 +130,10 @@ async fn register_orderbook_packages(
                     .concurrent_pipeline(PoolPriceHandler::new(env), Default::default())
                     .await?;
                 indexer
-                    .concurrent_pipeline(ProposalsHandler::new(env), Default::default())
-                    .await?;
-                indexer
-                    .concurrent_pipeline(RebatesHandler::new(env), Default::default())
-                    .await?;
-                indexer
-                    .concurrent_pipeline(ReferralFeeEventHandler::new(env), Default::default())
-                    .await?;
-                indexer
-                    .concurrent_pipeline(StakesHandler::new(env), Default::default())
+                    .concurrent_pipeline(UnrebatedFeesAccruedHandler::new(env), Default::default())
                     .await?;
                 indexer
                     .concurrent_pipeline(TradeParamsUpdateHandler::new(env), Default::default())
-                    .await?;
-                indexer
-                    .concurrent_pipeline(VotesHandler::new(env), Default::default())
                     .await?;
             }
             Package::OrderbookMargin => {
@@ -232,9 +211,6 @@ async fn register_orderbook_packages(
                     .await?;
                 indexer
                     .concurrent_pipeline(ProtocolFeesIncreasedHandler::new(env), Default::default())
-                    .await?;
-                indexer
-                    .concurrent_pipeline(ReferralFeesClaimedHandler::new(env), Default::default())
                     .await?;
                 indexer
                     .concurrent_pipeline(DepositCollateralHandler::new(env), Default::default())

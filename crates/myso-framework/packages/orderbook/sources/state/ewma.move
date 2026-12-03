@@ -52,35 +52,47 @@ public(package) fun init_ewma_state(ctx: &TxContext): EWMAState {
 /// and the previous mean and variance using the EWMA formula.
 /// The alpha parameter controls the weight of the current gas price in the calculation.
 /// The mean and variance are updated in the state.
-public(package) fun update(self: &mut EWMAState, pool_id: ID, clock: &Clock, ctx: &TxContext) {
+/// The EWMA state execution will use after `update`, without writing it or emitting.
+public(package) fun preview(self: &EWMAState, clock: &Clock, ctx: &TxContext): EWMAState {
     let current_timestamp = clock.timestamp_ms();
     if (current_timestamp == self.last_updated_timestamp) {
-        return
+        return *self
     };
-    self.last_updated_timestamp = current_timestamp;
 
     let alpha = self.alpha;
     let one_minute_alpha = constants::float_scaling() - alpha;
     let gas_price = ctx.gas_price() * constants::float_scaling();
-
     let mean_new = math::mul(alpha, gas_price) + math::mul(one_minute_alpha, self.mean);
-
     let diff = if (gas_price > self.mean) {
         gas_price - self.mean
     } else {
         self.mean - gas_price
     };
     let diff_squared = math::mul(diff, diff);
-
     let variance_new = if (self.variance == 0) {
         diff_squared
     } else {
         math::mul(self.variance, one_minute_alpha) + math::mul(alpha, diff_squared)
     };
 
-    self.mean = mean_new;
-    self.variance = variance_new;
+    EWMAState {
+        mean: mean_new,
+        variance: variance_new,
+        alpha: self.alpha,
+        z_score_threshold: self.z_score_threshold,
+        additional_taker_fee: self.additional_taker_fee,
+        last_updated_timestamp: current_timestamp,
+        enabled: self.enabled,
+    }
+}
 
+public(package) fun update(self: &mut EWMAState, pool_id: ID, clock: &Clock, ctx: &TxContext) {
+    let current_timestamp = clock.timestamp_ms();
+    if (current_timestamp == self.last_updated_timestamp) {
+        return
+    };
+    let gas_price = ctx.gas_price() * constants::float_scaling();
+    *self = self.preview(clock, ctx);
     event::emit(EWMAUpdate {
         pool_id,
         gas_price,
@@ -139,6 +151,9 @@ public(package) fun disable(self: &mut EWMAState) {
 /// Applies the taker penalty based on the Z-score of the current gas price.
 /// If the gas price is below the mean, the taker fee is not applied.
 public(package) fun apply_taker_penalty(self: &EWMAState, taker_fee: u64, ctx: &TxContext): u64 {
+    if (taker_fee == 0) {
+        return 0
+    };
     let gas_price = ctx.gas_price() * constants::float_scaling();
     if (!self.enabled || gas_price < self.mean) {
         return taker_fee
@@ -178,4 +193,22 @@ public(package) fun enabled(self: &EWMAState): bool {
 
 public(package) fun last_updated_timestamp(self: &EWMAState): u64 {
     self.last_updated_timestamp
+}
+
+#[test_only]
+public fun set_observation_for_testing(self: &mut EWMAState, mean: u64, variance: u64) {
+    self.mean = mean;
+    self.variance = variance;
+}
+
+#[test]
+fun zero_taker_fee_is_not_increased() {
+    let hash = x"0000000000000000000000000000000000000000000000000000000000000000";
+    let ctx = tx_context::new(@0x1, hash, 0, 0, 0);
+    let mut state = init_ewma_state(&ctx);
+    state.enabled = true;
+    state.mean = 0;
+    state.z_score_threshold = 0;
+    state.additional_taker_fee = 1_000_000;
+    assert!(apply_taker_penalty(&state, 0, &ctx) == 0, 0);
 }

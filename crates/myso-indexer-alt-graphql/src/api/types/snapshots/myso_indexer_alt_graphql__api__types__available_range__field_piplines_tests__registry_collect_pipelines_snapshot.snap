@@ -794,6 +794,12 @@ CompositionAnalysis.monetizationStatus
 CompositionAnalysis.analysisJson
   => {}
 
+CompositionAnalysis.containsDerivatives
+  => {}
+
+CompositionAnalysis.containsUnresolvedAssets
+  => {}
+
 ConsensusAddressOwner.startVersion
   => {}
 
@@ -873,6 +879,9 @@ Delegate.termEnd
   => {}
 
 Delegate.isActive
+  => {}
+
+Delegate.voteGeneration
   => {}
 
 Delegate.sidedWinningProposals
@@ -974,25 +983,16 @@ DerivativeGraph.parentEdges
 DerivativeGraph.childEdges
   => {}
 
-DetectedAssetRelationship.proposalId
+DisabledLicenseOffer.templateVersionId
   => {}
 
-DetectedAssetRelationship.accusedPendingId
+DisabledLicenseOffer.usageClass
   => {}
 
-DetectedAssetRelationship.accusedAssetId
+DisabledLicenseOffer.disabledBy
   => {}
 
-DetectedAssetRelationship.originalAssetId
-  => {}
-
-DetectedAssetRelationship.similarityBps
-  => {}
-
-DetectedAssetRelationship.status
-  => {}
-
-DetectedAssetRelationship.detectedAt
+DisabledLicenseOffer.disabledAtMs
   => {}
 
 Display.output
@@ -2153,10 +2153,10 @@ MediaAsset.derivativeGraph
 MediaAsset.ancestry
   => {}
 
-MediaAsset.resolvedPolicy
+MediaAsset.disabledLicenseOffers
   => {}
 
-MediaAsset.detectedRelationships
+MediaAsset.resolvedPolicy
   => {}
 
 MediaAsset.rightsDisputesSubmitted
@@ -3302,6 +3302,12 @@ NominatedDelegate.nominationTime
 NominatedDelegate.status
   => {}
 
+NominatedDelegate.cycleId
+  => {}
+
+NominatedDelegate.rejectionVotes
+  => {}
+
 NominatedDelegate.submitterProfile
   => {}
 
@@ -3318,6 +3324,12 @@ NominatedDelegate.blockedBySubject
   => {}
 
 NominatedDelegate.viewerRatingVoteKind
+  => {}
+
+NomineeRejectionVote.delegateAddress
+  => {}
+
+NomineeRejectionVote.cycleId
   => {}
 
 Object.id
@@ -3861,6 +3873,9 @@ PlatformMembershipSummary.approvedBy
   => {}
 
 PlatformMembershipSummary.joinedAt
+  => {}
+
+PlatformMembershipSummary.firstJoinedAt
   => {}
 
 PlatformMembershipSummary.wantsDaoGovernance
@@ -6095,6 +6110,9 @@ Query.type
 Query.simulateTransaction
   => {}
 
+Query.verifySignature
+  => {}
+
 Query.verifyZkLoginSignature
   => {}
 
@@ -6408,6 +6426,12 @@ SharedInput.initialSharedVersion
   => {}
 
 SharedInput.mutable
+  => {}
+
+SignatureVerifyResult.success
+  => {}
+
+SignatureVerifyResult.error
   => {}
 
 SimulationResult.effects

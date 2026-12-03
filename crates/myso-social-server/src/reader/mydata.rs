@@ -11,7 +11,7 @@ use crate::error::SocialError;
 use crate::reader::types::{
     AccessAnalytics, AccessLogInfo, DailyRevenue, MyDataBasic, MyDataBroadPoolInfo,
     MyDataClaimInfo, MyDataConfigInfo, MyDataDistributionRoundInfo, MyDataHasAccessResponse,
-    MyDataListingSubPoolInfo, MyDataMerkleRootInfo, MyDataSnapshotAnchorInfo,
+    MyDataListingSubPoolInfo, MyDataMerkleRootInfo, MyDataOverview, MyDataSnapshotAnchorInfo,
     MyDataSnapshotEscrowInfo, MyDataStatsResponse, MyDataSubPoolInfo, PurchaseInfo, RevenueInfo,
     SubscriptionInfo,
 };
@@ -79,6 +79,24 @@ pub(crate) async fn list_mydata(
         .load::<MyDataBasic>(&mut conn)
         .await?;
     Ok(results)
+}
+
+/// Counts and volume for the MyData explore page.
+pub(crate) async fn get_mydata_overview(db: &Db, now_ms: i64) -> Result<MyDataOverview, SocialError> {
+    let mut conn = db.connect().await?;
+    let overview = diesel::sql_query(
+        "SELECT
+            (SELECT COUNT(*) FROM mydata_data) AS assets_created,
+            (SELECT COUNT(*) FROM mydata_purchases WHERE NOT revoked) AS total_sales,
+            (SELECT COUNT(*) FROM mydata_subscriptions
+              WHERE NOT revoked AND subscription_end > $1) AS active_subscriptions,
+            (SELECT COUNT(*) FROM mydata_broad_pools) AS data_packages,
+            (SELECT COALESCE(SUM(amount), 0)::bigint FROM mydata_revenue) AS total_revenue",
+    )
+    .bind::<BigInt, _>(now_ms)
+    .get_result::<MyDataOverview>(&mut conn)
+    .await?;
+    Ok(overview)
 }
 
 pub(crate) async fn get_mydata_configuration(

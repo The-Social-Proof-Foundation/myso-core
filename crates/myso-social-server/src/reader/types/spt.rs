@@ -430,3 +430,51 @@ pub struct SptRevenueRow {
     #[diesel(sql_type = Text)]
     pub transaction_id: String,
 }
+
+/// One wallet SPT position snapshot for portfolio history (`/spt/users/:address/position-history`).
+/// Before `start_ms` only each pool's latest snapshot is returned (the opening position).
+#[derive(Debug, Serialize, QueryableByName)]
+pub struct SptPositionHistoryRow {
+    #[diesel(sql_type = Text)]
+    pub pool_id: String,
+    #[diesel(sql_type = BigInt)]
+    pub time_ms: i64,
+    /// Nano-SPT held after this event.
+    #[serde(serialize_with = "json_string_i64::serialize")]
+    #[diesel(sql_type = BigInt)]
+    pub token_balance: i64,
+    /// MYSO mist still reserved toward this pool (reservation pools only carry value here).
+    #[serde(serialize_with = "json_string_i64::serialize")]
+    #[diesel(sql_type = BigInt)]
+    pub reservation_cost_myso: i64,
+    #[diesel(sql_type = Text)]
+    pub event_type: String,
+    #[diesel(sql_type = Text)]
+    pub transaction_id: String,
+    /// Profile / post id the pool belongs to; links a reservation to the pool it launches into.
+    #[diesel(sql_type = Text)]
+    pub associated_id: String,
+    /// True for a reservation pool key (valued as its reserved MYSO, never by a price).
+    #[diesel(sql_type = Bool)]
+    pub is_reservation_pool: bool,
+}
+
+/// Last bonding-curve price per pool per bucket (opening price first), MYSO mist per whole token.
+#[derive(Debug, Serialize, QueryableByName)]
+pub struct SptPositionPriceRow {
+    #[diesel(sql_type = Text)]
+    pub pool_id: String,
+    #[diesel(sql_type = BigInt)]
+    pub time_ms: i64,
+    #[serde(serialize_with = "json_string_i64::serialize")]
+    #[diesel(sql_type = BigInt)]
+    pub price: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SptPositionHistory {
+    pub positions: Vec<SptPositionHistoryRow>,
+    pub prices: Vec<SptPositionPriceRow>,
+    /// A row cap was hit; the oldest in-range rows are kept.
+    pub truncated: bool,
+}

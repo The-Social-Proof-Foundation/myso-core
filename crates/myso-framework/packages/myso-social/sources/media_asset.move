@@ -461,6 +461,8 @@ module social_contracts::media_asset {
     public struct MediaAssetEconomicsUpdatedEvent has copy, drop {
         media_asset_id: ID,
         economics_version: u64,
+        beneficiaries: vector<address>,
+        share_bps: vector<u64>,
         timestamp: u64,
     }
 
@@ -468,6 +470,8 @@ module social_contracts::media_asset {
         post_id: address,
         composition_status: u8,
         monetization_status: u8,
+        contains_derivatives: bool,
+        contains_unresolved_assets: bool,
         timestamp: u64,
     }
 
@@ -520,6 +524,183 @@ module social_contracts::media_asset {
             authorization_version: asset.authorization_version,
             usage_class,
         }
+    }
+
+    /// Builds a CompositionAnalysis from parallel primitive vectors (structs can't be pure PTB args).
+    public(package) fun composition_analysis_from_parts(
+        analyzed_at: u64,
+        usage_context: u8,
+        asset_ids: vector<ID>,
+        rights_versions: vector<u64>,
+        economics_versions: vector<u64>,
+        authorization_versions: vector<u64>,
+        usage_classes: vector<u8>,
+    ): CompositionAnalysis {
+        let len = vector::length(&asset_ids);
+        assert!(
+            vector::length(&rights_versions) == len &&
+                vector::length(&economics_versions) == len &&
+                vector::length(&authorization_versions) == len &&
+                vector::length(&usage_classes) == len,
+            EVersionMismatch,
+        );
+        let mut assets = vector::empty<AssetVersionCommitment>();
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(&mut assets, AssetVersionCommitment {
+                asset_id: *vector::borrow(&asset_ids, i),
+                rights_version: *vector::borrow(&rights_versions, i),
+                economics_version: *vector::borrow(&economics_versions, i),
+                authorization_version: *vector::borrow(&authorization_versions, i),
+                usage_class: *vector::borrow(&usage_classes, i),
+            });
+            i = i + 1;
+        };
+        CompositionAnalysis { analyzed_at, usage_context, assets }
+    }
+
+    /// Builds an optional RevenueManifest from parallel primitive vectors; empty input means none.
+    public(package) fun revenue_manifest_from_parts(
+        beneficiaries: vector<address>,
+        share_bps: vector<u64>,
+        source_asset_ids: vector<Option<ID>>,
+        payout_modes: vector<u8>,
+    ): Option<RevenueManifest> {
+        let len = vector::length(&beneficiaries);
+        assert!(
+            vector::length(&share_bps) == len &&
+                vector::length(&source_asset_ids) == len &&
+                vector::length(&payout_modes) == len,
+            EInvalidManifest,
+        );
+        if (len == 0) {
+            return option::none()
+        };
+        let mut entries = vector::empty<ManifestEntry>();
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(&mut entries, ManifestEntry {
+                beneficiary: *vector::borrow(&beneficiaries, i),
+                share_bps: *vector::borrow(&share_bps, i),
+                source_asset_id: *vector::borrow(&source_asset_ids, i),
+                payout_mode: *vector::borrow(&payout_modes, i),
+            });
+            i = i + 1;
+        };
+        option::some(RevenueManifest { entries })
+    }
+
+    /// Claim list from parallel primitive vectors. Struct values cannot be pure transaction arguments.
+    public(package) fun claims_from_parts(
+        claim_types: vector<u8>,
+        claimants: vector<address>,
+        asset_ids: vector<Option<ID>>,
+        rights_masks: vector<u64>,
+        scopes: vector<u8>,
+        verification_statuses: vector<u8>,
+        evidence_commitments: vector<Option<vector<u8>>>,
+    ): vector<Claim> {
+        let len = vector::length(&claim_types);
+        assert!(
+            vector::length(&claimants) == len
+                && vector::length(&asset_ids) == len
+                && vector::length(&rights_masks) == len
+                && vector::length(&scopes) == len
+                && vector::length(&verification_statuses) == len
+                && vector::length(&evidence_commitments) == len,
+            EInvalidClaim,
+        );
+        let mut claims = vector::empty<Claim>();
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(
+                &mut claims,
+                Claim {
+                    claim_type: *vector::borrow(&claim_types, i),
+                    claimant: *vector::borrow(&claimants, i),
+                    asset_id: *vector::borrow(&asset_ids, i),
+                    rights_mask: *vector::borrow(&rights_masks, i),
+                    scope: *vector::borrow(&scopes, i),
+                    verification_status: *vector::borrow(&verification_statuses, i),
+                    evidence_commitment: *vector::borrow(&evidence_commitments, i),
+                },
+            );
+            i = i + 1;
+        };
+        claims
+    }
+
+    /// Usage-grant list from parallel primitive vectors.
+    public(package) fun usage_grants_from_parts(
+        usage_classes: vector<u8>,
+        granted_rights: vector<u64>,
+        license_types: vector<u8>,
+        compensation_types: vector<u8>,
+        compensation_bps: vector<u64>,
+        attribution_required: vector<bool>,
+        derivatives_permitted: vector<bool>,
+        commercial_use_permitted: vector<bool>,
+        effective_from: vector<u64>,
+        expires_at: vector<Option<u64>>,
+        revocable: vector<bool>,
+    ): vector<UsageGrant> {
+        let len = vector::length(&usage_classes);
+        assert!(
+            vector::length(&granted_rights) == len
+                && vector::length(&license_types) == len
+                && vector::length(&compensation_types) == len
+                && vector::length(&compensation_bps) == len
+                && vector::length(&attribution_required) == len
+                && vector::length(&derivatives_permitted) == len
+                && vector::length(&commercial_use_permitted) == len
+                && vector::length(&effective_from) == len
+                && vector::length(&expires_at) == len
+                && vector::length(&revocable) == len,
+            EInvalidManifest,
+        );
+        let mut grants = vector::empty<UsageGrant>();
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(
+                &mut grants,
+                UsageGrant {
+                    usage_class: *vector::borrow(&usage_classes, i),
+                    granted_rights: *vector::borrow(&granted_rights, i),
+                    license_type: *vector::borrow(&license_types, i),
+                    compensation_type: *vector::borrow(&compensation_types, i),
+                    compensation_bps: *vector::borrow(&compensation_bps, i),
+                    attribution_required: *vector::borrow(&attribution_required, i),
+                    derivatives_permitted: *vector::borrow(&derivatives_permitted, i),
+                    commercial_use_permitted: *vector::borrow(&commercial_use_permitted, i),
+                    effective_from: *vector::borrow(&effective_from, i),
+                    expires_at: *vector::borrow(&expires_at, i),
+                    revocable: *vector::borrow(&revocable, i),
+                },
+            );
+            i = i + 1;
+        };
+        grants
+    }
+
+    public(package) fun beneficiary_splits_from_parts(
+        beneficiaries: vector<address>,
+        share_bps: vector<u64>,
+    ): vector<BeneficiarySplit> {
+        let len = vector::length(&beneficiaries);
+        assert!(vector::length(&share_bps) == len, EInvalidManifest);
+        let mut splits = vector::empty<BeneficiarySplit>();
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(
+                &mut splits,
+                BeneficiarySplit {
+                    beneficiary: *vector::borrow(&beneficiaries, i),
+                    share_bps: *vector::borrow(&share_bps, i),
+                },
+            );
+            i = i + 1;
+        };
+        splits
     }
 
     public(package) fun assert_valid_usage_class(usage_class: u8) {
@@ -1542,8 +1723,21 @@ module social_contracts::media_asset {
         event::emit(MediaAssetEconomicsUpdatedEvent {
             media_asset_id: object::id(asset),
             economics_version: asset.economics_version,
+            beneficiaries: beneficiaries_from_splits(&asset.beneficiary_splits),
+            share_bps: split_share_bps(&asset.beneficiary_splits),
             timestamp: clock::timestamp_ms(clock),
         });
+    }
+
+    fun split_share_bps(splits: &vector<BeneficiarySplit>): vector<u64> {
+        let mut out = vector::empty<u64>();
+        let len = vector::length(splits);
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(&mut out, vector::borrow(splits, i).share_bps);
+            i = i + 1;
+        };
+        out
     }
 
     /// Rights controller, license authority, verified beneficiary, or creator: update economics.
@@ -1563,6 +1757,8 @@ module social_contracts::media_asset {
         event::emit(MediaAssetEconomicsUpdatedEvent {
             media_asset_id: object::id(asset),
             economics_version: asset.economics_version,
+            beneficiaries: beneficiaries_from_splits(&asset.beneficiary_splits),
+            share_bps: split_share_bps(&asset.beneficiary_splits),
             timestamp: clock::timestamp_ms(clock),
         });
     }
@@ -1862,12 +2058,16 @@ module social_contracts::media_asset {
         post_id: address,
         composition_status: u8,
         monetization_status: u8,
+        contains_derivatives: bool,
+        contains_unresolved_assets: bool,
         timestamp: u64,
     ) {
         event::emit(PostCompositionAnalyzedEvent {
             post_id,
             composition_status,
             monetization_status,
+            contains_derivatives,
+            contains_unresolved_assets,
             timestamp,
         });
     }
@@ -2593,31 +2793,6 @@ module social_contracts::media_asset {
         object::id(pending)
     }
 
-    /// Oracle-gated parent edge add for Phase 5 discovery finalize.
-    public(package) fun add_derivative_parent_edge_to_pending_oracle(
-        pending: &mut PendingDerivativeAsset,
-        parent: &MediaAsset,
-        license_instance: &LicenseInstance,
-        template_version: &LicenseTemplateVersion,
-        relationship_type: u8,
-        evidence_commitment: Option<vector<u8>>,
-        oracle: address,
-        clock: &Clock,
-        ctx: &TxContext,
-    ) {
-        assert!(tx_context::sender(ctx) == oracle, EUnauthorized);
-        add_derivative_parent_edge_to_pending_inner(
-            pending,
-            parent,
-            license_instance,
-            template_version,
-            relationship_type,
-            evidence_commitment,
-            clock,
-            ctx,
-        );
-    }
-
     /// Finalize a pending asset as an original/root work (requires zero parent edges).
     public entry fun finalize_pending_as_original(
         pending: PendingDerivativeAsset,
@@ -2933,6 +3108,36 @@ module social_contracts::media_asset {
             usage_context,
             assets: vector[],
         }
+    }
+
+    #[test_only]
+    public fun composition_analysis_matches_assets_for_testing(
+        analysis: &CompositionAnalysis,
+        assets: &vector<ID>,
+    ): bool {
+        composition_analysis_matches_assets(analysis, assets)
+    }
+
+    #[test_only]
+    public fun test_composition_analysis_for_assets(
+        analyzed_at: u64,
+        usage_context: u8,
+        asset_ids: vector<ID>,
+    ): CompositionAnalysis {
+        let mut assets = vector::empty<AssetVersionCommitment>();
+        let len = vector::length(&asset_ids);
+        let mut i = 0;
+        while (i < len) {
+            vector::push_back(&mut assets, AssetVersionCommitment {
+                asset_id: *vector::borrow(&asset_ids, i),
+                rights_version: 1,
+                economics_version: 1,
+                authorization_version: 1,
+                usage_class: usage_social_post(),
+            });
+            i = i + 1;
+        };
+        CompositionAnalysis { analyzed_at, usage_context, assets }
     }
 
     #[test_only]

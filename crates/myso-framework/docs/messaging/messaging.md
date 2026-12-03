@@ -130,6 +130,7 @@ Messaging-specific:
 <b>use</b> <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry">messaging::group_handle_registry</a>;
 <b>use</b> <a href="../messaging/group_leaver.md#messaging_group_leaver">messaging::group_leaver</a>;
 <b>use</b> <a href="../messaging/group_manager.md#messaging_group_manager">messaging::group_manager</a>;
+<b>use</b> <a href="../messaging/kem_key.md#messaging_kem_key">messaging::kem_key</a>;
 <b>use</b> <a href="../messaging/message_log.md#messaging_message_log">messaging::message_log</a>;
 <b>use</b> <a href="../messaging/messaging_config.md#messaging_messaging_config">messaging::messaging_config</a>;
 <b>use</b> <a href="../messaging/metadata.md#messaging_metadata">messaging::metadata</a>;
@@ -943,8 +944,10 @@ A normal user transaction aborts because the sender is not <code>@0x0</code>.
     <b>let</b> <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry">group_handle_registry</a> = <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_new">group_handle_registry::new</a>(&<b>mut</b> namespace.id, ctx);
     <b>let</b> paid_messaging_registry = <a href="../messaging/paid_messaging_policy.md#messaging_paid_messaging_policy_new">paid_messaging_policy::new</a>(&<b>mut</b> namespace.id, ctx);
     <b>let</b> <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry">mls_device_registry</a> = <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_new">mls_device_registry::new</a>(&<b>mut</b> namespace.id, ctx);
+    <b>let</b> kem_key_registry = <a href="../messaging/kem_key.md#messaging_kem_key_new">kem_key::new</a>(&<b>mut</b> namespace.id, ctx);
     transfer::share_object(namespace);
     <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry">mls_device_registry</a>.share();
+    kem_key_registry.share();
     <a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>.share();
     <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>.share();
     <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry">group_handle_registry</a>.share();

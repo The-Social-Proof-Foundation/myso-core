@@ -23,6 +23,8 @@ pub const EVENT_TYPE_CONFLICT: &str = "conflict";
 pub const EVENT_TYPE_CREATOR_IDENTITY_WALLET_LINKED: &str = "creator_identity_wallet_linked";
 pub const EVENT_TYPE_RESERVED_USERNAME_ADOPTED: &str = "reserved_username_adopted";
 pub const EVENT_TYPE_RESERVED_USERNAME_RELEASED: &str = "reserved_username_released";
+pub const EVENT_TYPE_TRANSFER_PROPOSED: &str = "transfer_proposed";
+pub const EVENT_TYPE_TRANSFER_ACCEPTED: &str = "transfer_accepted";
 
 pub const VAULT_CLAIM_KIND_STANDARD: &str = "standard";
 pub const VAULT_CLAIM_KIND_JOIN_REFERRAL: &str = "join_referral";

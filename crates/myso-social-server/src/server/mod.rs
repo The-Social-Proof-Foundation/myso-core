@@ -48,7 +48,10 @@ async fn ai_credit_read_auth_middleware(
         .headers()
         .get("x-internal-sync-secret")
         .and_then(|value| value.to_str().ok());
-    if expected.as_deref().is_some_and(|secret| !secret.is_empty() && supplied == Some(secret)) {
+    if expected
+        .as_deref()
+        .is_some_and(|secret| !secret.is_empty() && supplied == Some(secret))
+    {
         return next.run(request).await;
     }
     wallet_auth_middleware(axum::extract::State(state), request, next).await
@@ -57,13 +60,18 @@ async fn ai_credit_read_auth_middleware(
 fn ai_credit_read_routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
     use handlers::{
         get_account_memory_usage, get_ai_spend_reservation, get_profile_ai_credit_balance,
-        list_ai_credit_usage_history, list_ai_spend_reservations,
-        list_profile_spend_approvals,
+        list_ai_credit_usage_history, list_ai_spend_reservations, list_profile_spend_approvals,
     };
 
     Router::new()
-        .route("/memory-accounts/:accountId/usage-stats", get(get_account_memory_usage))
-        .route("/profiles/:address/ai-credit", get(get_profile_ai_credit_balance))
+        .route(
+            "/memory-accounts/:accountId/usage-stats",
+            get(get_account_memory_usage),
+        )
+        .route(
+            "/profiles/:address/ai-credit",
+            get(get_profile_ai_credit_balance),
+        )
         .route(
             "/profiles/:address/ai-credit/approvals",
             get(list_profile_spend_approvals),
@@ -168,12 +176,23 @@ pub struct GovernanceDelegateGetQuery {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct GovernanceDelegateRatingsQuery {
+    pub governance_registry_id: String,
+    pub vote_generation: i64,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct GovernanceNomineeQuery {
     pub limit: Option<i64>,
     pub offset: Option<i64>,
     pub platform_id: Option<String>,
     pub registry_type: Option<i16>,
     pub status: Option<i16>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GovernanceNomineeRejectionQuery {
+    pub governance_registry_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -476,12 +495,16 @@ pub async fn run_server(
 
 fn enterprise_dashboard_routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
     use handlers::{
-        get_organization_statistics, list_org_invitations, list_org_memory_permissions, list_org_role_assignments,
-        list_org_roles, list_org_spend_approvals, list_org_spend_breakdown,
+        get_organization_statistics, list_org_invitations, list_org_memory_permissions,
+        list_org_role_assignments, list_org_roles, list_org_spend_approvals,
+        list_org_spend_breakdown,
     };
 
     Router::new()
-        .route("/organizations/:id/statistics", get(get_organization_statistics))
+        .route(
+            "/organizations/:id/statistics",
+            get(get_organization_statistics),
+        )
         .route(
             "/organizations/:id/memory-permissions",
             get(list_org_memory_permissions),
@@ -888,6 +911,7 @@ fn make_router(state: Arc<AppState>) -> Router {
         .route("/subscription-analytics", get(get_subscription_analytics))
         .route("/service-performance", get(get_service_performance))
         .route("/mydata", get(list_mydata))
+        .route("/mydata/overview", get(get_mydata_overview))
         .route("/mydata/configuration", get(get_mydata_configuration))
         .route("/mydata/popular", get(get_popular_mydata))
         .route("/mydata/broad-pools", get(list_mydata_broad_pools))
@@ -951,6 +975,7 @@ fn make_router(state: Arc<AppState>) -> Router {
         )
         .route("/creators/:id/mydata", get(get_creator_mydata))
         .route("/insurance/configuration", get(get_insurance_config))
+        .route("/insurance/stats", get(get_insurance_stats))
         .route("/insurance/vaults", get(list_insurance_vaults))
         .route("/insurance/vaults/:vault_id", get(get_insurance_vault))
         .route(
@@ -977,6 +1002,8 @@ fn make_router(state: Arc<AppState>) -> Router {
             "/spot/markets/:market_id/expired-creator-payouts",
             get(list_expired_spot_creator_payouts),
         )
+        .route("/spot/stats", get(get_spot_stats))
+        .route("/spot/records", get(list_spot_records))
         .route("/spot/contested-records", get(list_contested_spot_records))
         .route("/spot/records/:post_id", get(get_spot_record))
         .route("/spot/records/:post_id/bets", get(list_spot_bets))
@@ -1006,6 +1033,10 @@ fn make_router(state: Arc<AppState>) -> Router {
         .route(
             "/spt/users/:address/positions/metrics",
             get(get_spt_user_position_metrics),
+        )
+        .route(
+            "/spt/users/:address/position-history",
+            get(get_spt_user_position_history),
         )
         .route(
             "/spt/users/:address/positions/:poolId/timeseries",
@@ -1144,6 +1175,10 @@ fn make_router(state: Arc<AppState>) -> Router {
             get(get_governance_delegate_ratings),
         )
         .route("/governance/nominees", get(list_governance_nominees))
+        .route(
+            "/governance/nominees/:address/rejections",
+            get(list_governance_nominee_rejections),
+        )
         .route("/governance/registries", get(list_governance_registries))
         .route(
             "/governance/registries/platform/:platform_id",

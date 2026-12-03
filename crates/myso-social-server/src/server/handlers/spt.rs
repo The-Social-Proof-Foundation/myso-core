@@ -220,6 +220,29 @@ pub async fn get_spt_user_position_metrics(
 }
 
 #[derive(serde::Deserialize)]
+pub struct PositionHistoryQuery {
+    pub start_ms: Option<i64>,
+    pub step_ms: Option<i64>,
+}
+
+/// SPT positions and prices since `start_ms` for the wallet portfolio chart.
+pub async fn get_spt_user_position_history(
+    State(state): State<Arc<AppState>>,
+    Path(address): Path<String>,
+    Query(q): Query<PositionHistoryQuery>,
+) -> Result<Json<crate::reader::SptPositionHistory>, SocialError> {
+    let data = state
+        .reader
+        .get_spt_user_position_history(
+            &address.to_lowercase(),
+            q.start_ms.unwrap_or(0).max(0),
+            q.step_ms.unwrap_or(0).max(0),
+        )
+        .await?;
+    Ok(Json(data))
+}
+
+#[derive(serde::Deserialize)]
 pub struct TimeseriesQuery {
     pub window: Option<String>,
 }

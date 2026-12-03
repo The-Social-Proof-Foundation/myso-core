@@ -8,7 +8,7 @@ use serde::Deserialize;
 use super::common;
 use super::SocialEventRow;
 use myso_indexer_alt_social_schema::models::{
-    NewDetectedAssetRelationship, NewLicenseInstance, NewLicenseTemplateVersion, NewMediaAsset,
+    NewLicenseInstance, NewLicenseTemplateVersion, NewMediaAsset, NewMediaAssetLicenseOfferDisable,
     NewMediaAssetAncestrySnapshot, NewMediaAssetDerivativeEdge, NewMediaAssetResolvedObligation,
     NewMediaAssetResolvedPolicy,
 };
@@ -72,6 +72,48 @@ struct OriginalAssetFinalizedEvent {
     pending_id: String,
     child_asset_id: String,
     identity: MediaAssetIdentity,
+    #[serde(deserialize_with = "super::poc::deserialize_u64")]
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct DerivativeRelationshipAddedEvent {
+    pending_id: String,
+    parent_asset_id: String,
+    relationship_id: serde_json::Value,
+    relationship_type: u8,
+    license_instance_id: String,
+    template_version_id: String,
+    parent_share_bps: serde_json::Value,
+    #[serde(deserialize_with = "super::poc::deserialize_u64")]
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct AncestryUpdatedEvent {
+    pending_id: String,
+    ancestry_version: serde_json::Value,
+    ancestor_ids: Vec<serde_json::Value>,
+    #[serde(default)]
+    ancestry_hash: Option<serde_json::Value>,
+    #[serde(deserialize_with = "super::poc::deserialize_u64")]
+    timestamp: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaAssetEconomicsUpdatedEvent {
+    media_asset_id: String,
+    economics_version: serde_json::Value,
+    #[serde(default)]
+    beneficiary_splits: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaAssetLicenseOfferDisabledEvent {
+    licensor_asset_id: String,
+    template_version_id: String,
+    usage_class: u8,
+    disabled_by: String,
     #[serde(deserialize_with = "super::poc::deserialize_u64")]
     timestamp: u64,
 }
@@ -210,12 +252,17 @@ pub fn handle_graph_media_asset_event(
                 .map(|b| hex::encode(b));
             let ancestor_ids: Vec<String> =
                 ev.ancestor_ids.iter().filter_map(id_from_json).collect();
-            let mut rows = vec![SocialEventRow::MediaAsset(new_media_asset_from_identity(
-                ev.child_asset_id.clone(),
-                &ev.identity,
-                &tx_id,
-                ev.timestamp,
-            )?)];
+            let mut rows = vec![
+                SocialEventRow::MediaAssetPendingGraphCleared {
+                    pending_id: ev.pending_id.clone(),
+                },
+                SocialEventRow::MediaAsset(new_media_asset_from_identity(
+                    ev.child_asset_id.clone(),
+                    &ev.identity,
+                    &tx_id,
+                    ev.timestamp,
+                )?),
+            ];
             rows.push(SocialEventRow::MediaAssetAncestrySnapshot(
                 NewMediaAssetAncestrySnapshot {
                     media_asset_id: ev.child_asset_id.clone(),
@@ -264,13 +311,112 @@ pub fn handle_graph_media_asset_event(
             if ev.child_asset_id.is_empty() || ev.pending_id.is_empty() {
                 return None;
             }
-            Some(vec![SocialEventRow::MediaAsset(
-                new_media_asset_from_identity(
+            Some(vec![
+                SocialEventRow::MediaAssetPendingGraphCleared {
+                    pending_id: ev.pending_id,
+                },
+                SocialEventRow::MediaAsset(new_media_asset_from_identity(
                     ev.child_asset_id,
                     &ev.identity,
                     &tx_id,
                     ev.timestamp,
-                )?,
+                )?),
+            ])
+        }
+        // Edges and ancestry recorded while the asset is still pending are keyed by the pending
+        // id; the finalize event above replaces them with the child asset's own rows.
+        "DerivativeRelationshipAddedEvent" => {
+            let ev: DerivativeRelationshipAddedEvent = common::deserialize_social_event_json(
+                "media_asset",
+                event_name,
+                event_id,
+                data,
+                "DerivativeRelationshipAddedEvent parse failed",
+            )?;
+            if ev.pending_id.is_empty() || ev.parent_asset_id.is_empty() {
+                return None;
+            }
+            Some(vec![SocialEventRow::MediaAssetDerivativeEdge(
+                NewMediaAssetDerivativeEdge {
+                    child_asset_id: ev.pending_id,
+                    parent_asset_id: ev.parent_asset_id,
+                    relationship_id: u64_from_json(&ev.relationship_id)? as i64,
+                    relationship_type: i16::from(ev.relationship_type),
+                    license_instance_id: ev.license_instance_id,
+                    template_version_id: ev.template_version_id,
+                    parent_share_bps: u64_from_json(&ev.parent_share_bps)? as i64,
+                    ancestry_version: 0,
+                    transaction_id: tx_id,
+                    time: chain_time(ev.timestamp),
+                },
+            )])
+        }
+        "AncestryUpdatedEvent" => {
+            let ev: AncestryUpdatedEvent = common::deserialize_social_event_json(
+                "media_asset",
+                event_name,
+                event_id,
+                data,
+                "AncestryUpdatedEvent parse failed",
+            )?;
+            if ev.pending_id.is_empty() {
+                return None;
+            }
+            let ancestor_ids: Vec<String> =
+                ev.ancestor_ids.iter().filter_map(id_from_json).collect();
+            Some(vec![SocialEventRow::MediaAssetAncestrySnapshot(
+                NewMediaAssetAncestrySnapshot {
+                    media_asset_id: ev.pending_id,
+                    ancestry_version: u64_from_json(&ev.ancestry_version)? as i64,
+                    ancestor_ids: serde_json::json!(ancestor_ids),
+                    ancestry_hash: ev
+                        .ancestry_hash
+                        .as_ref()
+                        .and_then(bytes_from_json)
+                        .map(hex::encode),
+                    transaction_id: tx_id,
+                    time: chain_time(ev.timestamp),
+                },
+            )])
+        }
+        "MediaAssetEconomicsUpdatedEvent" => {
+            let ev: MediaAssetEconomicsUpdatedEvent = common::deserialize_social_event_json(
+                "media_asset",
+                event_name,
+                event_id,
+                data,
+                "MediaAssetEconomicsUpdatedEvent parse failed",
+            )?;
+            if ev.media_asset_id.is_empty() {
+                return None;
+            }
+            Some(vec![SocialEventRow::MediaAssetEconomicsUpdate {
+                media_asset_id: ev.media_asset_id,
+                economics_version: u64_from_json(&ev.economics_version)? as i64,
+                beneficiary_splits: ev.beneficiary_splits.unwrap_or(serde_json::json!([])),
+            }])
+        }
+        "MediaAssetLicenseOfferDisabledEvent" => {
+            let ev: MediaAssetLicenseOfferDisabledEvent = common::deserialize_social_event_json(
+                "media_asset",
+                event_name,
+                event_id,
+                data,
+                "MediaAssetLicenseOfferDisabledEvent parse failed",
+            )?;
+            if ev.licensor_asset_id.is_empty() || ev.template_version_id.is_empty() {
+                return None;
+            }
+            Some(vec![SocialEventRow::MediaAssetLicenseOfferDisable(
+                NewMediaAssetLicenseOfferDisable {
+                    licensor_asset_id: ev.licensor_asset_id,
+                    template_version_id: ev.template_version_id,
+                    usage_class: i16::from(ev.usage_class),
+                    disabled_by: ev.disabled_by,
+                    disabled_at_ms: ev.timestamp as i64,
+                    transaction_id: tx_id,
+                    time: chain_time(ev.timestamp),
+                },
             )])
         }
         "ResolvedPolicyUpdatedEvent" => {
@@ -336,205 +482,6 @@ pub fn handle_graph_media_asset_event(
                     transaction_id: tx_id,
                     time: chain_time(ev.timestamp),
                 },
-            )])
-        }
-        _ => None,
-    }
-}
-
-const DETECTED_STATUS_PROPOSED: i16 = 0;
-const DETECTED_STATUS_ACCEPTED: i16 = 1;
-const DETECTED_STATUS_REJECTED: i16 = 2;
-const DETECTED_STATUS_FINALIZED: i16 = 3;
-
-#[derive(Debug, Deserialize)]
-struct DetectedRelationshipProposedEvent {
-    proposal_id: String,
-    accused_pending_id: String,
-    original_asset_id: String,
-    similarity_bps: serde_json::Value,
-    #[serde(default)]
-    evidence_commitment: Option<serde_json::Value>,
-    detected_by: String,
-    #[serde(deserialize_with = "super::poc::deserialize_u64")]
-    timestamp: u64,
-}
-
-#[derive(Debug, Deserialize)]
-struct DetectedRelationshipStatusEvent {
-    proposal_id: String,
-    accused_pending_id: String,
-    original_asset_id: String,
-    similarity_bps: serde_json::Value,
-    #[serde(default)]
-    evidence_commitment: Option<serde_json::Value>,
-    detected_by: String,
-    #[serde(deserialize_with = "super::poc::deserialize_u64")]
-    timestamp: u64,
-}
-
-#[derive(Debug, Deserialize)]
-struct RelationshipFinalizedEvent {
-    proposal_id: String,
-    accused_pending_id: String,
-    child_asset_id: String,
-    #[serde(default)]
-    parent_asset_id: Option<String>,
-    #[serde(default)]
-    original_asset_id: Option<String>,
-    #[serde(default)]
-    similarity_bps: Option<serde_json::Value>,
-    #[serde(default)]
-    detected_by: Option<String>,
-    #[serde(deserialize_with = "super::poc::deserialize_u64")]
-    timestamp: u64,
-}
-
-fn new_detected_relationship(
-    proposal_id: String,
-    accused_pending_id: String,
-    accused_asset_id: Option<String>,
-    original_asset_id: String,
-    similarity_bps: i64,
-    evidence_commitment: Option<Vec<u8>>,
-    detected_by: String,
-    detected_at: i64,
-    status: i16,
-    tx_id: &str,
-    timestamp: u64,
-) -> SocialEventRow {
-    SocialEventRow::DetectedAssetRelationship(NewDetectedAssetRelationship {
-        proposal_id,
-        accused_pending_id,
-        accused_asset_id,
-        original_asset_id,
-        similarity_bps,
-        evidence_commitment,
-        detected_by,
-        detected_at,
-        status,
-        transaction_id: tx_id.to_string(),
-        time: chain_time(timestamp),
-    })
-}
-
-pub fn handle_discovery_event(
-    event_name: &str,
-    data: &serde_json::Value,
-    event_id: &str,
-    tx_sender: Option<&str>,
-) -> Option<Vec<SocialEventRow>> {
-    let tx_id = transaction_id_from_event_id(event_id);
-    match event_name {
-        "DetectedRelationshipProposedEvent" => {
-            let ev: DetectedRelationshipProposedEvent = common::deserialize_social_event_json(
-                "proof_of_creativity",
-                event_name,
-                event_id,
-                data,
-                "DetectedRelationshipProposedEvent parse failed",
-            )?;
-            let similarity_bps = u64_from_json(&ev.similarity_bps)? as i64;
-            let evidence = ev.evidence_commitment.as_ref().and_then(bytes_from_json);
-            let detected_by = if ev.detected_by.is_empty() {
-                tx_sender.unwrap_or("unknown").to_string()
-            } else {
-                ev.detected_by
-            };
-            Some(vec![new_detected_relationship(
-                ev.proposal_id,
-                ev.accused_pending_id,
-                None,
-                ev.original_asset_id,
-                similarity_bps,
-                evidence,
-                detected_by,
-                ev.timestamp as i64,
-                DETECTED_STATUS_PROPOSED,
-                &tx_id,
-                ev.timestamp,
-            )])
-        }
-        "DetectedRelationshipAcceptedEvent" => {
-            let ev: DetectedRelationshipStatusEvent = common::deserialize_social_event_json(
-                "proof_of_creativity",
-                event_name,
-                event_id,
-                data,
-                "DetectedRelationshipAcceptedEvent parse failed",
-            )?;
-            let similarity_bps = u64_from_json(&ev.similarity_bps)? as i64;
-            let evidence = ev.evidence_commitment.as_ref().and_then(bytes_from_json);
-            Some(vec![new_detected_relationship(
-                ev.proposal_id,
-                ev.accused_pending_id,
-                None,
-                ev.original_asset_id,
-                similarity_bps,
-                evidence,
-                ev.detected_by,
-                ev.timestamp as i64,
-                DETECTED_STATUS_ACCEPTED,
-                &tx_id,
-                ev.timestamp,
-            )])
-        }
-        "DetectedRelationshipRejectedEvent" => {
-            let ev: DetectedRelationshipStatusEvent = common::deserialize_social_event_json(
-                "proof_of_creativity",
-                event_name,
-                event_id,
-                data,
-                "DetectedRelationshipRejectedEvent parse failed",
-            )?;
-            let similarity_bps = u64_from_json(&ev.similarity_bps)? as i64;
-            let evidence = ev.evidence_commitment.as_ref().and_then(bytes_from_json);
-            Some(vec![new_detected_relationship(
-                ev.proposal_id,
-                ev.accused_pending_id,
-                None,
-                ev.original_asset_id,
-                similarity_bps,
-                evidence,
-                ev.detected_by,
-                ev.timestamp as i64,
-                DETECTED_STATUS_REJECTED,
-                &tx_id,
-                ev.timestamp,
-            )])
-        }
-        "RelationshipFinalizedEvent" => {
-            let ev: RelationshipFinalizedEvent = common::deserialize_social_event_json(
-                "proof_of_creativity",
-                event_name,
-                event_id,
-                data,
-                "RelationshipFinalizedEvent parse failed",
-            )?;
-            let original_asset_id = ev
-                .original_asset_id
-                .or(ev.parent_asset_id)
-                .unwrap_or_default();
-            let similarity_bps = ev
-                .similarity_bps
-                .as_ref()
-                .and_then(u64_from_json)
-                .unwrap_or(0) as i64;
-            let detected_by = ev
-                .detected_by
-                .unwrap_or_else(|| tx_sender.unwrap_or("unknown").to_string());
-            Some(vec![new_detected_relationship(
-                ev.proposal_id,
-                ev.accused_pending_id,
-                Some(ev.child_asset_id),
-                original_asset_id,
-                similarity_bps,
-                None,
-                detected_by,
-                ev.timestamp as i64,
-                DETECTED_STATUS_FINALIZED,
-                &tx_id,
-                ev.timestamp,
             )])
         }
         _ => None,

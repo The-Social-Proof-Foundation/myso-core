@@ -24,7 +24,8 @@ use crate::governance::{
     get_proposal_anonymous_votes, get_proposal_by_id, get_proposal_community_votes,
     get_proposal_community_votes_count, get_proposal_decryption_failures,
     get_proposal_delegate_votes, get_proposal_reward_distributions, list_delegates,
-    list_governance_events, list_governance_registries, list_nominated_delegates, list_proposals,
+    list_governance_events, list_governance_registries, list_live_nominee_rejections,
+    list_nominated_delegates, list_proposals,
 };
 use crate::insurance::{
     get_insurance_config, get_insurance_coverage_route, get_insurance_policy,
@@ -43,7 +44,7 @@ use crate::media_asset::{
 };
 use crate::media_asset_graph::{
     get_ancestry_snapshot, get_resolved_policy, list_derivative_edges_for_child,
-    list_derivative_edges_for_parent, list_detected_relationships, list_resolved_obligations,
+    list_derivative_edges_for_parent, list_disabled_license_offers, list_resolved_obligations,
 };
 use crate::memory::SubAgentListResult;
 use crate::memory::get_memory_config as fetch_memory_config;
@@ -447,6 +448,14 @@ impl SocialPgReader {
     ) -> anyhow::Result<Option<MemoryAccountRow>> {
         let mut conn = self.connect().await?;
         crate::memory::get_memory_account_by_owner(&mut conn, owner, &self.metrics).await
+    }
+
+    pub async fn get_memory_account_usage(
+        &self,
+        account_id: &str,
+    ) -> anyhow::Result<crate::memory::MemoryAccountUsageRow> {
+        let mut conn = self.connect().await?;
+        crate::memory::get_memory_account_usage(&mut conn, account_id, &self.metrics).await
     }
 
     pub async fn get_ai_credit_balance_by_owner(
@@ -1181,6 +1190,23 @@ impl SocialPgReader {
         .await
     }
 
+    pub async fn list_live_nominee_rejections(
+        &self,
+        governance_registry_id: &str,
+        nominee_address: &str,
+        cycle_id: i64,
+    ) -> anyhow::Result<Vec<crate::governance::NomineeRejectionVoteRow>> {
+        let mut conn = self.connect().await?;
+        list_live_nominee_rejections(
+            &mut conn,
+            governance_registry_id,
+            nominee_address,
+            cycle_id,
+            &self.metrics,
+        )
+        .await
+    }
+
     /// Get profiles blocked by this user.
     pub async fn get_blocked_profiles(
         &self,
@@ -1892,15 +1918,13 @@ impl SocialPgReader {
         list_resolved_obligations(&mut conn, media_asset_id, policy_version, &self.metrics).await
     }
 
-    /// Detected remix relationships involving an asset or pending id.
-    pub async fn list_detected_relationships(
+    /// License offers the licensor disabled for an asset (absent offers remain available).
+    pub async fn list_disabled_license_offers(
         &self,
-        asset_id: &str,
-        limit: i64,
-        offset: i64,
-    ) -> anyhow::Result<Vec<crate::DetectedRelationshipRow>> {
+        licensor_asset_id: &str,
+    ) -> anyhow::Result<Vec<crate::LicenseOfferDisableRow>> {
         let mut conn = self.connect().await?;
-        list_detected_relationships(&mut conn, asset_id, limit, offset, &self.metrics).await
+        list_disabled_license_offers(&mut conn, licensor_asset_id, &self.metrics).await
     }
 
     pub async fn list_license_templates_for_asset(
@@ -3230,9 +3254,18 @@ impl SocialPgReader {
     pub async fn get_delegate_ratings(
         &self,
         address: &str,
+        governance_registry_id: &str,
+        vote_generation: i64,
     ) -> anyhow::Result<Vec<myso_indexer_alt_social_schema::models::DelegateRatingRow>> {
         let mut conn = self.connect().await?;
-        get_delegate_ratings(&mut conn, address, &self.metrics).await
+        get_delegate_ratings(
+            &mut conn,
+            address,
+            governance_registry_id,
+            vote_generation,
+            &self.metrics,
+        )
+        .await
     }
 
     /// List governance events (paginated, optional filters).

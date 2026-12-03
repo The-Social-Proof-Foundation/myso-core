@@ -1052,7 +1052,12 @@ async fn start(
         .ok_or_else(|| anyhow!("Committee size must be at least 1."))?;
         swarm_builder = swarm_builder.committee_size(committee_size);
         let genesis_config = GenesisConfig::custom_genesis(1, 100);
-        swarm_builder = swarm_builder.with_genesis_config(genesis_config);
+        swarm_builder = swarm_builder
+            .with_genesis_config(genesis_config)
+            .with_objects(
+                myso_framework::BuiltInFramework::iter_system_packages()
+                    .map(|p| p.genesis_object()),
+            );
         let epoch_duration_ms = epoch_duration_ms.unwrap_or(DEFAULT_EPOCH_DURATION_MS);
         swarm_builder = swarm_builder
             .with_epoch_duration_ms(epoch_duration_ms)
@@ -1880,7 +1885,9 @@ async fn genesis(
     let validator_info = genesis_conf.validator_config_info.take();
     let ssfn_info = genesis_conf.ssfn_config_info.take();
 
-    let builder = ConfigBuilder::new(myso_config_dir);
+    let builder = ConfigBuilder::new(myso_config_dir).with_objects(
+        myso_framework::BuiltInFramework::iter_system_packages().map(|p| p.genesis_object()),
+    );
     if let Some(epoch_duration_ms) = epoch_duration_ms {
         genesis_conf.parameters.epoch_duration_ms = epoch_duration_ms;
     }

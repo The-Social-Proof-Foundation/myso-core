@@ -14,7 +14,7 @@ transaction processing, the vault is used to settle the balances for the user.
 -  [Function `empty`](#orderbook_vault_empty)
 -  [Function `settle_balance_manager`](#orderbook_vault_settle_balance_manager)
 -  [Function `settle_balance_manager_permissionless`](#orderbook_vault_settle_balance_manager_permissionless)
--  [Function `withdraw_myso_to_burn`](#orderbook_vault_withdraw_myso_to_burn)
+-  [Function `withdraw_ecosystem_fees`](#orderbook_vault_withdraw_ecosystem_fees)
 -  [Function `borrow_flashloan_base`](#orderbook_vault_borrow_flashloan_base)
 -  [Function `borrow_flashloan_quote`](#orderbook_vault_borrow_flashloan_quote)
 -  [Function `return_flashloan_base`](#orderbook_vault_return_flashloan_base)
@@ -62,6 +62,7 @@ transaction processing, the vault is used to settle the balances for the user.
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
 <b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
 <b>use</b> <a href="../std/u128.md#std_u128">std::u128</a>;
+<b>use</b> <a href="../std/u64.md#std_u64">std::u64</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
@@ -423,13 +424,13 @@ Transfer any settled amounts for the <code><a href="../orderbook/balance_manager
 
 </details>
 
-<a name="orderbook_vault_withdraw_myso_to_burn"></a>
+<a name="orderbook_vault_withdraw_ecosystem_fees"></a>
 
-## Function `withdraw_myso_to_burn`
+## Function `withdraw_ecosystem_fees`
 
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/vault.md#orderbook_vault_withdraw_myso_to_burn">withdraw_myso_to_burn</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/vault.md#orderbook_vault_Vault">orderbook::vault::Vault</a>&lt;BaseAsset, QuoteAsset&gt;, amount_to_burn: u64): <a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/vault.md#orderbook_vault_withdraw_ecosystem_fees">withdraw_ecosystem_fees</a>&lt;BaseAsset, QuoteAsset&gt;(self: &<b>mut</b> <a href="../orderbook/vault.md#orderbook_vault_Vault">orderbook::vault::Vault</a>&lt;BaseAsset, QuoteAsset&gt;, amounts: <a href="../orderbook/balances.md#orderbook_balances_Balances">orderbook::balances::Balances</a>): (<a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;BaseAsset&gt;, <a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;QuoteAsset&gt;, <a href="../myso/balance.md#myso_balance_Balance">myso::balance::Balance</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;)
 </code></pre>
 
 
@@ -438,11 +439,15 @@ Transfer any settled amounts for the <code><a href="../orderbook/balance_manager
 <summary>Implementation</summary>
 
 
-<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/vault.md#orderbook_vault_withdraw_myso_to_burn">withdraw_myso_to_burn</a>&lt;BaseAsset, QuoteAsset&gt;(
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../orderbook/vault.md#orderbook_vault_withdraw_ecosystem_fees">withdraw_ecosystem_fees</a>&lt;BaseAsset, QuoteAsset&gt;(
     self: &<b>mut</b> <a href="../orderbook/vault.md#orderbook_vault_Vault">Vault</a>&lt;BaseAsset, QuoteAsset&gt;,
-    amount_to_burn: u64,
-): Balance&lt;MYSO&gt; {
-    self.myso_balance.split(amount_to_burn)
+    amounts: Balances,
+): (Balance&lt;BaseAsset&gt;, Balance&lt;QuoteAsset&gt;, Balance&lt;MYSO&gt;) {
+    (
+        self.base_balance.split(amounts.base()),
+        self.quote_balance.split(amounts.quote()),
+        self.myso_balance.split(amounts.myso()),
+    )
 }
 </code></pre>
 

@@ -517,6 +517,7 @@ pub fn handle_post_event(
             process_ownership_transfer_event(data, event_id, checkpoint_timestamp_ms)
         }
         "PostParametersUpdatedEvent" => process_post_parameters_updated_event(data, event_id),
+        "PostMediaAssetsAttachedEvent" => process_post_media_assets_attached_event(data, event_id),
         "PromotedPostCreatedEvent" => process_promoted_post_created_event(data, event_id),
         "PromotedPostViewsBatchConfirmedEvent" => {
             process_promoted_post_views_batch_confirmed_event(data, event_id)
@@ -985,6 +986,34 @@ fn process_content_update_event(
         metadata_json,
         is_post: ev.is_post,
         updated_at: ev.updated_at as i64,
+    }])
+}
+
+#[derive(Debug, Deserialize)]
+struct PostMediaAssetsAttachedEvent {
+    post_id: String,
+    media_asset_ids: Vec<String>,
+}
+
+/// The event carries the post's full list after the oracle appended resolved assets;
+/// per-asset usage rows come from the `MediaAssetUsedEvent`s emitted alongside it.
+fn process_post_media_assets_attached_event(
+    data: &serde_json::Value,
+    event_id: &str,
+) -> Option<Vec<SocialEventRow>> {
+    let ev: PostMediaAssetsAttachedEvent = common::deserialize_social_event_json(
+        "post",
+        "PostMediaAssetsAttachedEvent",
+        event_id,
+        data,
+        "post PostMediaAssetsAttachedEvent JSON did not match PostMediaAssetsAttachedEvent",
+    )?;
+    if ev.post_id.is_empty() {
+        return None;
+    }
+    Some(vec![SocialEventRow::PostMediaAssetsReplace {
+        post_id: ev.post_id,
+        media_asset_ids: ev.media_asset_ids,
     }])
 }
 
@@ -1879,8 +1908,9 @@ mod tests {
         assert_eq!(rev.amount, 800);
     }
 
-    /// `tip_comment` / `tip_comment_simple` emit two TipEvents; both must land in unified_revenue
-    /// so Profile PnL `tips_myso` (revenue_source = tips) credits commenter and post owner.
+    /// When tipping a comment on someone else's post, `tip_comment` / `tip_comment_simple` emit
+    /// two TipEvents; both must land in unified_revenue so Profile PnL `tips_myso`
+    /// (revenue_source = tips) credits commenter and post owner.
     #[test]
     fn tip_comment_dual_legs_yield_comment_tip_and_post_tip_revenue() {
         let tipper = "0x2458950181e415250823d6ce1d55f2b3427826a111939e0d6d38e9a1397411d8";
@@ -1950,6 +1980,65 @@ mod tests {
         };
         assert!(!*comment_is_post);
         assert!(*post_is_post);
+    }
+
+    /// Self-comment on own post: chain emits one TipEvent for the full amount (`is_post: false`).
+    /// Indexer credits only comment tips_received and comment_tip revenue — no post-owner leg.
+    #[test]
+    fn tip_comment_self_comment_full_amount_yields_only_comment_tip_revenue() {
+        let tipper = "0x2458950181e415250823d6ce1d55f2b3427826a111939e0d6d38e9a1397411d8";
+        let post_owner_commenter =
+            "0x8a8d7490ab0dee5e6a0092a463ade496a1352d89b5091e96e3d356d4f8577f72";
+        let comment_id = "0xccc00000000000000000000000000000000000000000000000000000cccc";
+
+        let comment_leg = serde_json::json!({
+            "object_id": comment_id,
+            "from": tipper,
+            "to": post_owner_commenter,
+            "amount": 100_u64,
+            "is_post": false,
+            "tip_time": 0u64,
+        });
+
+        let rows = handle_post_event(
+            "TipEvent",
+            &comment_leg,
+            "tx:selfcmt:0",
+            &HashMap::new(),
+            CK_MS,
+        )
+        .expect("self-comment tip rows");
+        assert_eq!(rows.len(), 3);
+
+        let SocialEventRow::Tip(tip_row) = &rows[0] else {
+            panic!("expected Tip");
+        };
+        assert!(!tip_row.is_post);
+        assert_eq!(tip_row.amount, 100);
+        assert_eq!(tip_row.recipient, post_owner_commenter);
+
+        let SocialEventRow::PostTipsReceivedIncrement {
+            recipient,
+            is_post,
+            amount,
+            ..
+        } = &rows[1]
+        else {
+            panic!("expected PostTipsReceivedIncrement");
+        };
+        assert!(!*is_post);
+        assert_eq!(*amount, 100);
+        assert_eq!(recipient, post_owner_commenter);
+
+        let SocialEventRow::UnifiedRevenue(rev) = &rows[2] else {
+            panic!("expected UnifiedRevenue");
+        };
+        assert_eq!(rev.revenue_source, "tips");
+        assert_eq!(rev.revenue_type, REVENUE_TYPE_TIPS_COMMENT);
+        assert_eq!(rev.content_type.as_deref(), Some(CONTENT_TYPE_COMMENT));
+        assert_eq!(rev.recipient_address, post_owner_commenter);
+        assert_eq!(rev.content_id.as_deref(), Some(comment_id));
+        assert_eq!(rev.amount, 100);
     }
 
     #[test]

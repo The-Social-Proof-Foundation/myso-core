@@ -197,6 +197,22 @@ pub struct AccessLogInfo {
     pub transaction_id: String,
 }
 
+/// `GET /mydata/overview`: market-wide counts for the MyData explore page.
+#[derive(Debug, Serialize, QueryableByName)]
+#[serde(rename_all = "camelCase")]
+pub struct MyDataOverview {
+    #[diesel(sql_type = BigInt)]
+    pub assets_created: i64,
+    #[diesel(sql_type = BigInt)]
+    pub total_sales: i64,
+    #[diesel(sql_type = BigInt)]
+    pub active_subscriptions: i64,
+    #[diesel(sql_type = BigInt)]
+    pub data_packages: i64,
+    #[diesel(sql_type = BigInt)]
+    pub total_revenue: i64,
+}
+
 #[derive(Debug, Serialize, QueryableByName)]
 pub struct MyDataStatsResponse {
     #[diesel(sql_type = Text)]

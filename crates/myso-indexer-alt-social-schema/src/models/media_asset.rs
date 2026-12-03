@@ -3,13 +3,13 @@
 
 use diesel::QueryableByName;
 use diesel::prelude::*;
-use diesel::sql_types::{BigInt, Bytea, Jsonb, SmallInt, Text};
+use diesel::sql_types::{BigInt, Bool, Bytea, Jsonb, SmallInt, Text};
 use serde::{Deserialize, Serialize};
 
 use crate::schema::{
-    composition_analysis_records, detected_asset_relationships, fingerprint_observations,
+    composition_analysis_records, fingerprint_observations,
     license_instances, license_template_versions, media_asset_ancestry_snapshots,
-    media_asset_derivative_edges, media_asset_governance_links, media_asset_resolved_obligations,
+    media_asset_derivative_edges, media_asset_governance_links, media_asset_license_offer_disables, media_asset_resolved_obligations,
     media_asset_resolved_policies, media_asset_rights_updates, media_asset_usages, media_assets,
     post_usage_decision_events, revenue_manifests,
 };
@@ -92,6 +92,8 @@ pub struct NewCompositionAnalysisRecord {
     pub analysis_json: serde_json::Value,
     pub transaction_id: String,
     pub time: chrono::DateTime<chrono::Utc>,
+    pub contains_derivatives: bool,
+    pub contains_unresolved_assets: bool,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -102,6 +104,30 @@ pub struct NewRevenueManifestRecord {
     pub entries_json: serde_json::Value,
     pub transaction_id: String,
     pub time: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
+#[diesel(table_name = media_asset_license_offer_disables)]
+pub struct NewMediaAssetLicenseOfferDisable {
+    pub licensor_asset_id: String,
+    pub template_version_id: String,
+    pub usage_class: i16,
+    pub disabled_by: String,
+    pub disabled_at_ms: i64,
+    pub transaction_id: String,
+    pub time: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone, QueryableByName, Serialize, Deserialize)]
+pub struct LicenseOfferDisableRow {
+    #[diesel(sql_type = Text)]
+    pub template_version_id: String,
+    #[diesel(sql_type = SmallInt)]
+    pub usage_class: i16,
+    #[diesel(sql_type = Text)]
+    pub disabled_by: String,
+    #[diesel(sql_type = BigInt)]
+    pub disabled_at_ms: i64,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
@@ -215,22 +241,6 @@ pub struct NewPostUsageDecisionEvent {
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
-#[diesel(table_name = detected_asset_relationships)]
-pub struct NewDetectedAssetRelationship {
-    pub proposal_id: String,
-    pub accused_pending_id: String,
-    pub accused_asset_id: Option<String>,
-    pub original_asset_id: String,
-    pub similarity_bps: i64,
-    pub evidence_commitment: Option<Vec<u8>>,
-    pub detected_by: String,
-    pub detected_at: i64,
-    pub status: i16,
-    pub transaction_id: String,
-    pub time: chrono::DateTime<chrono::Utc>,
-}
-
-#[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
 #[diesel(table_name = media_asset_governance_links)]
 pub struct NewMediaAssetGovernanceLink {
     pub media_asset_id: String,
@@ -338,6 +348,8 @@ pub struct MediaAssetRow {
     pub registered_at: i64,
     #[diesel(sql_type = diesel::sql_types::Nullable<BigInt>)]
     pub verified_at: Option<i64>,
+    #[diesel(sql_type = diesel::sql_types::Nullable<diesel::sql_types::Jsonb>)]
+    pub beneficiary_splits: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, QueryableByName, Serialize, Deserialize)]
@@ -416,6 +428,10 @@ pub struct CompositionAnalysisRow {
     pub monetization_status: i16,
     #[diesel(sql_type = Jsonb)]
     pub analysis_json: serde_json::Value,
+    #[diesel(sql_type = Bool)]
+    pub contains_derivatives: bool,
+    #[diesel(sql_type = Bool)]
+    pub contains_unresolved_assets: bool,
 }
 
 #[derive(Debug, Clone, QueryableByName, Serialize, Deserialize)]
@@ -500,24 +516,6 @@ pub struct ResolvedObligationRow {
     pub source_license_instance_id: Option<String>,
     #[diesel(sql_type = SmallInt)]
     pub obligation_kind: i16,
-}
-
-#[derive(Debug, Clone, QueryableByName, Serialize, Deserialize)]
-pub struct DetectedRelationshipRow {
-    #[diesel(sql_type = Text)]
-    pub proposal_id: String,
-    #[diesel(sql_type = Text)]
-    pub accused_pending_id: String,
-    #[diesel(sql_type = diesel::sql_types::Nullable<Text>)]
-    pub accused_asset_id: Option<String>,
-    #[diesel(sql_type = Text)]
-    pub original_asset_id: String,
-    #[diesel(sql_type = BigInt)]
-    pub similarity_bps: i64,
-    #[diesel(sql_type = SmallInt)]
-    pub status: i16,
-    #[diesel(sql_type = BigInt)]
-    pub detected_at: i64,
 }
 
 /// Matches `post::POC_REDIRECT_*` / Move `poc_redirection_kind` on posts.

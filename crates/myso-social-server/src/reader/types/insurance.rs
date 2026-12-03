@@ -181,6 +181,22 @@ pub struct InsuranceVaultExposureRow {
     pub total_exposure: i64,
 }
 
+/// `GET /insurance/stats`: market-wide counts for the Insurance explore page.
+#[derive(Debug, Serialize, QueryableByName)]
+#[serde(rename_all = "camelCase")]
+pub struct InsuranceOverview {
+    #[diesel(sql_type = BigInt)]
+    pub active_policies: i64,
+    #[diesel(sql_type = BigInt)]
+    pub total_coverage: i64,
+    #[diesel(sql_type = BigInt)]
+    pub premiums_collected: i64,
+    #[diesel(sql_type = BigInt)]
+    pub vaults: i64,
+    #[diesel(sql_type = BigInt)]
+    pub claims: i64,
+}
+
 #[derive(Debug, Serialize, QueryableByName)]
 pub struct InsurancePolicyInfo {
     #[diesel(sql_type = Text)]

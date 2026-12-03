@@ -50,7 +50,9 @@ The delegate council is the first deliberative stage of MySocial governance. Del
 
 Any wallet may nominate itself through `nominate_delegate` without a profile requirement. A nominee is scheduled for the next completed term boundary and accumulates community support through upvotes and downvotes rather than through a centralized appointment process.
 
-Community members signal support or opposition with `vote_for_delegate` and may later neutralize a prior signal with `clear_vote_for_delegate`. Votes are one address, one current position per target, and self-voting is prohibited. The same signaling applies to active delegates and to nominees waiting for the next panel refresh.
+Community members signal support or opposition with `vote_for_delegate` and may later neutralize a prior signal with `clear_vote_for_delegate`. Votes are one address, one current position per target, and self-voting is prohibited. Each nomination receives a monotonic `cycle_id`. A community mark counts only when it belongs to the target's current generation: the nominee's `cycle_id`, or the seated delegate's `vote_generation`. Founding delegates are generation `0`. Seating copies that generation with the counters, so a mark from an earlier cycle stays stored and inactive after election.
+
+The seated council of one registry may unanimously void one nominee before the next panel refresh is due. Every currently seated delegate must reject that nominee. The void drops the nominee record and bars renomination until the next applied refresh. It leaves the address in `nominee_addresses` as a tombstone, which the refresh skips, and it does not walk community voters. A term-length change does not rewrite a cycle, a ballot, or a bar. The veto window uses the same refresh guard as the panel, including catch-up when a completed boundary is still unapplied.
 
 This design replaces a one-shot election event with continuous accountability. A delegate who loses community confidence can be downvoted before the next boundary refresh. A strong nominee can rise through net support without waiting for a separate candidacy gate enforced by an admin key.
 

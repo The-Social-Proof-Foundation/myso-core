@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS stakes;
 DROP TABLE IF EXISTS proposals;
 DROP TABLE IF EXISTS votes;
 DROP TABLE IF EXISTS rebates;
+DROP TABLE IF EXISTS unrebated_fees_accrued;
 DROP TABLE IF EXISTS myso_error_transactions;
 DROP TABLE IF EXISTS pools;
 DROP TABLE IF EXISTS assets;

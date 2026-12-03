@@ -22,8 +22,8 @@ use crate::reader::enterprise::{
 };
 use crate::workflow_client::{memory_access_idempotency_key, WorkflowClient, WorkflowItemIngest};
 
-use super::super::{page_params, AppState, PageParams};
 use super::super::auth::WalletAuthContext;
+use super::super::{page_params, AppState, PageParams};
 
 fn check_sync_secret(
     headers: &HeaderMap,
@@ -445,12 +445,18 @@ pub async fn get_account_memory_usage(
     State(state): State<Arc<AppState>>,
     Path(account_id): Path<String>,
 ) -> Result<Json<serde_json::Value>, SocialError> {
-    let hex = account_id.trim().strip_prefix("0x").unwrap_or(account_id.trim());
+    let hex = account_id
+        .trim()
+        .strip_prefix("0x")
+        .unwrap_or(account_id.trim());
     if hex.is_empty() || hex.len() > 64 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err(SocialError::bad_request("invalid memory account id"));
     }
     let account_id = format!("0x{:0>64}", hex.to_ascii_lowercase());
-    let agents = state.reader.list_memory_usage_for_account(&account_id).await?;
+    let agents = state
+        .reader
+        .list_memory_usage_for_account(&account_id)
+        .await?;
     Ok(Json(serde_json::json!({ "agents": agents })))
 }
 

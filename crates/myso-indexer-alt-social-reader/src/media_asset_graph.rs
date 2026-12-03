@@ -7,7 +7,7 @@ use diesel_async::RunQueryDsl;
 
 use crate::metrics::DbReaderMetrics;
 use myso_indexer_alt_social_schema::models::{
-    AncestrySnapshotRow, DerivativeEdgeRow, DetectedRelationshipRow, ResolvedObligationRow,
+    AncestrySnapshotRow, DerivativeEdgeRow, LicenseOfferDisableRow, ResolvedObligationRow,
     ResolvedPolicyRow,
 };
 use myso_pg_db::Connection;
@@ -154,32 +154,22 @@ pub(crate) async fn list_resolved_obligations(
     Ok(results)
 }
 
-pub(crate) async fn list_detected_relationships(
+pub(crate) async fn list_disabled_license_offers(
     conn: &mut Connection<'_>,
-    asset_id: &str,
-    limit: i64,
-    offset: i64,
+    licensor_asset_id: &str,
     metrics: &DbReaderMetrics,
-) -> anyhow::Result<Vec<DetectedRelationshipRow>> {
+) -> anyhow::Result<Vec<LicenseOfferDisableRow>> {
     metrics.requests_received.inc();
     let _guard = metrics.latency.start_timer();
     let query = "
-        SELECT proposal_id, accused_pending_id, accused_asset_id, original_asset_id,
-               similarity_bps, status, detected_at
-        FROM (
-            SELECT DISTINCT ON (proposal_id) *
-            FROM detected_asset_relationships
-            WHERE accused_pending_id = $1 OR accused_asset_id = $1 OR original_asset_id = $1
-            ORDER BY proposal_id, time DESC
-        ) sub
-        ORDER BY detected_at DESC
-        LIMIT $2 OFFSET $3
+        SELECT template_version_id, usage_class, disabled_by, disabled_at_ms
+        FROM media_asset_license_offer_disables
+        WHERE licensor_asset_id = $1
+        ORDER BY disabled_at_ms DESC
     ";
     let results = diesel::sql_query(query)
-        .bind::<Text, _>(asset_id)
-        .bind::<BigInt, _>(limit)
-        .bind::<BigInt, _>(offset)
-        .load::<DetectedRelationshipRow>(conn)
+        .bind::<Text, _>(licensor_asset_id)
+        .load::<LicenseOfferDisableRow>(conn)
         .await?;
     metrics.requests_succeeded.inc();
     Ok(results)

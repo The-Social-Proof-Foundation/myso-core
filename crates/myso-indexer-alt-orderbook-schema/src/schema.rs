@@ -121,20 +121,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    myso_burned (event_digest) {
-        event_digest -> Text,
-        digest -> Text,
-        sender -> Text,
-        checkpoint -> Int8,
-        timestamp -> Timestamp,
-        checkpoint_timestamp_ms -> Int8,
-        package -> Text,
-        pool_id -> Text,
-        burned_amount -> Int8,
-    }
-}
-
-diesel::table! {
     orderbook_pool_config_updated (event_digest) {
         event_digest -> Text,
         digest -> Text,
@@ -473,8 +459,11 @@ diesel::table! {
         price -> Int8,
         taker_fee -> Int8,
         taker_fee_is_myso -> Bool,
+        taker_fee_asset -> Int2,
         maker_fee -> Int8,
         maker_fee_is_myso -> Bool,
+        maker_fee_asset -> Int2,
+        maker_rebate -> Int8,
         taker_is_bid -> Bool,
         base_quantity -> Int8,
         quote_quantity -> Int8,
@@ -505,6 +494,7 @@ diesel::table! {
         onchain_timestamp -> Int8,
         balance_manager_id -> Text,
         trader -> Text,
+        fee_is_myso -> Nullable<Bool>,
     }
 }
 
@@ -550,6 +540,7 @@ diesel::table! {
         pool_id -> Text,
         taker_fee -> Int8,
         maker_fee -> Int8,
+        maker_rebate_share -> Int8,
         tick_size -> Int8,
         lot_size -> Int8,
         min_size -> Int8,
@@ -573,24 +564,6 @@ diesel::table! {
         min_size -> Int8,
         lot_size -> Int8,
         tick_size -> Int8,
-    }
-}
-
-diesel::table! {
-    proposals (event_digest) {
-        event_digest -> Text,
-        digest -> Text,
-        sender -> Text,
-        checkpoint -> Int8,
-        timestamp -> Timestamp,
-        checkpoint_timestamp_ms -> Int8,
-        package -> Text,
-        pool_id -> Text,
-        balance_manager_id -> Text,
-        epoch -> Int8,
-        taker_fee -> Int8,
-        maker_fee -> Int8,
-        stake_required -> Int8,
     }
 }
 
@@ -628,7 +601,7 @@ diesel::table! {
 }
 
 diesel::table! {
-    rebates (event_digest) {
+    unrebated_fees_accrued (event_digest) {
         event_digest -> Text,
         digest -> Text,
         sender -> Text,
@@ -637,59 +610,12 @@ diesel::table! {
         checkpoint_timestamp_ms -> Int8,
         package -> Text,
         pool_id -> Text,
-        balance_manager_id -> Text,
-        epoch -> Int8,
-        claim_amount -> Int8,
-    }
-}
-
-diesel::table! {
-    referral_fee_events (event_digest) {
-        event_digest -> Text,
-        digest -> Text,
-        sender -> Text,
-        checkpoint -> Int8,
-        timestamp -> Timestamp,
-        checkpoint_timestamp_ms -> Int8,
-        package -> Text,
-        pool_id -> Text,
-        referral_id -> Text,
-        base_fee -> Int8,
-        quote_fee -> Int8,
-        myso_fee -> Int8,
-    }
-}
-
-diesel::table! {
-    referral_fees_claimed (event_digest) {
-        event_digest -> Text,
-        digest -> Text,
-        sender -> Text,
-        checkpoint -> Int8,
-        timestamp -> Timestamp,
-        checkpoint_timestamp_ms -> Int8,
-        package -> Text,
-        referral_id -> Text,
-        owner -> Text,
-        fees -> Int8,
-        onchain_timestamp -> Int8,
-    }
-}
-
-diesel::table! {
-    stakes (event_digest) {
-        event_digest -> Text,
-        digest -> Text,
-        sender -> Text,
-        checkpoint -> Int8,
-        timestamp -> Timestamp,
-        checkpoint_timestamp_ms -> Int8,
-        package -> Text,
-        pool_id -> Text,
-        balance_manager_id -> Text,
-        epoch -> Int8,
-        amount -> Int8,
-        stake -> Bool,
+        recipient -> Text,
+        base_type -> Text,
+        quote_type -> Text,
+        base_amount -> Numeric,
+        quote_amount -> Numeric,
+        myso_amount -> Numeric,
     }
 }
 
@@ -747,25 +673,7 @@ diesel::table! {
         pool_id -> Text,
         taker_fee -> Int8,
         maker_fee -> Int8,
-        stake_required -> Int8,
-    }
-}
-
-diesel::table! {
-    votes (event_digest) {
-        event_digest -> Text,
-        digest -> Text,
-        sender -> Text,
-        checkpoint -> Int8,
-        timestamp -> Timestamp,
-        checkpoint_timestamp_ms -> Int8,
-        package -> Text,
-        pool_id -> Text,
-        balance_manager_id -> Text,
-        epoch -> Int8,
-        from_proposal_id -> Nullable<Text>,
-        to_proposal_id -> Text,
-        stake -> Int8,
+        maker_rebate_share -> Int8,
     }
 }
 
@@ -799,7 +707,6 @@ diesel::allow_tables_to_appear_in_same_query!(
     balances,
     collateral_events,
     conditional_order_events,
-    myso_burned,
     orderbook_pool_config_updated,
     orderbook_pool_registered,
     orderbook_pool_updated,
@@ -825,17 +732,12 @@ diesel::allow_tables_to_appear_in_same_query!(
     pool_created,
     pool_prices,
     pools,
-    proposals,
     protocol_fees_increased,
     protocol_fees_withdrawn,
-    rebates,
-    referral_fee_events,
-    referral_fees_claimed,
-    stakes,
+    unrebated_fees_accrued,
     myso_error_transactions,
     supplier_cap_minted,
     supply_referral_minted,
     trade_params_update,
-    votes,
     watermarks,
 );

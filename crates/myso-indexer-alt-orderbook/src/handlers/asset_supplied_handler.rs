@@ -16,7 +16,7 @@ define_handler! {
         package: meta.package(),
         margin_pool_id: event.margin_pool_id.to_string(),
         asset_type: event.asset_type.to_string(),
-        supplier: event.supplier.to_string(),
+        supplier: event.supplier.to_canonical_string(true),
         amount: event.supply_amount as i64,
         shares: event.supply_shares as i64,
         onchain_timestamp: event.timestamp as i64,

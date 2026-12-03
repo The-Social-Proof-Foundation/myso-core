@@ -19,6 +19,7 @@ pub const REVENUE_SOURCE_TIPS: &str = "tips";
 pub const REVENUE_SOURCE_POSTS: &str = "posts";
 pub const REVENUE_SOURCE_MESSAGING: &str = "messaging";
 pub const REVENUE_SOURCE_USERNAME_MARKETPLACE: &str = "username_marketplace";
+pub const REVENUE_SOURCE_ORDERBOOK: &str = "orderbook";
 
 pub const REVENUE_TYPE_SUBSCRIPTION_MONTHLY: &str = "monthly";
 pub const REVENUE_TYPE_SUBSCRIPTION_RENEWAL: &str = "renewal";
@@ -59,6 +60,7 @@ pub const REVENUE_TYPE_MESSAGING_REFUND: &str = "messaging_refund";
 
 pub const REVENUE_TYPE_USERNAME_MARKETPLACE_SELLER_NET: &str = "seller_net";
 pub const REVENUE_TYPE_USERNAME_MARKETPLACE_ECOSYSTEM_FEE: &str = "ecosystem_fee";
+pub const REVENUE_TYPE_ORDERBOOK_ECOSYSTEM_FEE: &str = "ecosystem_fee";
 
 pub const CONTENT_TYPE_POST: &str = "post";
 pub const CONTENT_TYPE_PROFILE: &str = "profile";

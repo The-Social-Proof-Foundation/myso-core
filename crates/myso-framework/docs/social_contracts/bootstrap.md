@@ -7,6 +7,7 @@ Uses the framework's centralized BootstrapKey for one-time initialization.
 
 
 -  [Struct `MessagingAdminCap`](#social_contracts_bootstrap_MessagingAdminCap)
+-  [Struct `OrderbookFeeRoute`](#social_contracts_bootstrap_OrderbookFeeRoute)
 -  [Function `create_messaging_admin_cap`](#social_contracts_bootstrap_create_messaging_admin_cap)
 -  [Function `claim_all_admin_capabilities`](#social_contracts_bootstrap_claim_all_admin_capabilities)
 -  [Function `is_bootstrap_used`](#social_contracts_bootstrap_is_bootstrap_used)
@@ -92,6 +93,7 @@ Uses the framework's centralized BootstrapKey for one-time initialization.
 <b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
 <b>use</b> <a href="../std/u128.md#std_u128">std::u128</a>;
 <b>use</b> <a href="../std/u256.md#std_u256">std::u256</a>;
+<b>use</b> <a href="../std/u64.md#std_u64">std::u64</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
@@ -119,6 +121,28 @@ Admin capability for updating <code>messaging::messaging_config::MessagingConfig
 </dt>
 <dd>
 </dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_bootstrap_OrderbookFeeRoute"></a>
+
+## Struct `OrderbookFeeRoute`
+
+Proves to the orderbook registry that the treasury binding comes from this module.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/bootstrap.md#social_contracts_bootstrap_OrderbookFeeRoute">OrderbookFeeRoute</a> <b>has</b> drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
 </dl>
 
 
@@ -175,11 +199,13 @@ Creates and transfers all admin capabilities to caller, then seals the bootstrap
     ctx: &<b>mut</b> TxContext
 ) {
     bootstrap_key::assert_not_used(bootstrap_key);
-    <b>let</b> admin = tx_context::sender(ctx);
+    <b>let</b> recipient = tx_context::sender(ctx);
+    <b>let</b> admin = recipient;
     // Initialize shared objects
     <a href="../social_contracts/platform.md#social_contracts_platform_bootstrap_init">social_contracts::platform::bootstrap_init</a>(clock, ctx);
     <a href="../social_contracts/social_graph.md#social_contracts_social_graph_bootstrap_init">social_contracts::social_graph::bootstrap_init</a>(clock, ctx);
-    <a href="../social_contracts/profile.md#social_contracts_profile_bootstrap_init">social_contracts::profile::bootstrap_init</a>(clock, ctx);
+    <b>let</b> ecosystem_id = <a href="../social_contracts/profile.md#social_contracts_profile_bootstrap_init">social_contracts::profile::bootstrap_init</a>(recipient, clock, ctx);
+    ob_registry::bind_ecosystem_treasury(registry, <a href="../social_contracts/bootstrap.md#social_contracts_bootstrap_OrderbookFeeRoute">OrderbookFeeRoute</a> {}, ecosystem_id);
     <a href="../social_contracts/block_list.md#social_contracts_block_list_bootstrap_init">social_contracts::block_list::bootstrap_init</a>(clock, ctx);
     <a href="../social_contracts/mydata.md#social_contracts_mydata_bootstrap_init">social_contracts::mydata::bootstrap_init</a>(clock, ctx);
     <a href="../social_contracts/memory.md#social_contracts_memory_bootstrap_init">social_contracts::memory::bootstrap_init</a>(clock, ctx);
@@ -230,10 +256,10 @@ Creates and transfers all admin capabilities to caller, then seals the bootstrap
     transfer::public_transfer(<a href="../social_contracts/bootstrap.md#social_contracts_bootstrap_create_messaging_admin_cap">create_messaging_admin_cap</a>(ctx), admin);
     transfer::public_transfer(coin::create_coin_creation_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
     transfer::public_transfer(package::create_package_publishing_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
-    <b>let</b> orderbook_admin_cap =
-        ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx);
-    ob_registry::set_treasury_address(registry, admin, &orderbook_admin_cap);
-    transfer::public_transfer(orderbook_admin_cap, admin);
+    transfer::public_transfer(
+        ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx),
+        admin,
+    );
     // Seal the <a href="../social_contracts/bootstrap.md#social_contracts_bootstrap">bootstrap</a> key permanently (prevents any future <a href="../social_contracts/bootstrap.md#social_contracts_bootstrap">bootstrap</a> attempts)
     bootstrap_key::finalize_bootstrap(bootstrap_key);
 }

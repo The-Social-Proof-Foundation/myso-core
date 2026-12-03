@@ -30,6 +30,25 @@ pub struct PendingSpotPostsQuery {
     pub cursor: Option<i64>,
 }
 
+/// `GET /spot/stats`: counts and volume for the Social Proof of Truth page.
+pub async fn get_spot_stats(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<crate::reader::SpotOverview>, SocialError> {
+    state.reader.get_spot_overview().await.map(Json)
+}
+
+/// `GET /spot/records`: markets newest first, with Yes/No escrow.
+pub async fn list_spot_records(
+    State(state): State<Arc<AppState>>,
+    Query(params): Query<PageParams>,
+) -> Result<Json<Vec<crate::reader::SpotMarketListRow>>, SocialError> {
+    let rows = state
+        .reader
+        .list_spot_markets(params.limit(), params.offset())
+        .await?;
+    Ok(Json(rows))
+}
+
 /// Secret-gated endpoint consumed by the SPoT oracle PostPoller.
 /// Returns posts awaiting analysis finalization (`spot_analysis_status = 0`); SPoT is always-on.
 pub async fn list_pending_spot_posts(

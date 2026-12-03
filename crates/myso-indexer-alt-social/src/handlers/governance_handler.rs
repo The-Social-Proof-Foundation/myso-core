@@ -29,8 +29,8 @@ use myso_indexer_alt_social_schema::models::{
 };
 use myso_indexer_alt_social_schema::schema::{
     anonymous_votes, community_votes, delegate_ratings, delegate_votes, delegates,
-    governance_events, governance_registries, nominated_delegates, platforms, proposals,
-    reward_distributions, vote_decryption_failures,
+    governance_events, governance_registries, nominated_delegates, nominee_rejection_votes,
+    platforms, proposals, reward_distributions, vote_decryption_failures,
 };
 use myso_indexer_alt_social_schema::PROPOSAL_TYPE_PLATFORM;
 use myso_types::object::ID_END_INDEX;
@@ -63,59 +63,6 @@ async fn load_latest_proposal_governance_meta(
     .get_result::<LatestProposalGovernanceMeta>(conn)
     .await
     .ok()
-}
-
-#[derive(QueryableByName)]
-struct LatestNomineeVotes {
-    #[diesel(sql_type = BigInt)]
-    upvotes: i64,
-    #[diesel(sql_type = BigInt)]
-    downvotes: i64,
-}
-
-/// Latest [`nominated_delegates`] snapshot for this address (max `time`).
-async fn load_latest_nominee_vote_totals(
-    conn: &mut Connection<'_>,
-    address: &str,
-    registry_type: i16,
-    governance_registry_id: &str,
-) -> Option<(i64, i64)> {
-    diesel::sql_query(
-        r#"SELECT upvotes, downvotes FROM nominated_delegates
-           WHERE address = $1 AND registry_type = $2 AND governance_registry_id = $3
-             AND time = (SELECT MAX(time) FROM nominated_delegates
-                         WHERE address = $1 AND registry_type = $2 AND governance_registry_id = $3)"#,
-    )
-    .bind::<Text, _>(address)
-    .bind::<SmallInt, _>(registry_type)
-    .bind::<Text, _>(governance_registry_id)
-    .get_result::<LatestNomineeVotes>(conn)
-    .await
-    .ok()
-    .map(|r| (r.upvotes, r.downvotes))
-}
-
-/// When the election JSON has no vote counts (0/0), use the latest nominee row if it has votes.
-fn apply_nominee_vote_carryover_to_delegate_row(
-    mut delegate: NewDelegate,
-    nominee_upvotes: i64,
-    nominee_downvotes: i64,
-) -> NewDelegate {
-    if delegate.upvotes == 0
-        && delegate.downvotes == 0
-        && (nominee_upvotes != 0 || nominee_downvotes != 0)
-    {
-        tracing::debug!(
-            address = %delegate.address,
-            registry_type = delegate.registry_type,
-            nominee_upvotes,
-            nominee_downvotes,
-            "DelegateElected JSON had 0/0; applied vote counts from latest nominated_delegates row"
-        );
-        delegate.upvotes = nominee_upvotes;
-        delegate.downvotes = nominee_downvotes;
-    }
-    delegate
 }
 
 #[derive(Debug, Clone)]
@@ -151,6 +98,7 @@ pub enum GovernanceRow {
         registry_type: i16,
         status: i16,
         governance_registry_id: String,
+        cycle_id: i64,
     },
     DelegateVoteCountsUpdate {
         target_address: String,
@@ -159,6 +107,15 @@ pub enum GovernanceRow {
         upvotes: i64,
         downvotes: i64,
         governance_registry_id: String,
+        cycle_id: i64,
+    },
+    NomineeRejectionVote(myso_indexer_alt_social_schema::models::NewNomineeRejectionVote),
+    NomineeVoided {
+        address: String,
+        registry_type: i16,
+        cycle_id: i64,
+        governance_registry_id: String,
+        status: i16,
     },
     ProposalDelegateVoteIncrement {
         proposal_id: String,
@@ -254,11 +211,13 @@ impl GovernanceRow {
                 registry_type,
                 status,
                 governance_registry_id,
+                cycle_id,
             } => Some(GovernanceRow::NominatedDelegateStatusUpdate {
                 address,
                 registry_type,
                 status,
                 governance_registry_id,
+                cycle_id,
             }),
             crate::handlers::SocialEventRow::DelegateVoteCountsUpdate {
                 target_address,
@@ -267,6 +226,7 @@ impl GovernanceRow {
                 upvotes,
                 downvotes,
                 governance_registry_id,
+                cycle_id,
             } => Some(GovernanceRow::DelegateVoteCountsUpdate {
                 target_address,
                 registry_type,
@@ -274,6 +234,23 @@ impl GovernanceRow {
                 upvotes,
                 downvotes,
                 governance_registry_id,
+                cycle_id,
+            }),
+            crate::handlers::SocialEventRow::NomineeRejectionVote(v) => {
+                Some(GovernanceRow::NomineeRejectionVote(v))
+            }
+            crate::handlers::SocialEventRow::NomineeVoided {
+                address,
+                registry_type,
+                cycle_id,
+                governance_registry_id,
+                status,
+            } => Some(GovernanceRow::NomineeVoided {
+                address,
+                registry_type,
+                cycle_id,
+                governance_registry_id,
+                status,
             }),
             crate::handlers::SocialEventRow::ProposalDelegateVoteIncrement {
                 proposal_id,
@@ -509,7 +486,7 @@ impl Processor for GovernanceHandler {
     async fn process(&self, checkpoint: &Arc<Checkpoint>) -> Result<Vec<Self::Value>> {
         let checkpoint_timestamp_ms = checkpoint.summary.timestamp_ms;
         let mut values = Vec::new();
-        for tx in &checkpoint.transactions {
+        for (tx_index, tx) in checkpoint.transactions.iter().enumerate() {
             let tx_digest = tx.transaction.digest().to_string();
             let Some(events) = &tx.events else {
                 continue;
@@ -553,6 +530,11 @@ impl Processor for GovernanceHandler {
                     &event_id,
                     governance_registry_id,
                     checkpoint_timestamp_ms,
+                    governance::GovernanceEventOrder {
+                        checkpoint_sequence: checkpoint.summary.sequence_number as i64,
+                        transaction_index: tx_index as i64,
+                        event_index: event_seq as i64,
+                    },
                 ) {
                     for row in rows {
                         if let Some(r) = GovernanceRow::from_social(row) {
@@ -676,6 +658,12 @@ impl Handler for GovernanceHandler {
                                 .eq(Some(up.last_delegate_panel_boundary_epoch)),
                             governance_registries::updated_at.eq(up.updated_at),
                             governance_registries::transaction_id.eq(up.transaction_id.clone()),
+                            governance_registries::panel_refresh_checkpoint_sequence
+                                .eq(Some(up.checkpoint_sequence)),
+                            governance_registries::panel_refresh_transaction_index
+                                .eq(Some(up.transaction_index)),
+                            governance_registries::panel_refresh_event_index
+                                .eq(Some(up.event_index)),
                         ))
                         .execute(conn)
                         .await?;
@@ -686,20 +674,7 @@ impl Handler for GovernanceHandler {
                         .execute(conn)
                         .await?;
                 }
-                GovernanceRow::Delegate(d_src) => {
-                    let mut d = d_src.clone();
-                    if d.upvotes == 0 && d.downvotes == 0 {
-                        if let Some((nu, nd)) = load_latest_nominee_vote_totals(
-                            conn,
-                            &d.address,
-                            d.registry_type,
-                            &d.governance_registry_id,
-                        )
-                        .await
-                        {
-                            d = apply_nominee_vote_carryover_to_delegate_row(d, nu, nd);
-                        }
-                    }
+                GovernanceRow::Delegate(d) => {
                     total += diesel::sql_query(
                         "UPDATE delegates SET is_active = false \
                          WHERE address = $1 AND registry_type = $2 AND governance_registry_id = $3",
@@ -710,7 +685,7 @@ impl Handler for GovernanceHandler {
                     .execute(conn)
                     .await?;
                     total += diesel::insert_into(delegates::table)
-                        .values(&d)
+                        .values(d)
                         .execute(conn)
                         .await?;
                 }
@@ -846,14 +821,16 @@ impl Handler for GovernanceHandler {
                     registry_type,
                     status,
                     governance_registry_id,
+                    cycle_id,
                 } => {
                     let upd = diesel::sql_query(
-                        "UPDATE nominated_delegates SET status = $1 WHERE address = $2 AND registry_type = $3 AND governance_registry_id IS NOT DISTINCT FROM $4 AND time = (SELECT max(time) FROM nominated_delegates WHERE address = $2 AND registry_type = $3 AND governance_registry_id IS NOT DISTINCT FROM $4)",
+                        "UPDATE nominated_delegates SET status = $1 WHERE address = $2 AND registry_type = $3 AND governance_registry_id IS NOT DISTINCT FROM $4 AND cycle_id = $5 AND time = (SELECT max(time) FROM nominated_delegates WHERE address = $2 AND registry_type = $3 AND governance_registry_id IS NOT DISTINCT FROM $4 AND cycle_id = $5)",
                     )
                     .bind::<Int2, _>(*status)
                     .bind::<Text, _>(address)
                     .bind::<Int2, _>(*registry_type)
-                    .bind::<Text, _>(governance_registry_id);
+                    .bind::<Text, _>(governance_registry_id)
+                    .bind::<BigInt, _>(*cycle_id);
                     total += upd.execute(conn).await?;
                 }
                 GovernanceRow::DelegateVoteCountsUpdate {
@@ -863,28 +840,54 @@ impl Handler for GovernanceHandler {
                     upvotes,
                     downvotes,
                     governance_registry_id,
+                    cycle_id,
                 } => {
                     if *is_active_delegate {
                         let upd = diesel::sql_query(
-                            "UPDATE delegates SET upvotes = $1, downvotes = $2 WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5 AND time = (SELECT max(time) FROM delegates WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5)",
+                            "UPDATE delegates SET upvotes = $1, downvotes = $2 WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5 AND vote_generation = $6 AND time = (SELECT max(time) FROM delegates WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5 AND vote_generation = $6)",
                         )
                         .bind::<BigInt, _>(*upvotes)
                         .bind::<BigInt, _>(*downvotes)
                         .bind::<Text, _>(target_address)
                         .bind::<Int2, _>(*registry_type)
-                        .bind::<Text, _>(governance_registry_id);
+                        .bind::<Text, _>(governance_registry_id)
+                        .bind::<BigInt, _>(*cycle_id);
                         total += upd.execute(conn).await?;
                     } else {
                         let upd = diesel::sql_query(
-                            "UPDATE nominated_delegates SET upvotes = $1, downvotes = $2 WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5 AND time = (SELECT max(time) FROM nominated_delegates WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5)",
+                            "UPDATE nominated_delegates SET upvotes = $1, downvotes = $2 WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5 AND cycle_id = $6 AND time = (SELECT max(time) FROM nominated_delegates WHERE address = $3 AND registry_type = $4 AND governance_registry_id IS NOT DISTINCT FROM $5 AND cycle_id = $6)",
                         )
                         .bind::<BigInt, _>(*upvotes)
                         .bind::<BigInt, _>(*downvotes)
                         .bind::<Text, _>(target_address)
                         .bind::<Int2, _>(*registry_type)
-                        .bind::<Text, _>(governance_registry_id);
+                        .bind::<Text, _>(governance_registry_id)
+                        .bind::<BigInt, _>(*cycle_id);
                         total += upd.execute(conn).await?;
                     }
+                }
+                GovernanceRow::NomineeRejectionVote(v) => {
+                    total += diesel::insert_into(nominee_rejection_votes::table)
+                        .values(v)
+                        .execute(conn)
+                        .await?;
+                }
+                GovernanceRow::NomineeVoided {
+                    address,
+                    registry_type,
+                    cycle_id,
+                    governance_registry_id,
+                    status,
+                } => {
+                    let upd = diesel::sql_query(
+                        "UPDATE nominated_delegates SET status = $1, upvotes = 0, downvotes = 0 WHERE address = $2 AND registry_type = $3 AND governance_registry_id IS NOT DISTINCT FROM $4 AND cycle_id = $5 AND time = (SELECT max(time) FROM nominated_delegates WHERE address = $2 AND registry_type = $3 AND governance_registry_id IS NOT DISTINCT FROM $4 AND cycle_id = $5)",
+                    )
+                    .bind::<Int2, _>(*status)
+                    .bind::<Text, _>(address)
+                    .bind::<Int2, _>(*registry_type)
+                    .bind::<Text, _>(governance_registry_id)
+                    .bind::<BigInt, _>(*cycle_id);
+                    total += upd.execute(conn).await?;
                 }
                 GovernanceRow::ProposalDelegateVoteIncrement {
                     proposal_id,
@@ -1171,12 +1174,10 @@ mod resolve_governance_registry_tests {
 }
 
 #[cfg(test)]
-mod delegate_vote_carryover_tests {
+mod election_counter_tests {
     use myso_indexer_alt_social_schema::models::NewDelegate;
 
-    use super::apply_nominee_vote_carryover_to_delegate_row;
-
-    fn sample_delegate(upvotes: i64, downvotes: i64) -> NewDelegate {
+    fn election_row(upvotes: i64, downvotes: i64) -> NewDelegate {
         NewDelegate {
             address: "0x1".to_string(),
             registry_type: 0,
@@ -1193,30 +1194,15 @@ mod delegate_vote_carryover_tests {
             created_at: 0,
             updated_at: 0,
             transaction_id: "tx".to_string(),
+            vote_generation: 2,
         }
     }
 
     #[test]
-    fn carryover_fills_zero_zero_from_nominee_snapshot() {
-        let d = sample_delegate(0, 0);
-        let out = apply_nominee_vote_carryover_to_delegate_row(d, 42, 5);
-        assert_eq!(out.upvotes, 42);
-        assert_eq!(out.downvotes, 5);
-    }
-
-    #[test]
-    fn carryover_preserves_nonzero_event_counts() {
-        let d = sample_delegate(10, 1);
-        let out = apply_nominee_vote_carryover_to_delegate_row(d, 99, 99);
-        assert_eq!(out.upvotes, 10);
-        assert_eq!(out.downvotes, 1);
-    }
-
-    #[test]
-    fn carryover_noop_when_nominee_snapshot_also_zero() {
-        let d = sample_delegate(0, 0);
-        let out = apply_nominee_vote_carryover_to_delegate_row(d, 0, 0);
-        assert_eq!(out.upvotes, 0);
-        assert_eq!(out.downvotes, 0);
+    fn reelection_keeps_explicit_zero_counters() {
+        let seated = election_row(0, 0);
+        assert_eq!(seated.upvotes, 0);
+        assert_eq!(seated.downvotes, 0);
+        assert_eq!(seated.vote_generation, 2);
     }
 }

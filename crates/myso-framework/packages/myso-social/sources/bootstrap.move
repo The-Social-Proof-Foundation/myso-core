@@ -11,8 +11,10 @@ module social_contracts::bootstrap {
         tx_context::{Self, TxContext},
         clock::{Self, Clock},
         transfer,
+        event,
         bootstrap_key::{Self, BootstrapKey}
     };
+    use std::type_name::{Self, TypeName};
     
     // Import admin capability types and modules
     use social_contracts::upgrade::{Self, UpgradeAdminCap};
@@ -25,7 +27,7 @@ module social_contracts::bootstrap {
     use social_contracts::mydata::{Self, MyDataAdminCap, MyDataPoolAdminCap};
     use social_contracts::social_proof_of_truth::{Self, SpotAdminCap, SpotOracleAdminCap};
     use social_contracts::insurance::{Self, InsuranceAdminCap};
-    use social_contracts::profile::{Self, EcosystemTreasuryAdminCap, EcosystemBadgeAdminCap, UsernameAdminCap, ProfileAdminCap};
+    use social_contracts::profile::{Self, EcosystemTreasury, EcosystemTreasuryAdminCap, EcosystemBadgeAdminCap, UsernameAdminCap, ProfileAdminCap};
     use social_contracts::ai_credit::{Self, AiCreditOracleAdminCap};
     use social_contracts::subscription::{Self, SubscriptionAdminCap};
     use social_contracts::memory::{Self as memory_module, MemoryAdminCap};
@@ -35,7 +37,7 @@ module social_contracts::bootstrap {
     use myso::coin::{Self, CoinCreationAdminCap};
     // Import framework package module for package publishing admin cap
     use myso::package::{Self, PackagePublishingAdminCap};
-    use orderbook::registry::{Self as ob_registry};
+    use orderbook::registry::{Self as ob_registry, OrderbookAdminCap, Registry};
 
     /// Admin capability for updating `messaging::messaging_config::MessagingConfig`.
     public struct MessagingAdminCap has key, store {
@@ -58,12 +60,14 @@ module social_contracts::bootstrap {
         ctx: &mut TxContext
     ) {
         bootstrap_key::assert_not_used(bootstrap_key);
-        let admin = tx_context::sender(ctx);
+        let recipient = tx_context::sender(ctx);
+        let admin = recipient;
         
         // Initialize shared objects
         social_contracts::platform::bootstrap_init(clock, ctx);
         social_contracts::social_graph::bootstrap_init(clock, ctx);
-        social_contracts::profile::bootstrap_init(clock, ctx);
+        let ecosystem_id = social_contracts::profile::bootstrap_init(recipient, clock, ctx);
+        ob_registry::bind_ecosystem_treasury(registry, OrderbookFeeRoute {}, ecosystem_id);
         social_contracts::block_list::bootstrap_init(clock, ctx);
         social_contracts::mydata::bootstrap_init(clock, ctx);
         social_contracts::memory::bootstrap_init(clock, ctx);
@@ -116,10 +120,10 @@ module social_contracts::bootstrap {
         transfer::public_transfer(coin::create_coin_creation_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
         transfer::public_transfer(package::create_package_publishing_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
 
-        let orderbook_admin_cap =
-            ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx);
-        ob_registry::set_treasury_address(registry, admin, &orderbook_admin_cap);
-        transfer::public_transfer(orderbook_admin_cap, admin);
+        transfer::public_transfer(
+            ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx),
+            admin,
+        );
 
         // Seal the bootstrap key permanently (prevents any future bootstrap attempts)
         bootstrap_key::finalize_bootstrap(bootstrap_key);
@@ -137,4 +141,8 @@ module social_contracts::bootstrap {
     public fun create_messaging_admin_cap_for_testing(ctx: &mut TxContext): MessagingAdminCap {
         create_messaging_admin_cap(ctx)
     }
+
+    /// Proves to the orderbook registry that the treasury binding comes from this module.
+    public struct OrderbookFeeRoute has drop {}
+
 }

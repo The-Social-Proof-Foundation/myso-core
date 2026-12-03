@@ -23,17 +23,19 @@ mod vesting;
 
 pub use agent_task::{
     AgentReputationInfo, AgentTaskInfo, CredibilityInfo, OverallScoreInfo, PrincipalReputationInfo,
-    ReputationScoreInfo, TaskConfigInfo, TaskDetailInfo, TaskHistoryInfo, TaskReceiptInfo, TaskReviewInfo,
-    TaskStatsInfo, TopAgentInfo,
+    ReputationScoreInfo, TaskConfigInfo, TaskDetailInfo, TaskHistoryInfo, TaskReceiptInfo,
+    TaskReviewInfo, TaskStatsInfo, TopAgentInfo,
 };
 pub use common::{ChartSummary, DateRange, SystemStatsResponse};
 pub use governance::{
     AnonymousVoteRow, AnonymousVotingStatsRow, AnonymousVotingTrendRow, CommunityVoteRow,
     DelegateRatingRow, DelegateRow, DelegateVoteRow, GovernanceEventRow, GovernanceRegistryRow,
-    NominatedDelegateRow, ProposalRow, RewardDistributionRow, VoteDecryptionFailureRow,
+    NominatedDelegateRow, NomineeRejectionVoteRow, ProposalRow, RewardDistributionRow,
+    VoteDecryptionFailureRow,
 };
 pub use insurance::{
-    InsuranceConfigInfo, InsuranceConfigurationResponse, InsurancePolicyInfo, InsurancePolicyRow,
+    InsuranceConfigInfo, InsuranceConfigurationResponse, InsuranceOverview, InsurancePolicyInfo,
+    InsurancePolicyRow,
     InsuranceRouterConfigInfo, InsuranceVaultExposureRow, InsuranceVaultInfo, InsuranceVaultRow,
     InsuranceVaultTransactionRow,
 };
@@ -54,7 +56,8 @@ pub use mydata::{
     AccessAnalytics, AccessLogInfo, DailyRevenue, MyDataBasic, MyDataBroadPoolInfo,
     MyDataClaimInfo, MyDataConfigInfo, MyDataDistributionRoundInfo, MyDataHasAccessResponse,
     MyDataListingSubPoolInfo, MyDataMerkleRootInfo, MyDataSnapshotAnchorInfo,
-    MyDataSnapshotEscrowInfo, MyDataStatsResponse, MyDataSubPoolInfo, PurchaseInfo, RevenueInfo,
+    MyDataOverview, MyDataSnapshotEscrowInfo, MyDataStatsResponse, MyDataSubPoolInfo, PurchaseInfo,
+    RevenueInfo,
     SubscriptionInfo,
 };
 pub use myso_indexer_alt_social_schema::models::{
@@ -93,11 +96,13 @@ pub use social_graph::{
     WalletOnlyProfile,
 };
 pub use spot::{
-    PendingSpotPostRow, SpotBetRow, SpotConfigInfo, SpotCreatorStatsResponse,
+    PendingSpotPostRow, SpotBetRow, SpotConfigInfo, SpotCreatorStatsResponse, SpotMarketListRow,
+    SpotOverview,
     SpotPendingCreatorPayoutRow, SpotRecordResponse, SpotRouteResponse, SpotTransferRow,
 };
 pub use spt::{
-    SptExchangeConfigRow, SptHoldingRow, SptPoolRow, SptPriceHistoryRow, SptReservationPoolRow,
+    SptExchangeConfigRow, SptHoldingRow, SptPoolRow, SptPositionHistory, SptPositionHistoryRow,
+    SptPositionPriceRow, SptPriceHistoryRow, SptReservationPoolRow,
     SptReservationPoolWithDisplayRow, SptReservationRow, SptReservationVolumeBucketRow,
     SptRevenueRow, SptSwapRow, SptTransactionRow, SptTransferRow, SptUserHoldingItem,
 };

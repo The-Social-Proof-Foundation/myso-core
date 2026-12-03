@@ -1120,6 +1120,14 @@ type CompositionAnalysis {
 	analysisJson: JSON
 	analyzedAt: Int!
 	compositionStatus: PostCompositionStatus!
+	"""
+	At least one asset in the composition is a registered derivative.
+	"""
+	containsDerivatives: Boolean!
+	"""
+	Some of the post's media is still waiting on registration; composition will run again.
+	"""
+	containsUnresolvedAssets: Boolean!
 	monetizationStatus: PostMonetizationStatus!
 	postId: String!
 	usageContext: Int!
@@ -1316,6 +1324,10 @@ type Delegate {
 	`CLEARED` means the viewer removed their vote; aggregate counts may still reflect prior activity.
 	"""
 	viewerRatingVoteKind: DelegateRatingVoteKind
+	"""
+	Generation whose community vote counters are live. `0` is the founding generation.
+	"""
+	voteGeneration: Int!
 }
 
 type DelegateRating {
@@ -1370,24 +1382,11 @@ enum DerivativeRelationshipType {
 	MASHUP
 }
 
-type DetectedAssetRelationship {
-	accusedAssetId: String
-	accusedPendingId: String!
-	detectedAt: Int!
-	originalAssetId: String!
-	proposalId: String!
-	similarityBps: Int!
-	status: DetectedAssetRelationshipStatus!
-}
-
-"""
-Move `proof_of_creativity` detected relationship status constants.
-"""
-enum DetectedAssetRelationshipStatus {
-	PROPOSED
-	ACCEPTED
-	REJECTED
-	FINALIZED
+type DisabledLicenseOffer {
+	disabledAtMs: Int!
+	disabledBy: String!
+	templateVersionId: String!
+	usageClass: Int!
 }
 
 """
@@ -3080,7 +3079,10 @@ type MediaAsset {
 	assetKind: MediaAssetKind!
 	authorizationVersion: Int!
 	derivativeGraph(limit: Int, offset: Int): DerivativeGraph
-	detectedRelationships(limit: Int, offset: Int): [DetectedAssetRelationship!]
+	"""
+	License offers the licensor has disabled; any offer not listed is still available.
+	"""
+	disabledLicenseOffers: [DisabledLicenseOffer!]
 	economicsVersion: Int!
 	futureUsagePaused: Boolean!
 	licenseInstances(limit: Int, offset: Int): [MediaAssetLicenseInstance!]
@@ -3189,6 +3191,12 @@ type MemoryAccount {
 	createdAt: Int!
 	principalOwner: MySoAddress!
 	profileId: MySoAddress!
+	usage: MemoryAccountUsage
+}
+
+type MemoryAccountUsage {
+	memoryBytes: BigInt!
+	memoryEntries: BigInt!
 }
 
 type MemoryConfig {
@@ -4816,6 +4824,10 @@ type NominatedDelegate {
 	blockedBySubject: Boolean
 	blockedByViewer: Boolean
 	"""
+	Nomination cycle. Ratings and rejection ballots from another cycle are not current.
+	"""
+	cycleId: Int!
+	"""
 	Downvotes (nominee ratings).
 	"""
 	downvotes: Int!
@@ -4831,6 +4843,10 @@ type NominatedDelegate {
 	Registry type (0=ecosystem, 1=proof of creativity, 2=SPoT, 3=platform).
 	"""
 	registryType: Int!
+	"""
+	Seated delegates who currently reject this nominee for this registry and cycle.
+	"""
+	rejectionVotes: [NomineeRejectionVote!]
 	"""
 	Scheduled term start epoch (when elected).
 	"""
@@ -4854,6 +4870,11 @@ type NominatedDelegate {
 	`CLEARED` means the viewer removed their vote; aggregate counts may still reflect prior activity.
 	"""
 	viewerRatingVoteKind: DelegateRatingVoteKind
+}
+
+type NomineeRejectionVote {
+	cycleId: Int!
+	delegateAddress: String!
 }
 
 """
@@ -5670,6 +5691,10 @@ type PlatformMembershipSummary {
 	Profile of the platform developer (optional; loads via social reader when selected).
 	"""
 	developerProfile: ProfileSummary
+	"""
+	First time this wallet joined the platform (unchanged by rejoins), unix ms.
+	"""
+	firstJoinedAt: Int!
 	governanceRegistryId: String
 	isApproved: Boolean!
 	"""

@@ -11,13 +11,11 @@ use orderbook::{
         Self,
         BalanceManager,
         TradeProof,
-        OrderbookPoolReferral,
-        OrderbookReferral,
         TradeCap,
         DepositCap,
         WithdrawCap
     },
-    balances,
+    balances::{Self, Balances},
     big_vector::BigVector,
     book::{Self, Book},
     constants,
@@ -26,13 +24,13 @@ use orderbook::{
     math,
     order::Order,
     order_info::{Self, OrderInfo},
-    registry::{OrderbookAdminCap, Registry},
+    registry::{OrderbookAdminCap, Registry, FeeRecipient},
     state::{Self, State},
     vault::{Self, Vault, FlashLoan}
 };
 use std::type_name;
 use myso::{
-    balance::{Self, Balance},
+    balance::Balance,
     clock::Clock,
     coin::{Self, Coin},
     dynamic_field as df,
@@ -41,6 +39,8 @@ use myso::{
     versioned::{Self, Versioned}
 };
 use myso::myso::MYSO;
+#[test_only]
+use myso::test_scenario::{Self, Scenario};
 
 use fun df::add as UID.add;
 use fun df::borrow as UID.borrow;
@@ -59,15 +59,11 @@ const EInvalidOrderBalanceManager: u64 = 9;
 const EIneligibleTargetPool: u64 = 10;
 const EPackageVersionDisabled: u64 = 11;
 const EMinimumQuantityOutNotMet: u64 = 12;
-const EInvalidStake: u64 = 13;
 const EPoolNotRegistered: u64 = 14;
 const EPoolCannotBeBothWhitelistedAndStable: u64 = 15;
-const EInvalidReferralMultiplier: u64 = 16;
 const EInvalidEWMAAlpha: u64 = 17;
 const EInvalidZScoreThreshold: u64 = 18;
 const EInvalidAdditionalTakerFee: u64 = 19;
-const EWrongPoolReferral: u64 = 20;
-const ETreasuryNotConfigured: u64 = 21;
 
 // === Structs ===
 public struct Pool<phantom BaseAsset, phantom QuoteAsset> has key {
@@ -83,12 +79,16 @@ public struct PoolInner<phantom BaseAsset, phantom QuoteAsset> has store {
     vault: Vault<BaseAsset, QuoteAsset>,
     myso_price: MySoPrice,
     registered_pool: bool,
+    /// Bound Social treasury identity; the payout wallet is resolved per transaction.
+    ecosystem_treasury: ID,
 }
 
 public struct PoolCreated<phantom BaseAsset, phantom QuoteAsset> has copy, drop, store {
     pool_id: ID,
     taker_fee: u64,
     maker_fee: u64,
+    /// Share of each fill's taker fee credited to the filled maker, scaled by 1e9.
+    maker_rebate_share: u64,
     tick_size: u64,
     lot_size: u64,
     min_size: u64,
@@ -104,52 +104,27 @@ public struct BookParamsUpdated<phantom BaseAsset, phantom QuoteAsset> has copy,
     timestamp: u64,
 }
 
-public struct MysoBurned<phantom BaseAsset, phantom QuoteAsset> has copy, drop, store {
+/// Emitted once per trade that charged fees: the part of those fees not credited to makers,
+/// paid to the ecosystem wallet in the same transaction.
+public struct UnrebatedFeesAccrued has copy, drop {
     pool_id: ID,
-    myso_burned: u64,
-}
-
-public struct ReferralRewards<phantom BaseAsset, phantom QuoteAsset> has store {
-    multiplier: u64,
-    base: Balance<BaseAsset>,
-    quote: Balance<QuoteAsset>,
-    myso: Balance<MYSO>,
-}
-
-#[deprecated, allow(unused_field)]
-public struct ReferralClaimedEvent<phantom BaseAsset, phantom QuoteAsset> has copy, drop, store {
-    referral_id: ID,
-    owner: address,
+    recipient: address,
+    base_type: type_name::TypeName,
+    quote_type: type_name::TypeName,
     base_amount: u64,
     quote_amount: u64,
     myso_amount: u64,
-}
-
-public struct ReferralClaimed has copy, drop, store {
-    pool_id: ID,
-    referral_id: ID,
-    owner: address,
-    base_amount: u64,
-    quote_amount: u64,
-    myso_amount: u64,
-}
-
-public struct ReferralFeeEvent has copy, drop, store {
-    pool_id: ID,
-    referral_id: ID,
-    base_fee: u64,
-    quote_fee: u64,
-    myso_fee: u64,
 }
 
 // === Public-Mutative Functions * POOL CREATION * ===
 /// Create a new pool. The pool is registered in the registry.
 /// Checks are performed to ensure the tick size, lot size,
 /// and min size are valid.
-/// The creation fee is transferred to the treasury address.
+/// The creation fee is transferred to the ecosystem treasury.
 /// Returns the id of the pool created
 public fun create_permissionless_pool<BaseAsset, QuoteAsset>(
     registry: &mut Registry,
+    fee_route: &FeeRecipient,
     tick_size: u64,
     lot_size: u64,
     min_size: u64,
@@ -164,6 +139,7 @@ public fun create_permissionless_pool<BaseAsset, QuoteAsset>(
 
     create_pool<BaseAsset, QuoteAsset>(
         registry,
+        fee_route,
         tick_size,
         lot_size,
         min_size,
@@ -176,10 +152,10 @@ public fun create_permissionless_pool<BaseAsset, QuoteAsset>(
 
 // === Public-Mutative Functions * EXCHANGE * ===
 /// Place a limit order. Quantity is in base asset terms.
-/// For current version pay_with_myso must be true, so the fee will be paid with
-/// MYSO tokens.
+/// `pay_with_myso` selects native MYSO or the asset the order receives.
 public fun place_limit_order<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     balance_manager: &mut BalanceManager,
     trade_proof: &TradeProof,
     client_order_id: u64,
@@ -191,9 +167,10 @@ public fun place_limit_order<BaseAsset, QuoteAsset>(
     pay_with_myso: bool,
     expire_timestamp: u64,
     clock: &Clock,
-    ctx: &TxContext,
+    ctx: &mut TxContext,
 ): OrderInfo {
     self.place_order_int(
+        fee_route,
         balance_manager,
         trade_proof,
         client_order_id,
@@ -216,6 +193,7 @@ public fun place_limit_order<BaseAsset, QuoteAsset>(
 /// filled is cancelled.
 public fun place_market_order<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     balance_manager: &mut BalanceManager,
     trade_proof: &TradeProof,
     client_order_id: u64,
@@ -224,9 +202,10 @@ public fun place_market_order<BaseAsset, QuoteAsset>(
     is_bid: bool,
     pay_with_myso: bool,
     clock: &Clock,
-    ctx: &TxContext,
+    ctx: &mut TxContext,
 ): OrderInfo {
     self.place_order_int(
+        fee_route,
         balance_manager,
         trade_proof,
         client_order_id,
@@ -249,40 +228,47 @@ public fun place_market_order<BaseAsset, QuoteAsset>(
 /// input quantity is not divisible by lot size.
 public fun swap_exact_base_for_quote<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     base_in: Coin<BaseAsset>,
     myso_in: Coin<MYSO>,
     min_quote_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &mut TxContext,
 ): (Coin<BaseAsset>, Coin<QuoteAsset>, Coin<MYSO>) {
     let quote_in = coin::zero(ctx);
 
     self.swap_exact_quantity(
+        fee_route,
         base_in,
         quote_in,
         myso_in,
         min_quote_out,
+        pay_with_myso,
         clock,
         ctx,
     )
 }
 
 /// Swap exact base for quote with a `balance_manager`.
-/// Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
+/// `pay_with_myso` selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.
 public fun swap_exact_base_for_quote_with_manager<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     balance_manager: &mut BalanceManager,
     trade_cap: &TradeCap,
     deposit_cap: &DepositCap,
     withdraw_cap: &WithdrawCap,
     base_in: Coin<BaseAsset>,
     min_quote_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &mut TxContext,
 ): (Coin<BaseAsset>, Coin<QuoteAsset>) {
     let quote_in = coin::zero(ctx);
 
     self.swap_exact_quantity_with_manager(
+        fee_route,
         balance_manager,
         trade_cap,
         deposit_cap,
@@ -290,6 +276,7 @@ public fun swap_exact_base_for_quote_with_manager<BaseAsset, QuoteAsset>(
         base_in,
         quote_in,
         min_quote_out,
+        pay_with_myso,
         clock,
         ctx,
     )
@@ -301,40 +288,47 @@ public fun swap_exact_base_for_quote_with_manager<BaseAsset, QuoteAsset>(
 /// input quantity is not divisible by lot size.
 public fun swap_exact_quote_for_base<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     quote_in: Coin<QuoteAsset>,
     myso_in: Coin<MYSO>,
     min_base_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &mut TxContext,
 ): (Coin<BaseAsset>, Coin<QuoteAsset>, Coin<MYSO>) {
     let base_in = coin::zero(ctx);
 
     self.swap_exact_quantity(
+        fee_route,
         base_in,
         quote_in,
         myso_in,
         min_base_out,
+        pay_with_myso,
         clock,
         ctx,
     )
 }
 
 /// Swap exact quote for base with a `balance_manager`.
-/// Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
+/// `pay_with_myso` selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.
 public fun swap_exact_quote_for_base_with_manager<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     balance_manager: &mut BalanceManager,
     trade_cap: &TradeCap,
     deposit_cap: &DepositCap,
     withdraw_cap: &WithdrawCap,
     quote_in: Coin<QuoteAsset>,
     min_base_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &mut TxContext,
 ): (Coin<BaseAsset>, Coin<QuoteAsset>) {
     let base_in = coin::zero(ctx);
 
     self.swap_exact_quantity_with_manager(
+        fee_route,
         balance_manager,
         trade_cap,
         deposit_cap,
@@ -342,6 +336,7 @@ public fun swap_exact_quote_for_base_with_manager<BaseAsset, QuoteAsset>(
         base_in,
         quote_in,
         min_base_out,
+        pay_with_myso,
         clock,
         ctx,
     )
@@ -350,38 +345,25 @@ public fun swap_exact_quote_for_base_with_manager<BaseAsset, QuoteAsset>(
 /// Swap exact quantity without needing a balance_manager.
 public fun swap_exact_quantity<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     base_in: Coin<BaseAsset>,
     quote_in: Coin<QuoteAsset>,
     myso_in: Coin<MYSO>,
     min_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &mut TxContext,
 ): (Coin<BaseAsset>, Coin<QuoteAsset>, Coin<MYSO>) {
     let mut base_quantity = base_in.value();
     let quote_quantity = quote_in.value();
-    let taker_fee = self.load_inner().state.governance().trade_params().taker_fee();
-    let input_fee_rate = math::mul(
-        taker_fee,
-        constants::fee_penalty_multiplier(),
-    );
     assert!((base_quantity > 0) != (quote_quantity > 0), EInvalidQuantityIn);
 
-    let pay_with_myso = myso_in.value() > 0;
     let is_bid = quote_quantity > 0;
     if (is_bid) {
-        (base_quantity, _, _) = if (pay_with_myso) {
-            self.get_quantity_out(0, quote_quantity, clock)
-        } else {
-            self.get_quantity_out_input_fee(0, quote_quantity, clock)
-        }
+        (base_quantity, _, _) =
+            self.book_quantity_out(0, quote_quantity, pay_with_myso, clock);
     } else {
-        if (!pay_with_myso) {
-            base_quantity =
-                math::div(
-                    base_quantity,
-                    constants::float_scaling() + input_fee_rate,
-                );
-        }
+        base_quantity = base_quantity - base_quantity % self.load_inner().book.lot_size();
     };
     base_quantity = base_quantity - base_quantity % self.load_inner().book.lot_size();
     if (base_quantity < self.load_inner().book.min_size()) {
@@ -395,6 +377,7 @@ public fun swap_exact_quantity<BaseAsset, QuoteAsset>(
     temp_balance_manager.deposit(myso_in, ctx);
 
     self.place_market_order(
+        fee_route,
         &mut temp_balance_manager,
         &trade_proof,
         0,
@@ -422,9 +405,10 @@ public fun swap_exact_quantity<BaseAsset, QuoteAsset>(
 }
 
 /// Swap exact quantity with a `balance_manager`.
-/// Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.
+/// `pay_with_myso` selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.
 public fun swap_exact_quantity_with_manager<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     balance_manager: &mut BalanceManager,
     trade_cap: &TradeCap,
     deposit_cap: &DepositCap,
@@ -432,6 +416,7 @@ public fun swap_exact_quantity_with_manager<BaseAsset, QuoteAsset>(
     base_in: Coin<BaseAsset>,
     quote_in: Coin<QuoteAsset>,
     min_out: u64,
+    pay_with_myso: bool,
     clock: &Clock,
     ctx: &mut TxContext,
 ): (Coin<BaseAsset>, Coin<QuoteAsset>) {
@@ -442,7 +427,8 @@ public fun swap_exact_quantity_with_manager<BaseAsset, QuoteAsset>(
 
     let is_bid = quote_quantity > 0;
     if (is_bid) {
-        (adjusted_base_quantity, _, _) = self.get_quantity_out(0, quote_quantity, clock)
+        (adjusted_base_quantity, _, _) =
+            self.book_quantity_out(0, quote_quantity, pay_with_myso, clock);
     } else {
         adjusted_base_quantity =
             adjusted_base_quantity - adjusted_base_quantity % self.load_inner().book.lot_size();
@@ -455,23 +441,29 @@ public fun swap_exact_quantity_with_manager<BaseAsset, QuoteAsset>(
     balance_manager.deposit_with_cap(deposit_cap, quote_in, ctx);
     let trade_proof = balance_manager.generate_proof_as_trader(trade_cap, ctx);
     let order_info = self.place_market_order(
+        fee_route,
         balance_manager,
         &trade_proof,
         0,
         constants::self_matching_allowed(),
         adjusted_base_quantity,
         is_bid,
-        true,
+        pay_with_myso,
         clock,
         ctx,
     );
 
+    let output_fee = if (order_info.fee_is_myso()) {
+        0
+    } else {
+        order_info.paid_fees()
+    };
     let (base_out_quantity, quote_out_quantity) = if (is_bid) {
         let quote_left = quote_quantity - order_info.cumulative_quote_quantity();
-        (order_info.executed_quantity(), quote_left)
+        (order_info.executed_quantity() - output_fee, quote_left)
     } else {
         let base_left = base_quantity - order_info.executed_quantity();
-        (base_left, order_info.cumulative_quote_quantity())
+        (base_left, order_info.cumulative_quote_quantity() - output_fee)
     };
 
     let base_out = if (base_out_quantity > 0) {
@@ -626,104 +618,6 @@ public fun withdraw_settled_amounts_permissionless<BaseAsset, QuoteAsset>(
     self.vault.settle_balance_manager_permissionless(settled, owed, balance_manager);
 }
 
-// === Public-Mutative Functions * GOVERNANCE * ===
-/// Stake MYSO tokens to the pool. The balance_manager must have enough MYSO
-/// tokens.
-/// The balance_manager's data is updated with the staked amount.
-public fun stake<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    balance_manager: &mut BalanceManager,
-    trade_proof: &TradeProof,
-    amount: u64,
-    ctx: &TxContext,
-) {
-    assert!(amount > 0, EInvalidStake);
-    let self = self.load_inner_mut();
-    let (settled, owed) = self.state.process_stake(self.pool_id, balance_manager.id(), amount, ctx);
-    self.vault.settle_balance_manager(settled, owed, balance_manager, trade_proof);
-}
-
-/// Unstake MYSO tokens from the pool. The balance_manager must have enough
-/// staked MYSO tokens.
-/// The balance_manager's data is updated with the unstaked amount.
-/// Balance is transferred to the balance_manager immediately.
-public fun unstake<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    balance_manager: &mut BalanceManager,
-    trade_proof: &TradeProof,
-    ctx: &TxContext,
-) {
-    let self = self.load_inner_mut();
-    let (settled, owed) = self.state.process_unstake(self.pool_id, balance_manager.id(), ctx);
-    self.vault.settle_balance_manager(settled, owed, balance_manager, trade_proof);
-}
-
-/// Submit a proposal to change the taker fee, maker fee, and stake required.
-/// The balance_manager must have enough staked MYSO tokens to participate.
-/// Each balance_manager can only submit one proposal per epoch.
-/// If the maximum proposal is reached, the proposal with the lowest vote is
-/// removed.
-/// If the balance_manager has less voting power than the lowest voted proposal,
-/// the proposal is not added.
-public fun submit_proposal<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    balance_manager: &mut BalanceManager,
-    trade_proof: &TradeProof,
-    taker_fee: u64,
-    maker_fee: u64,
-    stake_required: u64,
-    ctx: &TxContext,
-) {
-    let self = self.load_inner_mut();
-    balance_manager.validate_proof(trade_proof);
-    self
-        .state
-        .process_proposal(
-            self.pool_id,
-            balance_manager.id(),
-            taker_fee,
-            maker_fee,
-            stake_required,
-            ctx,
-        );
-}
-
-/// Vote on a proposal. The balance_manager must have enough staked MYSO tokens
-/// to participate.
-/// Full voting power of the balance_manager is used.
-/// Voting for a new proposal will remove the vote from the previous proposal.
-public fun vote<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    balance_manager: &mut BalanceManager,
-    trade_proof: &TradeProof,
-    proposal_id: ID,
-    ctx: &TxContext,
-) {
-    let self = self.load_inner_mut();
-    balance_manager.validate_proof(trade_proof);
-    self.state.process_vote(self.pool_id, balance_manager.id(), proposal_id, ctx);
-}
-
-/// Claim the rewards for the balance_manager. The balance_manager must have
-/// rewards to claim.
-/// The balance_manager's data is updated with the claimed rewards.
-public fun claim_rebates<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    balance_manager: &mut BalanceManager,
-    trade_proof: &TradeProof,
-    ctx: &TxContext,
-) {
-    let self = self.load_inner_mut();
-    let (settled, owed) = self
-        .state
-        .process_claim_rebates<BaseAsset, QuoteAsset>(
-            self.pool_id,
-            balance_manager,
-            ctx,
-        );
-    self.vault.settle_balance_manager(settled, owed, balance_manager, trade_proof);
-}
-
 // === Public-Mutative Functions * FLASHLOAN * ===
 /// Borrow base assets from the Pool. A hot potato is returned,
 /// forcing the borrower to return the assets within the same transaction.
@@ -842,129 +736,6 @@ public fun add_myso_price_point<BaseAsset, QuoteAsset, ReferenceBaseAsset, Refer
     );
 }
 
-/// Burns MYSO tokens from the pool by transferring to the zero address.
-/// Amount to burn is within history.
-public fun burn_myso<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    ctx: &mut TxContext,
-): u64 {
-    let self = self.load_inner_mut();
-    let balance_to_burn = self.state.history_mut().reset_balance_to_burn();
-    let myso_to_burn = self.vault.withdraw_myso_to_burn(balance_to_burn).into_coin(ctx);
-    let amount_burned = myso_to_burn.value();
-    transfer::public_transfer(myso_to_burn, @0x0);
-
-    event::emit(MysoBurned<BaseAsset, QuoteAsset> {
-        pool_id: self.pool_id,
-        myso_burned: amount_burned,
-    });
-
-    amount_burned
-}
-
-/// Mint a OrderbookReferral and set the additional bps for the referral.
-public fun mint_referral<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    multiplier: u64,
-    ctx: &mut TxContext,
-): ID {
-    assert!(multiplier <= constants::referral_max_multiplier(), EInvalidReferralMultiplier);
-    assert!(multiplier % constants::referral_multiplier() == 0, EInvalidReferralMultiplier);
-    let _ = self.load_inner();
-    let referral_id = balance_manager::mint_referral(self.id(), ctx);
-    self
-        .id
-        .add(
-            referral_id,
-            ReferralRewards<BaseAsset, QuoteAsset> {
-                multiplier,
-                base: balance::zero(),
-                quote: balance::zero(),
-                myso: balance::zero(),
-            },
-        );
-
-    referral_id
-}
-
-#[
-    deprecated(
-        note = b"This function is deprecated, use `update_orderbook_referral_multiplier` instead.",
-    ),
-]
-public fun update_referral_multiplier<BaseAsset, QuoteAsset>(
-    _self: &mut Pool<BaseAsset, QuoteAsset>,
-    _referral: &OrderbookReferral,
-    _multiplier: u64,
-) {
-    abort 1337
-}
-
-#[deprecated(note = b"This function is deprecated, use `update_pool_referral_multiplier` instead.")]
-public fun update_orderbook_referral_multiplier<BaseAsset, QuoteAsset>(
-    _self: &mut Pool<BaseAsset, QuoteAsset>,
-    _referral: &OrderbookReferral,
-    _multiplier: u64,
-    _ctx: &TxContext,
-) {
-    abort
-}
-
-/// Update the multiplier for the referral.
-public fun update_pool_referral_multiplier<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    referral: &OrderbookPoolReferral,
-    multiplier: u64,
-    ctx: &TxContext,
-) {
-    let _ = self.load_inner();
-    referral.assert_referral_owner(ctx);
-    assert!(multiplier <= constants::referral_max_multiplier(), EInvalidReferralMultiplier);
-    assert!(multiplier % constants::referral_multiplier() == 0, EInvalidReferralMultiplier);
-    let referral_id = object::id(referral);
-    let referral_rewards: &mut ReferralRewards<BaseAsset, QuoteAsset> = self
-        .id
-        .borrow_mut(referral_id);
-    referral_rewards.multiplier = multiplier;
-}
-
-#[deprecated(note = b"This function is deprecated, use `claim_pool_referral_rewards` instead.")]
-public fun claim_referral_rewards<BaseAsset, QuoteAsset>(
-    _self: &mut Pool<BaseAsset, QuoteAsset>,
-    _referral: &OrderbookReferral,
-    _ctx: &mut TxContext,
-): (Coin<BaseAsset>, Coin<QuoteAsset>, Coin<MYSO>) {
-    abort
-}
-
-/// Claim the rewards for the referral.
-public fun claim_pool_referral_rewards<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    referral: &OrderbookPoolReferral,
-    ctx: &mut TxContext,
-): (Coin<BaseAsset>, Coin<QuoteAsset>, Coin<MYSO>) {
-    let _ = self.load_inner();
-    referral.assert_referral_owner(ctx);
-    let referral_id = object::id(referral);
-    let referral_rewards: &mut ReferralRewards<BaseAsset, QuoteAsset> = self
-        .id
-        .borrow_mut(referral_id);
-    let base = referral_rewards.base.withdraw_all().into_coin(ctx);
-    let quote = referral_rewards.quote.withdraw_all().into_coin(ctx);
-    let myso_rewards = referral_rewards.myso.withdraw_all().into_coin(ctx);
-
-    event::emit(ReferralClaimed {
-        pool_id: self.id(),
-        referral_id,
-        owner: ctx.sender(),
-        base_amount: base.value(),
-        quote_amount: quote.value(),
-        myso_amount: myso_rewards.value(),
-    });
-
-    (base, quote, myso_rewards)
-}
-
 // === Public-Mutative Functions * ADMIN * ===
 /// Create a new pool. The pool is registered in the registry.
 /// Checks are performed to ensure the tick size, lot size, and min size are
@@ -972,6 +743,7 @@ public fun claim_pool_referral_rewards<BaseAsset, QuoteAsset>(
 /// Returns the id of the pool created
 public fun create_pool_admin<BaseAsset, QuoteAsset>(
     registry: &mut Registry,
+    fee_route: &FeeRecipient,
     tick_size: u64,
     lot_size: u64,
     min_size: u64,
@@ -983,6 +755,7 @@ public fun create_pool_admin<BaseAsset, QuoteAsset>(
     let creation_fee = coin::zero(ctx);
     create_pool<BaseAsset, QuoteAsset>(
         registry,
+        fee_route,
         tick_size,
         lot_size,
         min_size,
@@ -1080,6 +853,30 @@ public fun adjust_min_lot_size_admin<BaseAsset, QuoteAsset>(
     });
 }
 
+/// Schedule this pool's taker fee for the next epoch. Bounded by the pool class:
+/// 1-10 bps for volatile pools, 0.1-1 bps for stable pools. Whitelisted pools stay free.
+public fun set_taker_fee_admin<BaseAsset, QuoteAsset>(
+    self: &mut Pool<BaseAsset, QuoteAsset>,
+    _cap: &OrderbookAdminCap,
+    taker_fee: u64,
+    ctx: &TxContext,
+) {
+    let self = self.load_inner_mut();
+    self.state.set_next_taker_fee(self.pool_id, taker_fee, ctx);
+}
+
+/// Schedule the share of each fill's taker fee that this pool credits to the filled
+/// maker, starting next epoch. Scaled by 1e9 and bounded to 50%-90%.
+public fun set_maker_rebate_share_admin<BaseAsset, QuoteAsset>(
+    self: &mut Pool<BaseAsset, QuoteAsset>,
+    _cap: &OrderbookAdminCap,
+    maker_rebate_share: u64,
+    ctx: &TxContext,
+) {
+    let self = self.load_inner_mut();
+    self.state.set_next_maker_rebate_share(self.pool_id, maker_rebate_share, ctx);
+}
+
 /// Enable the EWMA state for the pool. This allows the pool to use
 /// the EWMA state for volatility calculations and additional taker fees.
 public fun enable_ewma_state<BaseAsset, QuoteAsset>(
@@ -1137,14 +934,44 @@ public fun registered_pool<BaseAsset, QuoteAsset>(self: &Pool<BaseAsset, QuoteAs
     self.load_inner().registered_pool
 }
 
+/// Taker fee a fill in this transaction would charge: the pool's fee for this
+/// epoch (including a scheduled change at an epoch boundary) plus the EWMA add-on.
+/// A whitelisted pool stays at zero, so the add-on cannot create a fee.
+fun execution_taker_fee<BaseAsset, QuoteAsset>(
+    self: &Pool<BaseAsset, QuoteAsset>,
+    clock: &Clock,
+    ctx: &TxContext,
+): u64 {
+    let base_fee = {
+        let gov = self.load_inner().state.governance();
+        if (gov.whitelisted()) {
+            return 0
+        };
+        let params = if (gov.epoch() == ctx.epoch()) {
+            gov.trade_params()
+        } else {
+            gov.next_trade_params()
+        };
+        params.taker_fee()
+    };
+    let ewma = if (self.id.exists_(constants::ewma_df_key())) {
+        self.load_ewma_state()
+    } else {
+        init_ewma_state(ctx)
+    };
+    ewma.preview(clock, ctx).apply_taker_penalty(base_fee, ctx)
+}
+
 /// Dry run to determine the quote quantity out for a given base quantity.
-/// Uses MYSO token as fee.
+/// Uses MYSO token as fee. The MYSO amount is the fee this trader would pay
+/// in this transaction.
 public fun get_quote_quantity_out<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
     base_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.get_quantity_out(base_quantity, 0, clock)
+    self.get_quantity_out(base_quantity, 0, clock, ctx)
 }
 
 /// Dry run to determine the base quantity out for a given quote quantity.
@@ -1153,83 +980,223 @@ public fun get_base_quantity_out<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.get_quantity_out(0, quote_quantity, clock)
+    self.get_quantity_out(0, quote_quantity, clock, ctx)
 }
 
 /// Dry run to determine the quote quantity out for a given base quantity.
-/// Uses input token as fee.
-public fun get_quote_quantity_out_input_fee<BaseAsset, QuoteAsset>(
+/// Fees are deducted from the received quote.
+public fun get_quote_quantity_out_trading_asset_fee<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
     base_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.get_quantity_out_input_fee(base_quantity, 0, clock)
+    self.get_quantity_out_trading_asset_fee(base_quantity, 0, clock, ctx)
 }
 
 /// Dry run to determine the base quantity out for a given quote quantity.
-/// Uses input token as fee.
-public fun get_base_quantity_out_input_fee<BaseAsset, QuoteAsset>(
+/// Fees are deducted from the received base.
+public fun get_base_quantity_out_trading_asset_fee<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    self.get_quantity_out_input_fee(0, quote_quantity, clock)
+    self.get_quantity_out_trading_asset_fee(0, quote_quantity, clock, ctx)
 }
 
 /// Dry run to determine the quantity out for a given base or quote quantity.
 /// Only one out of base or quote quantity should be non-zero.
 /// Returns the (base_quantity_out, quote_quantity_out, myso_quantity_required)
-/// Uses MYSO token as fee.
+/// Uses MYSO token as fee. The third value is the MYSO this trader would owe
+/// in this transaction, after the EWMA add-on and any epoch change.
 public fun get_quantity_out<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
     base_quantity: u64,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    let whitelist = self.whitelisted();
-    let self = self.load_inner();
-    let params = self.state.governance().trade_params();
-    let taker_fee = params.taker_fee();
-    let myso_price = self.myso_price.get_order_myso_price(whitelist);
-    self
+    let (first, second, _) = self.book_quantity_out(base_quantity, quote_quantity, true, clock);
+    let (filled_base, filled_quote) =
+        filled_amounts(base_quantity, quote_quantity, first, second);
+    let fee = self.execution_taker_fee(clock, ctx);
+    let myso = if (fee == 0 || self.whitelisted()) {
+        0
+    } else {
+        let price = self.load_inner().myso_price.get_order_myso_price(false);
+        let mut notional = price.fee_quantity(filled_base, filled_quote, quote_quantity > 0);
+        notional.apply_fee_rate(fee, false);
+        notional.myso()
+    };
+    (first, second, myso)
+}
+
+fun filled_amounts(
+    base_quantity: u64,
+    quote_quantity: u64,
+    first: u64,
+    second: u64,
+): (u64, u64) {
+    let is_bid = quote_quantity > 0;
+    if (is_bid) {
+        let filled_quote = if (quote_quantity > second) {
+            quote_quantity - second
+        } else {
+            0
+        };
+        (first, filled_quote)
+    } else {
+        let filled_base = if (base_quantity > first) {
+            base_quantity - first
+        } else {
+            0
+        };
+        (filled_base, second)
+    }
+}
+
+/// Match against the book. A MYSO price is read only when this order pays a native MYSO fee.
+fun book_quantity_out<BaseAsset, QuoteAsset>(
+    self: &Pool<BaseAsset, QuoteAsset>,
+    base_quantity: u64,
+    quote_quantity: u64,
+    pay_with_myso: bool,
+    clock: &Clock,
+): (u64, u64, u64) {
+    let charge_myso = pay_with_myso && !self.whitelisted();
+    let inner = self.load_inner();
+    let taker_fee = if (charge_myso) {
+        inner.state.governance().trade_params().taker_fee()
+    } else {
+        0
+    };
+    let myso_price = if (charge_myso) {
+        inner.myso_price.get_order_myso_price(false)
+    } else {
+        inner.myso_price.empty_myso_price()
+    };
+    inner
         .book
         .get_quantity_out(
             base_quantity,
             quote_quantity,
             taker_fee,
             myso_price,
-            self.book.lot_size(),
-            true,
+            inner.book.lot_size(),
+            charge_myso,
             clock.timestamp_ms(),
         )
 }
 
-/// Dry run to determine the quantity out for a given base or quote quantity.
-/// Only one out of base or quote quantity should be non-zero.
-/// Returns the (base_quantity_out, quote_quantity_out, myso_quantity_required)
-/// Uses input token as fee.
-public fun get_quantity_out_input_fee<BaseAsset, QuoteAsset>(
+/// Dry run for a fee paid from the received asset.
+/// Returns net output. The third value is always zero.
+public fun get_quantity_out_trading_asset_fee<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
     base_quantity: u64,
     quote_quantity: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    let self = self.load_inner();
-    let params = self.state.governance().trade_params();
-    let taker_fee = params.taker_fee();
-    let myso_price = self.myso_price.empty_myso_price();
-    self
-        .book
-        .get_quantity_out(
-            base_quantity,
-            quote_quantity,
-            taker_fee,
-            myso_price,
-            self.book.lot_size(),
-            false,
-            clock.timestamp_ms(),
-        )
+    let (first, second, _) = self.book_quantity_out(base_quantity, quote_quantity, false, clock);
+    let taker_fee = self.execution_taker_fee(clock, ctx);
+    let is_bid = quote_quantity > 0;
+    let mut base_out = if (is_bid) first else 0;
+    let mut quote_out = if (is_bid) 0 else second;
+    if (is_bid) {
+        base_out = net_output(base_out, taker_fee);
+    } else {
+        quote_out = net_output(quote_out, taker_fee);
+    };
+    (base_out, quote_out, 0)
+}
+
+fun net_output(gross: u64, taker_fee: u64): u64 {
+    if (gross == 0) {
+        return 0
+    };
+    let fee = math::received_asset_fee(gross, taker_fee);
+    if (fee >= gross) {
+        0
+    } else {
+        gross - fee
+    }
+}
+
+public struct TradeQuote has copy, drop {
+    pay_with_myso: bool,
+    fee_asset: u8,
+    fee_amount: u64,
+    gross_base_out: u64,
+    net_base_out: u64,
+    gross_quote_out: u64,
+    net_quote_out: u64,
+    myso_required: u64,
+}
+
+public fun quote_pay_with_myso(self: &TradeQuote): bool { self.pay_with_myso }
+public fun quote_fee_asset(self: &TradeQuote): u8 { self.fee_asset }
+public fun quote_fee_amount(self: &TradeQuote): u64 { self.fee_amount }
+public fun quote_gross_base_out(self: &TradeQuote): u64 { self.gross_base_out }
+public fun quote_net_base_out(self: &TradeQuote): u64 { self.net_base_out }
+public fun quote_gross_quote_out(self: &TradeQuote): u64 { self.gross_quote_out }
+public fun quote_net_quote_out(self: &TradeQuote): u64 { self.net_quote_out }
+public fun quote_myso_required(self: &TradeQuote): u64 { self.myso_required }
+
+/// Quote a swap in this transaction.
+/// Exactly one of `base_quantity` and `quote_quantity` is non-zero.
+/// Net output uses the fee execution would charge now: epoch parameters and the
+/// EWMA add-on. That net is what
+/// `min_out` is compared against when the swap runs in this same transaction.
+public fun quote_swap<BaseAsset, QuoteAsset>(
+    self: &Pool<BaseAsset, QuoteAsset>,
+    base_quantity: u64,
+    quote_quantity: u64,
+    pay_with_myso: bool,
+    clock: &Clock,
+    ctx: &TxContext,
+): TradeQuote {
+    assert!((base_quantity > 0) != (quote_quantity > 0), EInvalidQuantityIn);
+    let (first, second, _) =
+        self.book_quantity_out(base_quantity, quote_quantity, pay_with_myso, clock);
+    let is_bid = quote_quantity > 0;
+    let (filled_base, filled_quote) =
+        filled_amounts(base_quantity, quote_quantity, first, second);
+    let taker_fee = self.execution_taker_fee(clock, ctx);
+    let gross_base = if (is_bid) first else 0;
+    let gross_quote = if (is_bid) 0 else second;
+    let fee_free = taker_fee == 0;
+    let myso = if (!pay_with_myso || fee_free) {
+        0
+    } else {
+        let price = self.load_inner().myso_price.get_order_myso_price(false);
+        let mut notional = price.fee_quantity(filled_base, filled_quote, is_bid);
+        notional.apply_fee_rate(taker_fee, false);
+        notional.myso()
+    };
+    let (net_base, net_quote, fee_amount, myso_required) = if (pay_with_myso || fee_free) {
+        (gross_base, gross_quote, if (pay_with_myso) myso else 0, myso)
+    } else if (is_bid) {
+        let net = net_output(gross_base, taker_fee);
+        let fee = if (gross_base > net) gross_base - net else 0;
+        (net, 0, fee, 0)
+    } else {
+        let net = net_output(gross_quote, taker_fee);
+        let fee = if (gross_quote > net) gross_quote - net else 0;
+        (0, net, fee, 0)
+    };
+    TradeQuote {
+        pay_with_myso,
+        fee_asset: constants::fee_asset(pay_with_myso, is_bid),
+        fee_amount,
+        gross_base_out: gross_base,
+        net_base_out: net_base,
+        gross_quote_out: gross_quote,
+        net_quote_out: net_quote,
+        myso_required,
+    }
 }
 
 /// Dry run to determine the base quantity needed to sell to receive a target quote quantity.
@@ -1240,25 +1207,15 @@ public fun get_base_quantity_in<BaseAsset, QuoteAsset>(
     target_quote_quantity: u64,
     pay_with_myso: bool,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    let whitelist = self.whitelisted();
-    let self = self.load_inner();
-    let params = self.state.governance().trade_params();
-    let taker_fee = params.taker_fee();
-    let myso_price = if (pay_with_myso) {
-        self.myso_price.get_order_myso_price(whitelist)
-    } else {
-        self.myso_price.empty_myso_price()
-    };
-    self
-        .book
-        .get_base_quantity_in(
-            target_quote_quantity,
-            taker_fee,
-            myso_price,
-            pay_with_myso,
-            clock.timestamp_ms(),
-        )
+    self.quantity_in_with_execution_fee(
+        0,
+        target_quote_quantity,
+        pay_with_myso,
+        clock,
+        ctx,
+    )
 }
 
 /// Dry run to determine the quote quantity needed to buy a target base quantity.
@@ -1269,25 +1226,50 @@ public fun get_quote_quantity_in<BaseAsset, QuoteAsset>(
     target_base_quantity: u64,
     pay_with_myso: bool,
     clock: &Clock,
+    ctx: &TxContext,
 ): (u64, u64, u64) {
-    let whitelist = self.whitelisted();
-    let self = self.load_inner();
-    let params = self.state.governance().trade_params();
-    let taker_fee = params.taker_fee();
-    let myso_price = if (pay_with_myso) {
-        self.myso_price.get_order_myso_price(whitelist)
+    self.quantity_in_with_execution_fee(
+        target_base_quantity,
+        0,
+        pay_with_myso,
+        clock,
+        ctx,
+    )
+}
+
+fun quantity_in_with_execution_fee<BaseAsset, QuoteAsset>(
+    self: &Pool<BaseAsset, QuoteAsset>,
+    target_base_quantity: u64,
+    target_quote_quantity: u64,
+    pay_with_myso: bool,
+    clock: &Clock,
+    ctx: &TxContext,
+): (u64, u64, u64) {
+    let fee = self.execution_taker_fee(clock, ctx);
+    let inner = self.load_inner();
+    let myso_price = if (pay_with_myso && !inner.state.governance().whitelisted()) {
+        inner.myso_price.get_order_myso_price(false)
     } else {
-        self.myso_price.empty_myso_price()
+        inner.myso_price.empty_myso_price()
     };
-    self
-        .book
-        .get_quote_quantity_in(
+    let timestamp = clock.timestamp_ms();
+    if (target_base_quantity > 0) {
+        inner.book.get_quote_quantity_in(
             target_base_quantity,
-            taker_fee,
+            fee,
             myso_price,
             pay_with_myso,
-            clock.timestamp_ms(),
+            timestamp,
         )
+    } else {
+        inner.book.get_base_quantity_in(
+            target_quote_quantity,
+            fee,
+            myso_price,
+            pay_with_myso,
+            timestamp,
+        )
+    }
 }
 
 /// Returns the mid price of the pool.
@@ -1429,7 +1411,7 @@ public fun get_order_myso_price<BaseAsset, QuoteAsset>(
 
 /// Returns the myso required for an order if it's taker or maker given quantity
 /// and price
-/// Does not account for discounted taker fees
+/// Does not include the EWMA add-on
 /// Returns (myso_required_taker, myso_required_maker)
 public fun get_order_myso_required<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
@@ -1495,10 +1477,8 @@ public fun can_place_limit_order<BaseAsset, QuoteAsset>(
     pay_with_myso: bool,
     expire_timestamp: u64,
     clock: &Clock,
+    ctx: &TxContext,
 ): bool {
-    let whitelist = self.whitelisted();
-    let pool_inner = self.load_inner();
-
     if (
         !self.check_limit_order_params(
             price,
@@ -1510,39 +1490,30 @@ public fun can_place_limit_order<BaseAsset, QuoteAsset>(
         return false
     };
 
-    let order_myso_price = if (pay_with_myso) {
-        pool_inner.myso_price.get_order_myso_price(whitelist)
+    let quote_quantity = math::mul(quantity, price);
+    let taker_fee = self.execution_taker_fee(clock, ctx);
+    let whitelist = self.whitelisted();
+    let pool_inner = self.load_inner();
+    let order_myso_price = if (pay_with_myso && !whitelist) {
+        pool_inner.myso_price.get_order_myso_price(false)
     } else {
         pool_inner.myso_price.empty_myso_price()
     };
+    let mut fee_balances = order_myso_price.fee_quantity(quantity, quote_quantity, is_bid);
+    fee_balances.apply_fee_rate(taker_fee, !pay_with_myso || whitelist);
 
-    let quote_quantity = math::mul(quantity, price);
-
-    // Calculate fee quantity using taker fee (worst case for limit orders)
-    let taker_fee = pool_inner.state.governance().trade_params().taker_fee();
-    let fee_balances = order_myso_price.fee_quantity(quantity, quote_quantity, is_bid);
-
-    // Calculate required balances
+    // Received-asset fees come out of proceeds, so only the input must be funded.
     let mut required_base = 0;
     let mut required_quote = 0;
     let mut required_myso = 0;
 
     if (is_bid) {
         required_quote = quote_quantity;
-        if (pay_with_myso) {
-            required_myso = math::mul(fee_balances.myso(), taker_fee);
-        } else {
-            let fee_quote = math::mul(fee_balances.quote(), taker_fee);
-            required_quote = required_quote + fee_quote;
-        };
     } else {
         required_base = quantity;
-        if (pay_with_myso) {
-            required_myso = math::mul(fee_balances.myso(), taker_fee);
-        } else {
-            let fee_base = math::mul(fee_balances.base(), taker_fee);
-            required_base = required_base + fee_base;
-        };
+    };
+    if (pay_with_myso && !whitelist) {
+        required_myso = fee_balances.myso();
     };
 
     // Get current balances from balance manager. Accounts for settled balances.
@@ -1561,7 +1532,7 @@ public fun can_place_limit_order<BaseAsset, QuoteAsset>(
 
 /// Check if a market order can be placed based on balance manager balances.
 /// Returns true if the balance manager has sufficient balance (accounting for fees) to place the order, false otherwise.
-/// Does not account for discounted taker fees
+/// The taker fee includes the EWMA add-on and an epoch change.
 public fun can_place_market_order<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
     balance_manager: &BalanceManager,
@@ -1569,6 +1540,7 @@ public fun can_place_market_order<BaseAsset, QuoteAsset>(
     is_bid: bool,
     pay_with_myso: bool,
     clock: &Clock,
+    ctx: &TxContext,
 ): bool {
     // Validate order parameters against pool book params
     if (!self.check_market_order_params(quantity)) {
@@ -1595,6 +1567,7 @@ public fun can_place_market_order<BaseAsset, QuoteAsset>(
             quantity,
             pay_with_myso,
             clock,
+            ctx,
         );
 
         // Not enough liquidity or available quote for the base quantity
@@ -1606,26 +1579,13 @@ public fun can_place_market_order<BaseAsset, QuoteAsset>(
             required_myso = myso_required;
         };
     } else {
-        // For ask orders: if paying fees in input token (base), need quantity + fees
-        // get_quantity_out_input_fee accounts for fees, so we need to check if we have enough base
-        // including fees that will be deducted
         let (_, _, myso_required) = if (pay_with_myso) {
-            self.get_quantity_out(quantity, 0, clock)
+            self.get_quantity_out(quantity, 0, clock, ctx)
         } else {
-            self.get_quantity_out_input_fee(quantity, 0, clock)
+            self.get_quantity_out_trading_asset_fee(quantity, 0, clock, ctx)
         };
-
-        // If paying fees in base asset, need quantity + fees
-        required_base = if (pay_with_myso) {
-            quantity
-        } else {
-            // Fees are deducted from base, so need more base to account for fees
-            let (taker_fee, _, _) = self.pool_trade_params();
-            let input_fee_rate = math::mul(taker_fee, constants::fee_penalty_multiplier());
-            math::mul(quantity, constants::float_scaling() + input_fee_rate)
-        };
-
-        if (pay_with_myso) {
+        required_base = quantity;
+        if (pay_with_myso && !self.whitelisted()) {
             required_myso = myso_required;
         };
     };
@@ -1659,31 +1619,24 @@ public fun check_limit_order_params<BaseAsset, QuoteAsset>(
         .check_limit_order_params(price, quantity, expire_timestamp, clock.timestamp_ms())
 }
 
-/// Returns the trade params for the pool.
-/// Returns (taker_fee, maker_fee, stake_required)
+/// Returns the trade params in effect this epoch:
+/// (taker_fee, maker_fee, maker_rebate_share), each scaled by 1e9.
 public fun pool_trade_params<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
 ): (u64, u64, u64) {
-    let self = self.load_inner();
-    let trade_params = self.state.governance().trade_params();
-    let taker_fee = trade_params.taker_fee();
-    let maker_fee = trade_params.maker_fee();
-    let stake_required = trade_params.stake_required();
+    let params = self.load_inner().state.governance().trade_params();
 
-    (taker_fee, maker_fee, stake_required)
+    (params.taker_fee(), params.maker_fee(), params.maker_rebate_share())
 }
 
-/// Returns the currently leading trade params for the next epoch for the pool
+/// Returns the trade params scheduled for the next epoch:
+/// (taker_fee, maker_fee, maker_rebate_share), each scaled by 1e9.
 public fun pool_trade_params_next<BaseAsset, QuoteAsset>(
     self: &Pool<BaseAsset, QuoteAsset>,
 ): (u64, u64, u64) {
-    let self = self.load_inner();
-    let trade_params = self.state.governance().next_trade_params();
-    let taker_fee = trade_params.taker_fee();
-    let maker_fee = trade_params.maker_fee();
-    let stake_required = trade_params.stake_required();
+    let params = self.load_inner().state.governance().next_trade_params();
 
-    (taker_fee, maker_fee, stake_required)
+    (params.taker_fee(), params.maker_fee(), params.maker_rebate_share())
 }
 
 /// Returns the tick size, lot size, and min size for the pool.
@@ -1715,55 +1668,15 @@ public fun account<BaseAsset, QuoteAsset>(
     *self.state.account(balance_manager.id())
 }
 
-/// Returns the quorum needed to pass proposal in the current epoch
-public fun quorum<BaseAsset, QuoteAsset>(self: &Pool<BaseAsset, QuoteAsset>): u64 {
-    self.load_inner().state.governance().quorum()
-}
-
 public fun id<BaseAsset, QuoteAsset>(self: &Pool<BaseAsset, QuoteAsset>): ID {
     self.load_inner().pool_id
 }
 
-#[deprecated(note = b"This function is deprecated, use `get_pool_referral_balances` instead.")]
-public fun get_referral_balances<BaseAsset, QuoteAsset>(
-    _self: &Pool<BaseAsset, QuoteAsset>,
-    _referral: &OrderbookReferral,
-): (u64, u64, u64) {
-    abort
-}
-
-public fun get_pool_referral_balances<BaseAsset, QuoteAsset>(
-    self: &Pool<BaseAsset, QuoteAsset>,
-    referral: &OrderbookPoolReferral,
-): (u64, u64, u64) {
-    let _ = self.load_inner();
-    assert!(referral.balance_manager_referral_pool_id() == self.id(), EWrongPoolReferral);
-    let referral_rewards: &ReferralRewards<BaseAsset, QuoteAsset> = self
-        .id
-        .borrow(object::id(referral));
-    let base = referral_rewards.base.value();
-    let quote = referral_rewards.quote.value();
-    let myso_rewards = referral_rewards.myso.value();
-
-    (base, quote, myso_rewards)
-}
-
-public fun pool_referral_multiplier<BaseAsset, QuoteAsset>(
-    self: &Pool<BaseAsset, QuoteAsset>,
-    referral: &OrderbookPoolReferral,
-): u64 {
-    let _ = self.load_inner();
-    assert!(referral.balance_manager_referral_pool_id() == self.id(), EWrongPoolReferral);
-    let referral_rewards: &ReferralRewards<BaseAsset, QuoteAsset> = self
-        .id
-        .borrow(object::id(referral));
-
-    referral_rewards.multiplier
-}
 
 // === Public-Package Functions ===
 public(package) fun create_pool<BaseAsset, QuoteAsset>(
     registry: &mut Registry,
+    fee_route: &FeeRecipient,
     tick_size: u64,
     lot_size: u64,
     min_size: u64,
@@ -1794,12 +1707,13 @@ public(package) fun create_pool<BaseAsset, QuoteAsset>(
         vault: vault::empty(),
         myso_price: myso_price::empty(),
         registered_pool: true,
+        ecosystem_treasury: registry.bound_treasury(),
     };
     let params = pool_inner.state.governance().trade_params();
     let taker_fee = params.taker_fee();
     let maker_fee = params.maker_fee();
-    let treasury_address = registry.treasury_address();
-    assert!(treasury_address != @0x0, ETreasuryNotConfigured);
+    let maker_rebate_share = params.maker_rebate_share();
+    let treasury_address = fee_route.recipient(pool_inner.ecosystem_treasury);
 
     let pool = Pool<BaseAsset, QuoteAsset> {
         id: pool_id,
@@ -1811,6 +1725,7 @@ public(package) fun create_pool<BaseAsset, QuoteAsset>(
         pool_id,
         taker_fee,
         maker_fee,
+        maker_rebate_share,
         tick_size,
         lot_size,
         min_size,
@@ -1818,7 +1733,7 @@ public(package) fun create_pool<BaseAsset, QuoteAsset>(
         treasury_address,
     });
 
-    transfer::public_transfer(creation_fee, treasury_address);
+    pay_fee(creation_fee.into_balance(), treasury_address, ctx);
     transfer::share_object(pool);
 
     pool_id
@@ -1865,6 +1780,7 @@ public(package) fun load_ewma_state<BaseAsset, QuoteAsset>(
 // === Private Functions ===
 fun place_order_int<BaseAsset, QuoteAsset>(
     self: &mut Pool<BaseAsset, QuoteAsset>,
+    fee_route: &FeeRecipient,
     balance_manager: &mut BalanceManager,
     trade_proof: &TradeProof,
     client_order_id: u64,
@@ -1877,16 +1793,18 @@ fun place_order_int<BaseAsset, QuoteAsset>(
     expire_timestamp: u64,
     clock: &Clock,
     market_order: bool,
-    ctx: &TxContext,
+    ctx: &mut TxContext,
 ): OrderInfo {
     let whitelist = self.whitelisted();
     self.update_ewma_state(clock, ctx);
     let ewma_state = self.load_ewma_state();
     let order_info = {
         let pool_inner = self.load_inner_mut();
+        // Resolve the wallet first so a route for another treasury aborts even on a no-fee order.
+        let fee_recipient = fee_route.recipient(pool_inner.ecosystem_treasury);
 
-        let order_myso_price = if (pay_with_myso) {
-            pool_inner.myso_price.get_order_myso_price(whitelist)
+        let order_myso_price = if (pay_with_myso && !whitelist) {
+            pool_inner.myso_price.get_order_myso_price(false)
         } else {
             pool_inner.myso_price.empty_myso_price()
         };
@@ -1909,7 +1827,7 @@ fun place_order_int<BaseAsset, QuoteAsset>(
             clock.timestamp_ms(),
         );
         pool_inner.book.create_order(&mut order_info, clock.timestamp_ms());
-        let (settled, owed) = pool_inner
+        let (settled, owed, ecosystem_fees) = pool_inner
             .state
             .process_create(
                 &mut order_info,
@@ -1918,6 +1836,7 @@ fun place_order_int<BaseAsset, QuoteAsset>(
                 ctx,
             );
         pool_inner.vault.settle_balance_manager(settled, owed, balance_manager, trade_proof);
+        pool_inner.pay_ecosystem_fees(fee_recipient, ecosystem_fees, ctx);
         order_info.emit_order_info();
         order_info.emit_orders_filled(clock.timestamp_ms());
         order_info.emit_order_fully_filled_if_filled(clock.timestamp_ms());
@@ -1925,60 +1844,40 @@ fun place_order_int<BaseAsset, QuoteAsset>(
         order_info
     };
 
-    self.process_referral_fees<BaseAsset, QuoteAsset>(
-        &order_info,
-        balance_manager,
-        trade_proof,
-    );
 
     order_info
 }
 
-fun process_referral_fees<BaseAsset, QuoteAsset>(
-    self: &mut Pool<BaseAsset, QuoteAsset>,
-    order_info: &OrderInfo,
-    balance_manager: &mut BalanceManager,
-    trade_proof: &TradeProof,
-) {
-    let referral_id = balance_manager.get_balance_manager_referral_id(self.id());
-    if (referral_id.is_some()) {
-        let referral_id = referral_id.destroy_some();
-        let referral_rewards: &mut ReferralRewards<BaseAsset, QuoteAsset> = self
-            .id
-            .borrow_mut(referral_id);
-        let referral_multiplier = referral_rewards.multiplier;
-        let referral_fee = math::mul(order_info.paid_fees(), referral_multiplier);
-        if (referral_fee == 0) {
-            return
-        };
-        let mut base_fee = 0;
-        let mut quote_fee = 0;
-        let mut myso_fee = 0;
-        if (order_info.fee_is_myso()) {
-            referral_rewards
-                .myso
-                .join(balance_manager.withdraw_with_proof(trade_proof, referral_fee, false));
-            myso_fee = referral_fee;
-        } else if (!order_info.is_bid()) {
-            referral_rewards
-                .base
-                .join(balance_manager.withdraw_with_proof(trade_proof, referral_fee, false));
-            base_fee = referral_fee;
-        } else {
-            referral_rewards
-                .quote
-                .join(balance_manager.withdraw_with_proof(trade_proof, referral_fee, false));
-            quote_fee = referral_fee;
-        };
 
-        event::emit(ReferralFeeEvent {
-            pool_id: self.id(),
-            referral_id,
-            base_fee,
-            quote_fee,
-            myso_fee,
-        });
-    };
+/// Pays one trade's fees not credited to makers to the ecosystem wallet: one coin per asset with a balance.
+fun pay_ecosystem_fees<BaseAsset, QuoteAsset>(
+    self: &mut PoolInner<BaseAsset, QuoteAsset>,
+    recipient: address,
+    amounts: Balances,
+    ctx: &mut TxContext,
+) {
+    if (amounts.base() == 0 && amounts.quote() == 0 && amounts.myso() == 0) return;
+    let (base, quote, myso) = self.vault.withdraw_ecosystem_fees(amounts);
+    pay_fee(base, recipient, ctx);
+    pay_fee(quote, recipient, ctx);
+    pay_fee(myso, recipient, ctx);
+    event::emit(UnrebatedFeesAccrued {
+        pool_id: self.pool_id,
+        recipient,
+        base_type: type_name::with_defining_ids<BaseAsset>(),
+        quote_type: type_name::with_defining_ids<QuoteAsset>(),
+        base_amount: amounts.base(),
+        quote_amount: amounts.quote(),
+        myso_amount: amounts.myso(),
+    });
+}
+
+fun pay_fee<T>(fee: Balance<T>, recipient: address, ctx: &mut TxContext) {
+    if (fee.value() == 0) {
+        fee.destroy_zero();
+    } else {
+        transfer::public_transfer(fee.into_coin(ctx), recipient);
+    }
 }
 
 fun update_ewma_state<BaseAsset, QuoteAsset>(
@@ -1999,4 +1898,773 @@ fun update_ewma_state<BaseAsset, QuoteAsset>(
     ewma_state.update(pool_id, clock, ctx);
 
     ewma_state
+}
+
+#[test_only]
+public struct FeeBase has drop {}
+
+#[test_only]
+public struct FeeQuote has drop {}
+
+#[test_only]
+const FEE_ADMIN: address = @0xAD;
+#[test_only]
+const FEE_PRICE: u64 = 1_000_000_000;
+#[test_only]
+const FEE_QTY: u64 = 1_000_000;
+#[test_only]
+const FEE_EXPIRE: u64 = 1_000_000_000;
+#[test_only]
+const TAKER_RECEIVED_FEE: u64 = 1_250;
+#[test_only]
+const MAKER_RECEIVED_FEE: u64 = 0;
+/// 70% of the 1,250-unit received-asset taker fee.
+#[test_only]
+const MAKER_REBATE: u64 = 875;
+#[test_only]
+const TREASURY_SHARE: u64 = 375;
+
+#[test_only]
+fun fee_route_for_tests(): FeeRecipient {
+    orderbook::registry::fee_route_for_testing(object::id_from_address(FEE_ADMIN), FEE_ADMIN)
+}
+
+#[test_only]
+public fun open_fee_pool(scenario: &mut Scenario, whitelisted: bool) {
+    test_scenario::next_tx(scenario, FEE_ADMIN);
+    {
+        let ctx = test_scenario::ctx(scenario);
+        myso::clock::share_for_testing(myso::clock::create_for_testing(ctx));
+        orderbook::registry::test_registry(ctx);
+        transfer::public_transfer(
+            orderbook::registry::get_admin_cap_for_testing(ctx),
+            FEE_ADMIN,
+        );
+    };
+    test_scenario::next_tx(scenario, FEE_ADMIN);
+    let mut registry = test_scenario::take_shared<Registry>(scenario);
+    let cap = test_scenario::take_from_sender<OrderbookAdminCap>(scenario);
+    let mut clock = test_scenario::take_shared<Clock>(scenario);
+    myso::clock::set_for_testing(&mut clock, 120_000);
+    {
+        let ctx = test_scenario::ctx(scenario);
+        let _id = create_pool_admin<FeeBase, FeeQuote>(
+            &mut registry, &fee_route_for_tests(),
+            1_000_000,
+            1_000,
+            1_000,
+            whitelisted,
+            false,
+            &cap,
+            ctx,
+        );
+    };
+    test_scenario::return_shared(registry);
+    test_scenario::return_shared(clock);
+    test_scenario::return_to_sender(scenario, cap);
+}
+
+#[test_only]
+public fun place_fee_order(
+    scenario: &mut Scenario,
+    who: address,
+    base_in: u64,
+    quote_in: u64,
+    myso_in: u64,
+    quantity: u64,
+    is_bid: bool,
+    pay_with_myso: bool,
+    with_price: bool,
+): u128 {
+    place_fee_order_with_route(scenario,
+        &fee_route_for_tests(),
+        who, base_in, quote_in, myso_in, quantity, is_bid, pay_with_myso, with_price)
+}
+
+#[test_only]
+public fun place_fee_order_with_route(
+    scenario: &mut Scenario,
+    fee_route: &FeeRecipient,
+    who: address,
+    base_in: u64,
+    quote_in: u64,
+    myso_in: u64,
+    quantity: u64,
+    is_bid: bool,
+    pay_with_myso: bool,
+    with_price: bool,
+): u128 {
+    test_scenario::next_tx(scenario, who);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(scenario);
+    let clock = test_scenario::take_shared<Clock>(scenario);
+    if (with_price) {
+        let inner = pool.load_inner_mut();
+        inner.myso_price.add_price_point(FEE_PRICE, 120_000, false);
+    };
+    let order_id = {
+        let ctx = test_scenario::ctx(scenario);
+        let mut manager = balance_manager::new(ctx);
+        if (base_in > 0) {
+            manager.deposit(coin::mint_for_testing<FeeBase>(base_in, ctx), ctx);
+        };
+        if (quote_in > 0) {
+            manager.deposit(coin::mint_for_testing<FeeQuote>(quote_in, ctx), ctx);
+        };
+        manager.deposit(coin::mint_for_testing<MYSO>(myso_in, ctx), ctx);
+        let proof = manager.generate_proof_as_owner(ctx);
+        let info = pool.place_limit_order(
+        fee_route,
+            &mut manager,
+            &proof,
+            1,
+            constants::no_restriction(),
+            constants::self_matching_allowed(),
+            FEE_PRICE,
+            quantity,
+            is_bid,
+            pay_with_myso,
+            FEE_EXPIRE,
+            &clock,
+            ctx,
+        );
+        let order_id = info.order_id();
+        transfer::public_transfer(manager, who);
+        order_id
+    };
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    order_id
+}
+
+#[test_only]
+fun pull_settled(scenario: &mut Scenario, who: address) {
+    test_scenario::next_tx(scenario, who);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(scenario);
+    let mut manager = test_scenario::take_from_sender<BalanceManager>(scenario);
+    {
+        let ctx = test_scenario::ctx(scenario);
+        let proof = manager.generate_proof_as_owner(ctx);
+        pool.withdraw_settled_amounts(&mut manager, &proof);
+    };
+    test_scenario::return_shared(pool);
+    test_scenario::return_to_sender(scenario, manager);
+}
+
+#[test_only]
+fun balances_of(scenario: &mut Scenario, who: address): (u64, u64, u64) {
+    test_scenario::next_tx(scenario, who);
+    let manager = test_scenario::take_from_sender<BalanceManager>(scenario);
+    let base = manager.balance<FeeBase>();
+    let quote = manager.balance<FeeQuote>();
+    let myso = manager.balance<MYSO>();
+    test_scenario::return_to_sender(scenario, manager);
+    (base, quote, myso)
+}
+
+#[test]
+fun received_asset_charges_output_in_both_directions_and_cancel_returns_input() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    let maker = @0xA1;
+    let taker = @0xB1;
+    place_fee_order(&mut scenario, maker, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    place_fee_order(&mut scenario, taker, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+    let (base, quote, myso) = balances_of(&mut scenario, taker);
+    assert!(base == FEE_QTY - TAKER_RECEIVED_FEE, 0);
+    assert!(quote == 0, 1);
+    assert!(myso == 0, 2);
+    pull_settled(&mut scenario, maker);
+    let (base, quote, myso) = balances_of(&mut scenario, maker);
+    // The unstaked maker earns its share of the taker fee in the asset the taker paid.
+    assert!(base == MAKER_REBATE, 3);
+    assert!(quote == FEE_QTY - MAKER_RECEIVED_FEE, 4);
+    assert!(myso == 0, 5);
+
+    let bid_maker = @0xA2;
+    let ask_taker = @0xB2;
+    place_fee_order(&mut scenario, bid_maker, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+    place_fee_order(&mut scenario, ask_taker, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    let (base, quote, myso) = balances_of(&mut scenario, ask_taker);
+    assert!(base == 0, 6);
+    assert!(quote == FEE_QTY - TAKER_RECEIVED_FEE, 7);
+    assert!(myso == 0, 8);
+    pull_settled(&mut scenario, bid_maker);
+    let (base, quote, _) = balances_of(&mut scenario, bid_maker);
+    assert!(base == FEE_QTY - MAKER_RECEIVED_FEE, 9);
+    assert!(quote == MAKER_REBATE, 10);
+
+    let resting = @0xA3;
+    let order_id = place_fee_order(
+        &mut scenario,
+        resting,
+        FEE_QTY * 2,
+        0,
+        0,
+        FEE_QTY * 2,
+        false,
+        false,
+        false,
+    );
+    place_fee_order(&mut scenario, @0xB3, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+    test_scenario::next_tx(&mut scenario, resting);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    let mut manager = test_scenario::take_from_sender<BalanceManager>(&scenario);
+    {
+        let ctx = test_scenario::ctx(&mut scenario);
+        let proof = manager.generate_proof_as_owner(ctx);
+        pool.cancel_order(&mut manager, &proof, order_id, &clock, ctx);
+        let proof = manager.generate_proof_as_owner(ctx);
+        pool.withdraw_settled_amounts(&mut manager, &proof);
+    };
+    assert!(manager.balance<FeeBase>() == FEE_QTY + MAKER_REBATE, 11);
+    assert!(manager.balance<FeeQuote>() == FEE_QTY - MAKER_RECEIVED_FEE, 12);
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    test_scenario::return_to_sender(&scenario, manager);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun whitelist_charges_zero_without_a_myso_price() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, true);
+    let (taker_fee, maker_fee) = {
+        test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+        let pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+        let (taker_fee, maker_fee, _) = pool.pool_trade_params();
+        test_scenario::return_shared(pool);
+        (taker_fee, maker_fee)
+    };
+    assert!(taker_fee == 0 && maker_fee == 0, 0);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY * 2, 0, 0, FEE_QTY * 2, false, true, false);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    let pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    let ctx = test_scenario::ctx(&mut scenario);
+    let manager = balance_manager::new(ctx);
+    let myso_quote = pool.quote_swap(0, FEE_QTY, true, &clock, ctx);
+    let asset_quote = pool.quote_swap(0, FEE_QTY, false, &clock, ctx);
+    transfer::public_transfer(manager, FEE_ADMIN);
+    assert!(quote_fee_amount(&myso_quote) == 0, 1);
+    assert!(quote_myso_required(&myso_quote) == 0, 2);
+    assert!(quote_net_base_out(&myso_quote) == FEE_QTY, 3);
+    assert!(quote_fee_asset(&myso_quote) == constants::fee_asset_myso(), 4);
+    assert!(quote_fee_amount(&asset_quote) == 0, 5);
+    assert!(quote_net_base_out(&asset_quote) == FEE_QTY, 6);
+    assert!(quote_fee_asset(&asset_quote) == constants::fee_asset_base(), 7);
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    place_fee_order(&mut scenario, @0xB1, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+    let (base, _, myso) = balances_of(&mut scenario, @0xB1);
+    assert!(base == FEE_QTY, 8);
+    assert!(myso == 0, 9);
+    pull_settled(&mut scenario, @0xA1);
+    let (_, quote, myso) = balances_of(&mut scenario, @0xA1);
+    assert!(quote == FEE_QTY, 10);
+    assert!(myso == 0, 11);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun mixed_modes_apply_premium_only_to_the_received_asset_order() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY, 0, 10_000, FEE_QTY, false, true, true);
+    place_fee_order(&mut scenario, @0xB1, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+    let (base, _, myso) = balances_of(&mut scenario, @0xB1);
+    assert!(base == FEE_QTY - TAKER_RECEIVED_FEE, 0);
+    assert!(myso == 0, 1);
+    pull_settled(&mut scenario, @0xA1);
+    let (_, quote, myso) = balances_of(&mut scenario, @0xA1);
+    assert!(quote == FEE_QTY, 2);
+    assert!(myso == 10_000, 3);
+
+    place_fee_order(&mut scenario, @0xA2, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    place_fee_order(&mut scenario, @0xB2, 0, FEE_QTY, 10_000, FEE_QTY, true, true, false);
+    let (base, _, myso) = balances_of(&mut scenario, @0xB2);
+    assert!(base == FEE_QTY, 4);
+    assert!(myso == 10_000 - 1_000, 5);
+    pull_settled(&mut scenario, @0xA2);
+    let (_, quote, myso) = balances_of(&mut scenario, @0xA2);
+    assert!(quote == FEE_QTY - MAKER_RECEIVED_FEE, 6);
+    // 70% of the 1,000 MYSO taker fee.
+    assert!(myso == 700, 7);
+    test_scenario::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = 2, location = orderbook::myso_price)]
+fun myso_mode_without_a_price_aborts() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY, 0, 10_000, FEE_QTY, false, true, false);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun explicit_swaps_pay_from_output_and_quote_matches_net() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY * 3, 0, 0, FEE_QTY * 3, false, false, false);
+
+    let net = FEE_QTY - TAKER_RECEIVED_FEE;
+    test_scenario::next_tx(&mut scenario, @0xB1);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    let quote = {
+        let ctx = test_scenario::ctx(&mut scenario);
+        let manager = balance_manager::new(ctx);
+        let quote = pool.quote_swap(0, FEE_QTY, false, &clock, ctx);
+        transfer::public_transfer(manager, @0xB1);
+        quote
+    };
+    assert!(quote_fee_asset(&quote) == constants::fee_asset_base(), 0);
+    assert!(quote_fee_amount(&quote) == TAKER_RECEIVED_FEE, 1);
+    assert!(quote_gross_base_out(&quote) == FEE_QTY, 2);
+    assert!(quote_net_base_out(&quote) == net, 3);
+    assert!(quote_myso_required(&quote) == 0, 4);
+    {
+        let ctx = test_scenario::ctx(&mut scenario);
+        let (base_out, quote_out, myso_out) = pool.swap_exact_quote_for_base(&fee_route_for_tests(),
+            coin::mint_for_testing<FeeQuote>(FEE_QTY, ctx),
+            coin::mint_for_testing<MYSO>(0, ctx),
+            net,
+            false,
+            &clock,
+            ctx,
+        );
+        assert!(base_out.value() == net, 5);
+        assert!(myso_out.value() == 0, 6);
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        coin::burn_for_testing(myso_out);
+        let (base_out, quote_out, myso_out) = pool.swap_exact_quantity(&fee_route_for_tests(),
+            coin::zero<FeeBase>(ctx),
+            coin::mint_for_testing<FeeQuote>(FEE_QTY, ctx),
+            coin::mint_for_testing<MYSO>(0, ctx),
+            net,
+            false,
+            &clock,
+            ctx,
+        );
+        assert!(base_out.value() == net, 7);
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        coin::burn_for_testing(myso_out);
+        let mut manager = balance_manager::new(ctx);
+        let trade = manager.mint_trade_cap(ctx);
+        let deposit = manager.mint_deposit_cap(ctx);
+        let withdraw = manager.mint_withdraw_cap(ctx);
+        let (base_out, quote_out) = pool.swap_exact_quote_for_base_with_manager(&fee_route_for_tests(),
+            &mut manager,
+            &trade,
+            &deposit,
+            &withdraw,
+            coin::mint_for_testing<FeeQuote>(FEE_QTY, ctx),
+            net,
+            false,
+            &clock,
+            ctx,
+        );
+        assert!(base_out.value() == net, 8);
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        transfer::public_transfer(manager, @0xB1);
+        transfer::public_transfer(trade, @0xB1);
+        transfer::public_transfer(deposit, @0xB1);
+        transfer::public_transfer(withdraw, @0xB1);
+    };
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+
+    place_fee_order(&mut scenario, @0xA2, 0, FEE_QTY * 3, 0, FEE_QTY * 3, true, false, false);
+    test_scenario::next_tx(&mut scenario, @0xB2);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    {
+        let ctx = test_scenario::ctx(&mut scenario);
+        let mut manager = balance_manager::new(ctx);
+        let trade = manager.mint_trade_cap(ctx);
+        let deposit = manager.mint_deposit_cap(ctx);
+        let withdraw = manager.mint_withdraw_cap(ctx);
+        let (base_out, quote_out) = pool.swap_exact_base_for_quote_with_manager(&fee_route_for_tests(),
+            &mut manager,
+            &trade,
+            &deposit,
+            &withdraw,
+            coin::mint_for_testing<FeeBase>(FEE_QTY, ctx),
+            net,
+            false,
+            &clock,
+            ctx,
+        );
+        assert!(quote_out.value() == net, 9);
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        let (base_out, quote_out, myso_out) = pool.swap_exact_base_for_quote(&fee_route_for_tests(),
+            coin::mint_for_testing<FeeBase>(FEE_QTY, ctx),
+            coin::mint_for_testing<MYSO>(0, ctx),
+            net,
+            false,
+            &clock,
+            ctx,
+        );
+        assert!(quote_out.value() == net, 10);
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        coin::burn_for_testing(myso_out);
+        let (base_out, quote_out, myso_out) = pool.swap_exact_quantity(&fee_route_for_tests(),
+            coin::mint_for_testing<FeeBase>(FEE_QTY, ctx),
+            coin::zero<FeeQuote>(ctx),
+            coin::mint_for_testing<MYSO>(0, ctx),
+            net,
+            false,
+            &clock,
+            ctx,
+        );
+        assert!(quote_out.value() == net, 11);
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        coin::burn_for_testing(myso_out);
+        transfer::public_transfer(manager, @0xB1);
+        transfer::public_transfer(trade, @0xB1);
+        transfer::public_transfer(deposit, @0xB1);
+        transfer::public_transfer(withdraw, @0xB1);
+    };
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    test_scenario::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = 12, location = orderbook::pool)]
+fun min_out_at_gross_output_fails() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    test_scenario::next_tx(&mut scenario, @0xB1);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    {
+        let ctx = test_scenario::ctx(&mut scenario);
+        let (base_out, quote_out, myso_out) = pool.swap_exact_quote_for_base(&fee_route_for_tests(),
+            coin::mint_for_testing<FeeQuote>(FEE_QTY, ctx),
+            coin::mint_for_testing<MYSO>(0, ctx),
+            FEE_QTY,
+            false,
+            &clock,
+            ctx,
+        );
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        coin::burn_for_testing(myso_out);
+    };
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    test_scenario::end(scenario);
+}
+
+#[test_only]
+fun treasury_coin_value<T>(scenario: &Scenario): u64 {
+    let ids = test_scenario::ids_for_address<Coin<T>>(FEE_ADMIN);
+    let mut total = 0;
+    ids.do!(|id| {
+        let coin = test_scenario::take_from_address_by_id<Coin<T>>(scenario, FEE_ADMIN, id);
+        total = total + coin.value();
+        test_scenario::return_to_address(FEE_ADMIN, coin);
+    });
+    total
+}
+
+#[test]
+fun each_trade_pays_treasury_and_maker_immediately_and_only_once() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    place_fee_order(&mut scenario, @0xB1, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+
+    // No stake, epoch change or claim: both shares move in the trade itself.
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    assert!(treasury_coin_value<FeeBase>(&scenario) == TREASURY_SHARE, 0);
+    assert!(treasury_coin_value<FeeQuote>(&scenario) == 0, 1);
+    pull_settled(&mut scenario, @0xA1);
+    let (base, quote, _) = balances_of(&mut scenario, @0xA1);
+    assert!(base == MAKER_REBATE && quote == FEE_QTY, 2);
+
+    // Orders that don't fill and later epochs never pay again.
+    place_fee_order(&mut scenario, @0xA2, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    test_scenario::next_epoch(&mut scenario, FEE_ADMIN);
+    place_fee_order(&mut scenario, @0xA3, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    assert!(treasury_coin_value<FeeBase>(&scenario) == TREASURY_SHARE, 3);
+    assert!(treasury_coin_value<FeeQuote>(&scenario) == 0, 4);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun trades_pay_treasury_and_makers_in_all_assets() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    place_fee_order(&mut scenario, @0xB1, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+    place_fee_order(&mut scenario, @0xA2, 0, FEE_QTY, 0, FEE_QTY, true, false, false);
+    place_fee_order(&mut scenario, @0xB2, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    place_fee_order(&mut scenario, @0xA3, FEE_QTY, 0, 0, FEE_QTY, false, true, true);
+    place_fee_order(&mut scenario, @0xB3, 0, FEE_QTY, 10_000, FEE_QTY, true, true, false);
+
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    assert!(treasury_coin_value<FeeBase>(&scenario) == TREASURY_SHARE, 0);
+    assert!(treasury_coin_value<FeeQuote>(&scenario) == TREASURY_SHARE, 1);
+    assert!(treasury_coin_value<MYSO>(&scenario) == 300, 2);
+    pull_settled(&mut scenario, @0xA2);
+    let (base, quote, _) = balances_of(&mut scenario, @0xA2);
+    assert!(base == FEE_QTY && quote == MAKER_REBATE, 3);
+    pull_settled(&mut scenario, @0xA3);
+    let (_, quote, myso) = balances_of(&mut scenario, @0xA3);
+    assert!(quote == FEE_QTY && myso == 700, 4);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun exact_output_quote_fills_one_large_order() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    let target = 1_000_000_000;
+    place_fee_order(
+        &mut scenario,
+        @0xA1,
+        1_100_000_000,
+        0,
+        0,
+        1_100_000_000,
+        false,
+        false,
+        false,
+    );
+    test_scenario::next_tx(&mut scenario, @0xB1);
+    let pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    let (base_out, quote_in, myso) = {
+        let ctx = test_scenario::ctx(&mut scenario);
+        let manager = balance_manager::new(ctx);
+        let (base_out, quote_in, myso) = pool.get_quote_quantity_in(
+            target,
+            false,
+            &clock,
+            ctx,
+        );
+        transfer::public_transfer(manager, @0xB1);
+        (base_out, quote_in, myso)
+    };
+    assert!(base_out >= target, 0);
+    assert!(quote_in > 0, 1);
+    assert!(myso == 0, 2);
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun quote_net_includes_the_ewma_addon() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let cap = test_scenario::take_from_sender<OrderbookAdminCap>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    let net = {
+        let ctx = test_scenario::ctx(&mut scenario);
+        let _gas = tx_context::create(
+            FEE_ADMIN,
+            x"3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532",
+            0,
+            0,
+            0,
+            1,
+            1000,
+            1_000_000_000,
+            option::none(),
+        );
+        pool.enable_ewma_state(&cap, true, &clock, ctx);
+        pool.set_ewma_params(
+            &cap,
+            constants::default_ewma_alpha(),
+            0,
+            1_000_000,
+            &clock,
+            ctx,
+        );
+        {
+            let ewma: &mut EWMAState = pool.id.borrow_mut(constants::ewma_df_key());
+            ewma.set_observation_for_testing(0, 1);
+        };
+        let manager = balance_manager::new(ctx);
+        let quote = pool.quote_swap(0, FEE_QTY, false, &clock, ctx);
+        let net = quote_net_base_out(&quote);
+        let (base_out, quote_out, myso_out) = pool.swap_exact_quote_for_base(&fee_route_for_tests(),
+            coin::mint_for_testing<FeeQuote>(FEE_QTY, ctx),
+            coin::mint_for_testing<MYSO>(0, ctx),
+            net,
+            false,
+            &clock,
+            ctx,
+        );
+        assert!(base_out.value() >= net, 1);
+        coin::burn_for_testing(base_out);
+        coin::burn_for_testing(quote_out);
+        coin::burn_for_testing(myso_out);
+        transfer::public_transfer(manager, FEE_ADMIN);
+        net
+    };
+    assert!(net > 0 && net < FEE_QTY - TAKER_RECEIVED_FEE, 0);
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    test_scenario::return_to_sender(&scenario, cap);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun each_maker_earns_only_from_its_own_fill() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY, 0, 0, FEE_QTY, false, false, true);
+    place_fee_order(&mut scenario, @0xA2, FEE_QTY * 3, 0, 0, FEE_QTY * 3, false, false, false);
+    place_fee_order(&mut scenario, @0xB1, 0, FEE_QTY * 2, 10_000, FEE_QTY * 2, true, true, false);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    // 2,000 MYSO in taker fees over two equal fills: 700 to each maker, 600 to the treasury.
+    assert!(treasury_coin_value<MYSO>(&scenario) == 600, 0);
+    pull_settled(&mut scenario, @0xA1);
+    let (_, _, myso) = balances_of(&mut scenario, @0xA1);
+    assert!(myso == 700, 1);
+    pull_settled(&mut scenario, @0xA2);
+    let (_, _, myso) = balances_of(&mut scenario, @0xA2);
+    assert!(myso == 700, 2);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun multi_fill_rounding_attributes_exactly_the_taker_fee_charged() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, 1000, 0, 0, 1000, false, false, false);
+    place_fee_order(&mut scenario, @0xA2, 1000, 0, 0, 1000, false, false, false);
+    place_fee_order(&mut scenario, @0xA3, 1000, 0, 0, 1000, false, false, false);
+    place_fee_order(&mut scenario, @0xA4, 1000, 0, 0, 1000, false, false, false);
+    test_scenario::next_tx(&mut scenario, @0xB1);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    let ctx = test_scenario::ctx(&mut scenario);
+    let mut manager = balance_manager::new(ctx);
+    manager.deposit(coin::mint_for_testing<FeeQuote>(4000, ctx), ctx);
+    let proof = manager.generate_proof_as_owner(ctx);
+    let mut info = pool.place_limit_order(&fee_route_for_tests(), &mut manager, &proof, 1, constants::no_restriction(),
+        constants::self_matching_allowed(), FEE_PRICE, 4000, true, false, FEE_EXPIRE, &clock, ctx);
+    assert!(info.paid_fees() == 5, 0);
+    let fills = info.fills_ref();
+    let mut sum = 0;
+    let mut i = 0;
+    while (i < fills.length()) { sum = sum + fills[i].taker_fee(); i = i + 1; };
+    assert!(fills.length() == 4 && sum == 5, 1);
+    assert!(manager.balance<FeeBase>() == 3995, 2);
+    test_scenario::return_shared(pool); test_scenario::return_shared(clock);
+    transfer::public_transfer(manager, @0xB1);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun allowed_self_trade_still_pays_the_treasury_its_share() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, FEE_ADMIN, FEE_QTY, FEE_QTY, 0, FEE_QTY, false, false, false);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+    let clock = test_scenario::take_shared<Clock>(&scenario);
+    let mut manager = test_scenario::take_from_sender<BalanceManager>(&scenario);
+    let ctx = test_scenario::ctx(&mut scenario);
+    let proof = manager.generate_proof_as_owner(ctx);
+    pool.place_limit_order(&fee_route_for_tests(), &mut manager, &proof, 1, constants::no_restriction(),
+        constants::self_matching_allowed(), FEE_PRICE, FEE_QTY, true, false, FEE_EXPIRE, &clock, ctx);
+    // The trader's maker side is credited before its taker side settles.
+    assert!(manager.balance<FeeBase>() == FEE_QTY - TREASURY_SHARE, 0);
+    assert!(manager.balance<FeeQuote>() == FEE_QTY, 1);
+    test_scenario::return_shared(pool);
+    test_scenario::return_shared(clock);
+    test_scenario::return_to_sender(&scenario, manager);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    // Controlling both the maker and the treasury changes custody, not total assets.
+    assert!(treasury_coin_value<FeeBase>(&scenario) == TREASURY_SHARE, 2);
+    test_scenario::end(scenario);
+}
+
+#[test_only]
+fun set_share_as_admin(scenario: &mut Scenario, share: u64) {
+    test_scenario::next_tx(scenario, FEE_ADMIN);
+    let mut pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(scenario);
+    let cap = test_scenario::take_from_sender<OrderbookAdminCap>(scenario);
+    pool.set_maker_rebate_share_admin(&cap, share, test_scenario::ctx(scenario));
+    test_scenario::return_shared(pool);
+    test_scenario::return_to_sender(scenario, cap);
+}
+
+#[test_only]
+fun assert_admin_share_applies_next_epoch(share: u64) {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    place_fee_order(&mut scenario, @0xA1, FEE_QTY * 2, 0, 0, FEE_QTY * 2, false, false, true);
+    set_share_as_admin(&mut scenario, share);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    {
+        let pool = test_scenario::take_shared<Pool<FeeBase, FeeQuote>>(&scenario);
+        let (_, _, current) = pool.pool_trade_params();
+        let (_, _, next) = pool.pool_trade_params_next();
+        assert!(current == 700_000_000 && next == share, 0);
+        test_scenario::return_shared(pool);
+    };
+    // The change cannot touch fills in the current epoch.
+    place_fee_order(&mut scenario, @0xB1, 0, FEE_QTY, 10_000, FEE_QTY, true, true, false);
+    test_scenario::next_epoch(&mut scenario, @0xB2);
+    place_fee_order(&mut scenario, @0xB2, 0, FEE_QTY, 10_000, FEE_QTY, true, true, false);
+    test_scenario::next_tx(&mut scenario, FEE_ADMIN);
+    assert!(treasury_coin_value<MYSO>(&scenario) == 300 + 1000 - math::mul(1000, share), 1);
+    pull_settled(&mut scenario, @0xA1);
+    let (_, _, myso) = balances_of(&mut scenario, @0xA1);
+    assert!(myso == 700 + math::mul(1000, share), 2);
+    test_scenario::end(scenario);
+}
+
+#[test]
+fun admin_sixty_forty_split_applies_next_epoch() {
+    assert_admin_share_applies_next_epoch(600_000_000);
+}
+
+#[test]
+fun admin_minimum_fifty_percent_share_applies_next_epoch() {
+    assert_admin_share_applies_next_epoch(500_000_000);
+}
+
+#[test]
+fun admin_maximum_ninety_percent_share_applies_next_epoch() {
+    assert_admin_share_applies_next_epoch(900_000_000);
+}
+
+#[test]
+#[expected_failure(abort_code = 6, location = orderbook::governance)]
+fun admin_cannot_give_makers_the_whole_fee() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    set_share_as_admin(&mut scenario, 1_000_000_000);
+    test_scenario::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = 14, location = orderbook::registry)]
+fun trade_rejects_route_from_another_treasury_even_without_fees() {
+    let mut scenario = test_scenario::begin(FEE_ADMIN);
+    open_fee_pool(&mut scenario, false);
+    let wrong = orderbook::registry::fee_route_for_testing(object::id_from_address(@0xBAD), @0xBAD);
+    // A resting order charges no fee but must still be refused.
+    place_fee_order_with_route(&mut scenario, &wrong, @0xA1, FEE_QTY, 0, 0, FEE_QTY, false, false, false);
+    test_scenario::end(scenario);
 }

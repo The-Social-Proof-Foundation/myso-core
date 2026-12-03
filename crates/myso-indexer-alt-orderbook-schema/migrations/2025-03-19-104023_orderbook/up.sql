@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS order_updates
     filled_quantity             BIGINT       NOT NULL,
     onchain_timestamp           BIGINT       NOT NULL,
     balance_manager_id          TEXT         NOT NULL,
-    trader                      TEXT         NOT NULL
+    trader                      TEXT         NOT NULL,
+    fee_is_myso                 BOOLEAN
 );
 
 CREATE TABLE IF NOT EXISTS order_fills
@@ -47,7 +48,10 @@ CREATE TABLE IF NOT EXISTS order_fills
     quote_quantity              BIGINT       NOT NULL,
     maker_balance_manager_id    TEXT         NOT NULL,
     taker_balance_manager_id    TEXT         NOT NULL,
-    onchain_timestamp           BIGINT       NOT NULL
+    onchain_timestamp           BIGINT       NOT NULL,
+    -- 0 native MYSO, 1 base asset, 2 quote asset (`constants::fee_asset`)
+    taker_fee_asset             SMALLINT     NOT NULL DEFAULT 0,
+    maker_fee_asset             SMALLINT     NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS flashloans
@@ -106,7 +110,8 @@ CREATE TABLE IF NOT EXISTS trade_params_update
     pool_id                     TEXT         NOT NULL,
     taker_fee                   BIGINT       NOT NULL,
     maker_fee                   BIGINT       NOT NULL,
-    stake_required              BIGINT       NOT NULL
+    stake_required              BIGINT       NOT NULL,
+    maker_rebate_share          BIGINT       NOT NULL CHECK (maker_rebate_share BETWEEN 0 AND 1000000000)
 );
 
 CREATE TABLE IF NOT EXISTS stakes
@@ -139,7 +144,8 @@ CREATE TABLE IF NOT EXISTS proposals
     epoch                       BIGINT       NOT NULL,
     taker_fee                   BIGINT       NOT NULL,
     maker_fee                   BIGINT       NOT NULL,
-    stake_required              BIGINT       NOT NULL
+    stake_required              BIGINT       NOT NULL,
+    maker_rebate_share          BIGINT       NOT NULL CHECK (maker_rebate_share BETWEEN 0 AND 1000000000)
 );
 
 CREATE TABLE IF NOT EXISTS votes
@@ -171,8 +177,31 @@ CREATE TABLE IF NOT EXISTS rebates
     pool_id                     TEXT         NOT NULL,
     balance_manager_id          TEXT         NOT NULL,
     epoch                       BIGINT       NOT NULL,
-    claim_amount                BIGINT       NOT NULL
+    -- NUMERIC: claims are full u64 amounts per asset
+    base_amount                 NUMERIC      NOT NULL,
+    quote_amount                NUMERIC      NOT NULL,
+    myso_amount                 NUMERIC      NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS unrebated_fees_accrued
+(
+    event_digest                TEXT         PRIMARY KEY,
+    digest                      TEXT         NOT NULL,
+    sender                      TEXT         NOT NULL,
+    checkpoint                  BIGINT       NOT NULL,
+    timestamp                   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    checkpoint_timestamp_ms     BIGINT       NOT NULL,
+    package                     TEXT         NOT NULL,
+    pool_id                     TEXT         NOT NULL,
+    recipient                   TEXT         NOT NULL,
+    base_type                   TEXT         NOT NULL,
+    quote_type                  TEXT         NOT NULL,
+    base_amount                 NUMERIC      NOT NULL,
+    quote_amount                NUMERIC      NOT NULL,
+    myso_amount                 NUMERIC      NOT NULL
+);
+
+COMMENT ON COLUMN unrebated_fees_accrued.recipient IS 'Actual ecosystem payout wallet at settlement; not the treasury object ID';
 
 CREATE TABLE IF NOT EXISTS myso_error_transactions
 (

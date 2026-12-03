@@ -1,8 +1,8 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
-use axum::Json;
 use axum::extract::{Path, Query, State};
+use axum::Json;
 use myso_indexer_alt_social_reader::{ProfilePnLWindow, ProfilePnLWindowResult};
 use myso_indexer_alt_social_schema::models::Profile;
 use serde::Deserialize;

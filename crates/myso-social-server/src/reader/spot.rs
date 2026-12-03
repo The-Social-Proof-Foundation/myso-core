@@ -9,9 +9,84 @@ use myso_pg_db::Db;
 
 use crate::error::SocialError;
 use crate::reader::types::{
-    PendingSpotPostRow, SpotBetRow, SpotConfigInfo, SpotCreatorStatsResponse,
-    SpotPendingCreatorPayoutRow, SpotRecordResponse, SpotRouteResponse, SpotTransferRow,
+    PendingSpotPostRow, SpotBetRow, SpotConfigInfo, SpotCreatorStatsResponse, SpotMarketListRow,
+    SpotOverview, SpotPendingCreatorPayoutRow, SpotRecordResponse, SpotRouteResponse,
+    SpotTransferRow,
 };
+
+/// Counts and volume for the Social Proof of Truth explore page.
+/// Market status matches the Move constants: 1 open, 3 resolved.
+pub(crate) async fn get_spot_overview(db: &Db) -> Result<SpotOverview, SocialError> {
+    let mut conn = db.connect().await?;
+    let overview = diesel::sql_query(
+        "SELECT
+            (SELECT COUNT(*) FROM spot_markets WHERE status = 1) AS active_markets,
+            (SELECT COUNT(*) FROM spot_bets) AS total_bets,
+            (SELECT COALESCE(SUM(b.escrow_amount), 0)::bigint
+               FROM spot_bets b
+               JOIN spot_markets m ON m.status = 1
+                AND (b.market_object_id = m.market_object_id
+                     OR (b.market_object_id IS NULL AND b.post_id = m.primary_post_id))
+            ) AS escrow_amount,
+            (SELECT COUNT(*) FROM spot_markets WHERE status = 3) AS resolutions,
+            (SELECT CASE WHEN counted = 0 THEN 0 ELSE (10000 * agreed) / counted END
+               FROM (
+                 SELECT
+                   COUNT(*) FILTER (
+                     WHERE oracle_proposed_outcome IS NOT NULL
+                       AND outcome IS NOT NULL
+                       AND oracle_proposed_outcome = outcome
+                   ) AS agreed,
+                   COUNT(*) FILTER (
+                     WHERE oracle_proposed_outcome IS NOT NULL AND outcome IS NOT NULL
+                   ) AS counted
+                 FROM spot_records
+               ) scored
+            ) AS oracle_confidence_bps",
+    )
+    .get_result::<SpotOverview>(&mut conn)
+    .await?;
+    Ok(overview)
+}
+
+/// Open and settled markets, newest first, with Yes/No escrow from placed bets.
+pub(crate) async fn list_spot_markets(
+    db: &Db,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<SpotMarketListRow>, SocialError> {
+    let mut conn = db.connect().await?;
+    let rows = diesel::sql_query(
+        "SELECT
+            m.market_object_id,
+            m.primary_post_id,
+            COALESCE(m.primary_creator, p.owner, '') AS owner,
+            COALESCE(LEFT(p.content, 180), '') AS content,
+            m.status,
+            m.created_at_ms,
+            COALESCE(SUM(b.escrow_amount) FILTER (WHERE b.option_id = 0), 0)::bigint AS yes_total,
+            COALESCE(SUM(b.escrow_amount) FILTER (WHERE b.option_id <> 0), 0)::bigint AS no_total
+         FROM spot_markets m
+         LEFT JOIN LATERAL (
+            SELECT owner, content
+            FROM posts
+            WHERE post_id = m.primary_post_id AND deleted_at IS NULL
+            ORDER BY created_at DESC
+            LIMIT 1
+         ) p ON true
+         LEFT JOIN spot_bets b ON b.market_object_id = m.market_object_id
+            OR (b.market_object_id IS NULL AND b.post_id = m.primary_post_id)
+         GROUP BY m.market_object_id, m.primary_post_id, m.primary_creator, p.owner, p.content,
+                  m.status, m.created_at_ms
+         ORDER BY m.created_at_ms DESC, m.market_object_id ASC
+         LIMIT $1 OFFSET $2",
+    )
+    .bind::<BigInt, _>(limit)
+    .bind::<BigInt, _>(offset)
+    .load::<SpotMarketListRow>(&mut conn)
+    .await?;
+    Ok(rows)
+}
 
 pub(crate) async fn get_spot_record(
     db: &Db,

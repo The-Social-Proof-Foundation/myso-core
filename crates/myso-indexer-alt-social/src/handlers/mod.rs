@@ -59,8 +59,8 @@ use myso_indexer_alt_social_schema::models::{
     NewAgentRoom, NewAgentRoomTaskBind, NewAgenticOrganization, NewAiCreditAgentBudget,
     NewAiCreditBalance, NewAiCreditConfig, NewAiCreditEvent, NewAiCreditSpendApproval,
     NewAiSpendReservation, NewAnonymousVote, NewAuditLog, NewBlockedEvent, NewBlockedProfile,
-    NewComment, NewCommunityVote, NewCompositionAnalysisRecord, NewDelegate, NewDelegateRating,
-    NewDelegateVote, NewDeletionEvent, NewDetectedAssetRelationship, NewEcosystemTreasury,
+    NewComment, NewCommunityVote, NewCompositionAnalysisRecord, NewMediaAssetLicenseOfferDisable, NewDelegate, NewDelegateRating,
+    NewDelegateVote, NewDeletionEvent, NewEcosystemTreasury,
     NewFingerprintObservation, NewGovernanceEvent, NewGovernanceRegistry,
     NewInsuranceCoverageRoute, NewInsuranceEventLog, NewInsuranceMarketExposure,
     NewInsurancePolicy, NewInsurancePolicyEvent, NewInsuranceRouteFill, NewInsuranceRouterConfig,
@@ -492,7 +492,6 @@ pub enum SocialEventRow {
         post_id: String,
         binding_id: i64,
     },
-    DetectedAssetRelationship(NewDetectedAssetRelationship),
     MediaAssetGovernanceLink(NewMediaAssetGovernanceLink),
     MediaAssetGovernanceLinkStatusUpdate {
         media_asset_id: String,
@@ -513,6 +512,30 @@ pub enum SocialEventRow {
         composition_status: i16,
         monetization_status: i16,
         analyzed_at: i64,
+    },
+    PostMediaAssetsReplace {
+        post_id: String,
+        media_asset_ids: Vec<String>,
+    },
+    MediaAssetEconomicsUpdate {
+        media_asset_id: String,
+        economics_version: i64,
+        beneficiary_splits: serde_json::Value,
+    },
+    MediaAssetLicenseOfferDisable(NewMediaAssetLicenseOfferDisable),
+    /// Pending-keyed lineage rows superseded by the finalized asset's own edges/ancestry.
+    MediaAssetPendingGraphCleared {
+        pending_id: String,
+    },
+    PocUsernameBeneficiaryTransfer {
+        beneficiary_id: String,
+        recipient: String,
+        status: i16,
+        evidence_hash: Option<String>,
+        proposed_by: Option<String>,
+        proposed_at_ms: Option<i64>,
+        accepted_at_ms: Option<i64>,
+        transaction_id: String,
     },
     PocBeneficiaryVaultDeposit {
         vault_id: String,
@@ -712,6 +735,7 @@ pub enum SocialEventRow {
         registry_type: i16,
         status: i16,
         governance_registry_id: String,
+        cycle_id: i64,
     },
     DelegateVoteCountsUpdate {
         target_address: String,
@@ -720,6 +744,15 @@ pub enum SocialEventRow {
         upvotes: i64,
         downvotes: i64,
         governance_registry_id: String,
+        cycle_id: i64,
+    },
+    NomineeRejectionVote(myso_indexer_alt_social_schema::models::NewNomineeRejectionVote),
+    NomineeVoided {
+        address: String,
+        registry_type: i16,
+        cycle_id: i64,
+        governance_registry_id: String,
+        status: i16,
     },
     ProposalDelegateVoteIncrement {
         proposal_id: String,

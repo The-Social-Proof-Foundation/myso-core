@@ -4,5 +4,6 @@
 pub use myso_indexer_alt_social_schema::models::{
     AnonymousVoteRow, AnonymousVotingStatsRow, AnonymousVotingTrendRow, CommunityVoteRow,
     DelegateRatingRow, DelegateRow, DelegateVoteRow, GovernanceEventRow, GovernanceRegistryRow,
-    NominatedDelegateRow, ProposalRow, RewardDistributionRow, VoteDecryptionFailureRow,
+    NominatedDelegateRow, NomineeRejectionVoteRow, ProposalRow, RewardDistributionRow,
+    VoteDecryptionFailureRow,
 };

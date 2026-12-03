@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use async_trait::async_trait;
+use diesel::sql_types::Text;
 use diesel::ExpressionMethods;
 use diesel_async::RunQueryDsl;
 use myso_indexer_alt_framework::pipeline::Processor;
@@ -23,6 +24,19 @@ use super::common;
 use super::events;
 
 const BLOCKING_MODULES: &[&str] = &["block_list", "blocking"];
+
+/// A platform ban is a `block_list` block whose blocker is a platform address
+/// (`social_graph::block_platform_wallet` / `platform::unblock_wallet`). Mirror it into
+/// `platform_blocked_profiles`, which `platformUserAccess.isBlocked` and `Platform.blockedProfiles`
+/// read. The old `PlatformBlockedProfileEvent` that used to fill that table is no longer emitted.
+const MIRROR_PLATFORM_BLOCK: &str = "INSERT INTO platform_blocked_profiles
+        (platform_id, wallet_address, blocked_by, created_at)
+    SELECT $1, $2, $1, NOW()
+    WHERE EXISTS (SELECT 1 FROM platforms WHERE platform_id = $1)
+    ON CONFLICT (platform_id, wallet_address) DO NOTHING";
+
+const MIRROR_PLATFORM_UNBLOCK: &str =
+    "DELETE FROM platform_blocked_profiles WHERE platform_id = $1 AND wallet_address = $2";
 
 #[derive(Debug, Clone)]
 pub enum BlockingRow {
@@ -155,6 +169,11 @@ impl Handler for BlockingHandler {
                         ))
                         .execute(conn)
                         .await?;
+                    total += diesel::sql_query(MIRROR_PLATFORM_BLOCK)
+                        .bind::<Text, _>(&bp.blocker_address)
+                        .bind::<Text, _>(&bp.blocked_address)
+                        .execute(conn)
+                        .await?;
                 }
                 BlockingRow::BlockedProfileDelete {
                     blocker_address,
@@ -163,6 +182,12 @@ impl Handler for BlockingHandler {
                     total += diesel::delete(blocked_profiles::table)
                         .filter(blocked_profiles::blocker_address.eq(blocker_address))
                         .filter(blocked_profiles::blocked_address.eq(blocked_address))
+                        .execute(conn)
+                        .await?;
+                    // No-op unless the blocker was a platform (only platform bans have rows here).
+                    total += diesel::sql_query(MIRROR_PLATFORM_UNBLOCK)
+                        .bind::<Text, _>(blocker_address)
+                        .bind::<Text, _>(blocked_address)
                         .execute(conn)
                         .await?;
                 }

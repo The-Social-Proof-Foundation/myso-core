@@ -568,7 +568,7 @@ produces a response similar to
         "type": "sell",
         "taker_is_bid": false,
         "taker_fee": 0.001,
-        "maker_fee": 0.0005,
+        "maker_fee": 0,
         "taker_fee_is_deep": true,
         "maker_fee_is_deep": true
     },
@@ -1042,6 +1042,33 @@ Returns events for referral fees earned during trading. These events track fees 
 ```
 
 </details>
+
+## Ecosystem fee payments and maker rebates
+
+`GET /ecosystem_fee_payments/{pool_name}?limit=50` returns settled ecosystem
+payments, newest checkpoint first (default limit 100, maximum 1000). Each record
+contains the actual payout `recipient`, `base_type`, `quote_type`, and
+`base_amount`, `quote_amount`, `myso_amount`. Amounts are raw token units encoded
+as decimal strings, preserving the full unsigned 64-bit on-chain range. Wallet
+changes do not rewrite history: each payment retains the wallet it actually paid.
+`pool_created.treasury_address` is the wallet at creation, not the live wallet setting.
+
+`GET /rebates/{pool_name}/{balance_manager_id}?limit=50` records **claimed** maker
+rebates from `RebateEventV2`, with separate `base_amount`, `quote_amount`, and
+`myso_amount` decimal strings. The old scalar `claim_amount` field is removed.
+These records do not represent outstanding or unclaimed credits in the vault.
+
+Governance proposals and applied parameter updates include `maker_rebate_share`
+scaled by 1,000,000,000 (700,000,000 = the default 70% maker / 30% ecosystem
+split). Applied update events carry their own `pool_id`, so one transaction can
+update several pools without confusing their settings. Fee-free and ineligible
+fills retain their contract-defined behavior; the indexer records actual transfers
+and claims instead of recomputing a nominal 70/30 split from trade volume.
+
+The event `package` field identifies the emitting package, even when the first
+transaction call is Social's `orderbook_fee_recipient` lookup. No receive/forward
+pipeline or fee collector is required. Apply the governed-share and fee-payment
+alignment database migrations before running the updated indexer and server.
 
 ## Related links
 

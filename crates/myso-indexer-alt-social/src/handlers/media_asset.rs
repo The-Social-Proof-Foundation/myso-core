@@ -79,6 +79,10 @@ struct PostCompositionAnalyzedEvent {
     post_id: String,
     composition_status: u8,
     monetization_status: u8,
+    #[serde(default)]
+    contains_derivatives: bool,
+    #[serde(default)]
+    contains_unresolved_assets: bool,
     #[serde(deserialize_with = "super::poc::deserialize_u64")]
     timestamp: u64,
 }
@@ -118,11 +122,6 @@ pub fn handle_media_asset_event(
             }
             if let Some(rows) =
                 super::post_enforcement::handle_post_enforcement_event(other, data, event_id)
-            {
-                return Some(rows);
-            }
-            if let Some(rows) =
-                super::media_asset_graph::handle_discovery_event(other, data, event_id, tx_sender)
             {
                 return Some(rows);
             }
@@ -265,6 +264,8 @@ fn process_post_composition_analyzed_event(
             analysis_json: serde_json::json!({}),
             transaction_id: tx_id.to_string(),
             time: chain_time(ev.timestamp),
+            contains_derivatives: ev.contains_derivatives,
+            contains_unresolved_assets: ev.contains_unresolved_assets,
         }),
     ])
 }

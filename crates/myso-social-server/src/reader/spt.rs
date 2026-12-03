@@ -1438,3 +1438,109 @@ pub(crate) async fn get_spt_user_holdings_with_reservations(
     let result: Vec<_> = items.into_iter().skip(skip).take(take).collect();
     Ok(result)
 }
+
+const POSITION_HISTORY_MAX_ROWS: i64 = 20_000;
+const POSITION_PRICE_MAX_ROWS: i64 = 50_000;
+
+/// A wallet's SPT positions over time for portfolio charts: each pool's opening snapshot before
+/// `start_ms`, every snapshot after it, and the prices to value them (one per `step_ms` bucket
+/// when `step_ms > 0`). Reservation keys carry their associated id so a client can end them at
+/// the matching launch.
+pub(crate) async fn get_spt_user_position_history(
+    db: &Db,
+    address: &str,
+    start_ms: i64,
+    step_ms: i64,
+) -> Result<SptPositionHistory, SocialError> {
+    let mut conn = db.connect().await?;
+    let positions_query = r#"
+        WITH snaps AS (
+            (SELECT DISTINCT ON (pool_id)
+                    pool_id, time, token_balance, reservation_cost_myso, event_type, transaction_id
+               FROM user_spt_position_snapshots
+              WHERE holder_address = $1 AND time < to_timestamp($2::double precision / 1000.0)
+              ORDER BY pool_id, time DESC)
+            UNION ALL
+            (SELECT pool_id, time, token_balance, reservation_cost_myso, event_type, transaction_id
+               FROM user_spt_position_snapshots
+              WHERE holder_address = $1 AND time >= to_timestamp($2::double precision / 1000.0)
+              ORDER BY time ASC
+              LIMIT $3)
+        )
+        SELECT s.pool_id,
+               (EXTRACT(EPOCH FROM s.time) * 1000)::bigint AS time_ms,
+               s.token_balance,
+               s.reservation_cost_myso,
+               s.event_type,
+               s.transaction_id,
+               COALESCE(
+                   tp.associated_id,
+                   rp.associated_id,
+                   CASE WHEN s.pool_id LIKE 'reservation\_pool\_%' THEN substring(s.pool_id FROM 18) END,
+                   ''
+               ) AS associated_id,
+               (tp.associated_id IS NULL
+                   AND (rp.associated_id IS NOT NULL OR s.pool_id LIKE 'reservation\_pool\_%'))
+                   AS is_reservation_pool
+          FROM snaps s
+          LEFT JOIN LATERAL (
+              SELECT associated_id FROM spt_pools WHERE pool_id = s.pool_id ORDER BY time DESC LIMIT 1
+          ) tp ON TRUE
+          LEFT JOIN LATERAL (
+              SELECT associated_id FROM spt_reservation_pools WHERE pool_id = s.pool_id
+              ORDER BY time DESC LIMIT 1
+          ) rp ON TRUE
+         ORDER BY time_ms ASC, s.pool_id
+    "#;
+    let positions = diesel::sql_query(positions_query)
+        .bind::<Text, _>(address)
+        .bind::<BigInt, _>(start_ms)
+        .bind::<BigInt, _>(POSITION_HISTORY_MAX_ROWS)
+        .load::<SptPositionHistoryRow>(&mut conn)
+        .await?;
+    let in_range = positions.iter().filter(|p| p.time_ms >= start_ms).count() as i64;
+    let mut truncated = in_range >= POSITION_HISTORY_MAX_ROWS;
+
+    let mut pool_ids: Vec<String> = positions
+        .iter()
+        .filter(|p| !p.is_reservation_pool)
+        .map(|p| p.pool_id.clone())
+        .collect();
+    pool_ids.sort();
+    pool_ids.dedup();
+    if pool_ids.is_empty() {
+        return Ok(SptPositionHistory { positions, prices: Vec::new(), truncated });
+    }
+
+    let prices_query = r#"
+        (SELECT DISTINCT ON (pool_id)
+                pool_id, (EXTRACT(EPOCH FROM time) * 1000)::bigint AS time_ms, price
+           FROM spt_price_history
+          WHERE pool_id = ANY($1) AND time < to_timestamp($2::double precision / 1000.0)
+          ORDER BY pool_id, time DESC)
+        UNION ALL
+        (SELECT pool_id, MAX(time_ms) AS time_ms, (array_agg(price ORDER BY time_ms DESC))[1] AS price
+           FROM (
+               SELECT pool_id, price,
+                      (EXTRACT(EPOCH FROM time) * 1000)::bigint AS time_ms,
+                      CASE WHEN $3 > 0
+                           THEN ((EXTRACT(EPOCH FROM time) * 1000)::bigint - $2) / $3
+                           ELSE (EXTRACT(EPOCH FROM time) * 1000000)::bigint END AS bucket
+                 FROM spt_price_history
+                WHERE pool_id = ANY($1) AND time >= to_timestamp($2::double precision / 1000.0)
+           ) ranged
+          GROUP BY pool_id, bucket
+          ORDER BY MAX(time_ms) ASC
+          LIMIT $4)
+    "#;
+    let prices = diesel::sql_query(prices_query)
+        .bind::<diesel::sql_types::Array<Text>, _>(&pool_ids)
+        .bind::<BigInt, _>(start_ms)
+        .bind::<BigInt, _>(step_ms)
+        .bind::<BigInt, _>(POSITION_PRICE_MAX_ROWS)
+        .load::<SptPositionPriceRow>(&mut conn)
+        .await?;
+    let ranged_prices = prices.iter().filter(|p| p.time_ms >= start_ms).count() as i64;
+    truncated = truncated || ranged_prices >= POSITION_PRICE_MAX_ROWS;
+    Ok(SptPositionHistory { positions, prices, truncated })
+}

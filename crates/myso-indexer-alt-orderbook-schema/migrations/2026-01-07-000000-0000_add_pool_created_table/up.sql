@@ -17,5 +17,7 @@ CREATE TABLE IF NOT EXISTS pool_created
     treasury_address            TEXT         NOT NULL
 );
 
+COMMENT ON COLUMN pool_created.treasury_address IS 'Payout wallet when the pool was created; not a live wallet setting';
+
 CREATE INDEX idx_pool_created_pool_id ON pool_created(pool_id);
 CREATE INDEX idx_pool_created_checkpoint ON pool_created(checkpoint);

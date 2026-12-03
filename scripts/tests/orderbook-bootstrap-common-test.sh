@@ -351,4 +351,32 @@ got="$(orderbook_bridge_myusd_type)"
 assert_eq "$shared_myusd" "$got" "orderbook reuses published MYUSD from aliased USDC/USDT rail types"
 assert_eq "$BRIDGE_USDC_TYPE" "$BRIDGE_USDT_TYPE" "ids 3 and 4 must share one MYUSD type"
 
+# Pool creation resolves the configured wallet inside the same programmable transaction.
+(
+    PKG_SOCIAL='0x50c1'
+    ECOSYSTEM_TREASURY_ID=''
+    ORDERBOOK_REGISTRY_ID='0x10'
+    ORDERBOOK_ADMIN_CAP_ID='0x11'
+    MYUSD_COIN_TYPE='0x22::myusd::MYUSD'
+    graphql_post() {
+        [[ "$1" == *'OrderbookEcosystemTreasury'* ]] || return 1
+        printf '{"data":{"ecosystemTreasury":{"nodes":[{"address":"0x33"}]}}}'
+    }
+    gql_object_address() { jq -r ".data.${2}.nodes[0].address // empty" <<< "$1"; }
+    resolve_myso_active_address() { echo '0xAD'; }
+    ptb_shared_ref() { printf '@%s' "$(normalize_hex_id "$1")"; }
+    invoke_ptb_as_capture() {
+        local args="$*"
+        [[ "$args" == *'0x50c1::profile::orderbook_fee_recipient'* ]] || return 1
+        [[ "$args" == *"$(ptb_shared_ref '0x33') --assign fee_route"* ]] || return 1
+        [[ "$args" == *"$(ptb_shared_ref '0x10') fee_route 1000 1000 1000"* ]] || return 1
+        printf 'created-direct-wallet-pool'
+    }
+    assert_tx_success() { [[ "$1" == 'created-direct-wallet-pool' ]]; }
+    extract_tx_digest() { echo 'creation-digest'; }
+    orderbook_extract_pool_id() { [[ "$1" == 'creation-digest' ]] && echo '0x44'; }
+    created="$(orderbook_create_pool '0x2::myso::MYSO' 1000 1000 1000 false)"
+    assert_eq '0x44' "$created" 'pool creation resolves live Social route before creating the pool'
+)
+
 echo "orderbook bootstrap helper tests passed"

@@ -8,6 +8,7 @@ use diesel::QueryableByName;
 use diesel::sql_types::{Array, BigInt, Bool, Nullable, SmallInt, Text, Timestamptz};
 use diesel_async::RunQueryDsl;
 
+pub use myso_indexer_alt_social_schema::models::NomineeRejectionVoteRow;
 use myso_indexer_alt_social_schema::models::{
     AnonymousVoteRow, AnonymousVotingStatsRow, AnonymousVotingTrendRow, CommunityVoteRow,
     DelegateRatingRow, DelegateRow, DelegateVoteRow, GovernanceEventRow, GovernanceRegistryRow,
@@ -25,13 +26,19 @@ pub struct DelegateRatingViewerTarget {
     pub registry_type: i16,
     pub governance_registry_id: String,
     pub is_active_delegate: bool,
+    /// Nominee `cycle_id` or seated `vote_generation`. Ratings from another generation are not current.
+    pub cycle_id: i64,
 }
 
 /// Stable key for [`DelegateRatingViewerTarget`], aligned with list row scope (registry + platform DAO).
 pub fn delegate_rating_viewer_lookup_key(t: &DelegateRatingViewerTarget) -> String {
     format!(
-        "{}|{}|{}|{}",
-        t.target_address, t.registry_type, t.governance_registry_id, t.is_active_delegate as u8
+        "{}|{}|{}|{}|{}",
+        t.target_address,
+        t.registry_type,
+        t.governance_registry_id,
+        t.is_active_delegate as u8,
+        t.cycle_id
     )
 }
 
@@ -40,10 +47,11 @@ fn delegate_rating_key_from_sql_row(
     registry_type: i16,
     governance_registry_id: &str,
     is_active_delegate: bool,
+    cycle_id: i64,
 ) -> String {
     format!(
-        "{}|{}|{}|{}",
-        target_address, registry_type, governance_registry_id, is_active_delegate as u8
+        "{}|{}|{}|{}|{}",
+        target_address, registry_type, governance_registry_id, is_active_delegate as u8, cycle_id
     )
 }
 
@@ -184,7 +192,7 @@ pub(crate) async fn list_delegates(
 
     let query = "
         SELECT address, registry_type, governance_registry_id, upvotes, downvotes, proposals_reviewed, proposals_submitted,
-               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active
+               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active, vote_generation
         FROM (SELECT DISTINCT ON (address, registry_type, governance_registry_id) * FROM delegates ORDER BY address, registry_type, governance_registry_id, time DESC) d
         WHERE ($1::smallint IS NULL OR registry_type = $1)
           AND ($2::bool IS NULL OR is_active = $2)
@@ -216,7 +224,7 @@ pub(crate) async fn get_delegate_by_address(
 
     let query = "
         SELECT address, registry_type, governance_registry_id, upvotes, downvotes, proposals_reviewed, proposals_submitted,
-               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active
+               sided_winning_proposals, sided_losing_proposals, term_start, term_end, is_active, vote_generation
         FROM (SELECT DISTINCT ON (address, registry_type, governance_registry_id) * FROM delegates ORDER BY address, registry_type, governance_registry_id, time DESC) d
         WHERE address = $1
           AND ($2::smallint IS NULL OR registry_type = $2)
@@ -478,31 +486,64 @@ pub(crate) async fn get_delegate_proposals(
 pub(crate) async fn get_delegate_ratings(
     conn: &mut Connection<'_>,
     address: &str,
+    governance_registry_id: &str,
+    cycle_id: i64,
     metrics: &DbReaderMetrics,
 ) -> anyhow::Result<Vec<DelegateRatingRow>> {
     metrics.requests_received.inc();
     let _guard = metrics.latency.start_timer();
 
-    let query = "
-        SELECT target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at
-        FROM (
-            SELECT DISTINCT ON (target_address, voter_address, registry_type, governance_registry_id, is_active_delegate)
-                   target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at
-            FROM delegate_ratings
-            WHERE target_address = $1
-            ORDER BY target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, time DESC
-        ) latest
-        ORDER BY rated_at DESC
-    ";
+    let query = CURRENT_DELEGATE_RATINGS_SQL;
 
     let results = diesel::sql_query(query)
         .bind::<Text, _>(address)
+        .bind::<Text, _>(governance_registry_id)
+        .bind::<BigInt, _>(cycle_id)
         .load::<DelegateRatingRow>(conn)
         .await?;
 
     metrics.requests_succeeded.inc();
     Ok(results)
 }
+
+/// Latest rating per voter for one registry and one live generation.
+/// Chain position, not checkpoint time, decides a vote versus a later clear.
+const CURRENT_DELEGATE_RATINGS_SQL: &str = "
+        SELECT target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at, cycle_id
+        FROM (
+            SELECT DISTINCT ON (voter_address)
+                   target_address, voter_address, registry_type, governance_registry_id, is_active_delegate, vote_kind, rated_at, cycle_id
+            FROM delegate_ratings
+            WHERE target_address = $1
+              AND governance_registry_id = $2
+              AND cycle_id = $3
+            ORDER BY voter_address, checkpoint_sequence DESC, transaction_index DESC, event_index DESC
+        ) latest
+        ORDER BY rated_at DESC
+    ";
+
+/// Latest viewer position for one registry, target, and generation, across nominee and delegate rows.
+const VIEWER_RATING_SQL: &str = r#"
+        WITH targets AS (
+            SELECT u.target_address, u.registry_type, u.governance_registry_id,
+                   (u.is_active_i <> 0) AS is_active_delegate, u.cycle_id
+            FROM unnest($1::text[], $2::smallint[], $3::text[], $4::smallint[], $5::bigint[])
+                AS u(target_address, registry_type, governance_registry_id, is_active_i, cycle_id)
+        ),
+        latest AS (
+            SELECT DISTINCT ON (dr.target_address, dr.registry_type, dr.governance_registry_id, dr.cycle_id)
+                dr.target_address, dr.registry_type, dr.governance_registry_id, dr.cycle_id, dr.vote_kind
+            FROM delegate_ratings dr
+            WHERE dr.voter_address = ANY($6::text[])
+            ORDER BY dr.target_address, dr.registry_type, dr.governance_registry_id, dr.cycle_id, dr.checkpoint_sequence DESC, dr.transaction_index DESC, dr.event_index DESC
+        )
+        SELECT t.target_address, t.registry_type, t.governance_registry_id, t.is_active_delegate, t.cycle_id, l.vote_kind
+        FROM targets t
+        JOIN latest l ON l.target_address = t.target_address
+            AND l.registry_type = t.registry_type
+            AND l.governance_registry_id = t.governance_registry_id
+            AND l.cycle_id = t.cycle_id
+    "#;
 
 /// Latest `vote_kind` per target row for any `voter_address` in `viewer_refs`, batched in one query.
 pub(crate) async fn batch_viewer_latest_delegate_rating_vote_kind(
@@ -527,6 +568,7 @@ pub(crate) async fn batch_viewer_latest_delegate_rating_vote_kind(
         .iter()
         .map(|t| if t.is_active_delegate { 1 } else { 0 })
         .collect();
+    let cycles: Vec<i64> = targets.iter().map(|t| t.cycle_id).collect();
     let refs: Vec<String> = viewer_refs.to_vec();
 
     #[derive(QueryableByName)]
@@ -539,36 +581,20 @@ pub(crate) async fn batch_viewer_latest_delegate_rating_vote_kind(
         governance_registry_id: String,
         #[diesel(sql_type = Bool)]
         is_active_delegate: bool,
+        #[diesel(sql_type = BigInt)]
+        cycle_id: i64,
         #[diesel(sql_type = SmallInt)]
         vote_kind: i16,
     }
 
-    let query = r#"
-        WITH targets AS (
-            SELECT u.target_address, u.registry_type, u.governance_registry_id, (u.is_active_i <> 0) AS is_active_delegate
-            FROM unnest($1::text[], $2::smallint[], $3::text[], $4::smallint[])
-                AS u(target_address, registry_type, governance_registry_id, is_active_i)
-        ),
-        latest AS (
-            SELECT DISTINCT ON (dr.target_address, dr.registry_type, dr.governance_registry_id, dr.is_active_delegate)
-                dr.target_address, dr.registry_type, dr.governance_registry_id, dr.is_active_delegate, dr.vote_kind
-            FROM delegate_ratings dr
-            WHERE dr.voter_address = ANY($5::text[])
-            ORDER BY dr.target_address, dr.registry_type, dr.governance_registry_id, dr.is_active_delegate, dr.time DESC
-        )
-        SELECT t.target_address, t.registry_type, t.governance_registry_id, t.is_active_delegate, l.vote_kind
-        FROM targets t
-        JOIN latest l ON l.target_address = t.target_address
-            AND l.registry_type = t.registry_type
-            AND l.is_active_delegate = t.is_active_delegate
-            AND l.governance_registry_id = t.governance_registry_id
-    "#;
+    let query = VIEWER_RATING_SQL;
 
     let rows: Vec<Row> = diesel::sql_query(query)
         .bind::<Array<Text>, _>(&addrs)
         .bind::<Array<SmallInt>, _>(&rts)
         .bind::<Array<Text>, _>(&gids)
         .bind::<Array<SmallInt>, _>(&active_i)
+        .bind::<Array<BigInt>, _>(&cycles)
         .bind::<Array<Text>, _>(&refs)
         .load(conn)
         .await?;
@@ -582,6 +608,7 @@ pub(crate) async fn batch_viewer_latest_delegate_rating_vote_kind(
                     r.registry_type,
                     &r.governance_registry_id,
                     r.is_active_delegate,
+                    r.cycle_id,
                 ),
                 r.vote_kind,
             )
@@ -750,12 +777,12 @@ pub(crate) async fn get_anonymous_voting_trends(
 /// Latest nominees for a single platform governance registry. Binds: registry_type ($1), status ($2),
 /// governance_registry_id ($3), limit ($4), offset ($5).
 const LIST_NOMINATED_DELEGATES_PLATFORM_SQL: &str = "
-        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch,
+        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch, cycle_id,
                nomination_time, status
         FROM (
             SELECT DISTINCT ON (address, registry_type, governance_registry_id) *
             FROM nominated_delegates
-            ORDER BY address, registry_type, governance_registry_id, nomination_time DESC, time DESC
+            ORDER BY address, registry_type, governance_registry_id, checkpoint_sequence DESC, transaction_index DESC, event_index DESC
         ) n
         WHERE registry_type = $1
           AND ($2::smallint IS NULL OR status = $2)
@@ -767,12 +794,12 @@ const LIST_NOMINATED_DELEGATES_PLATFORM_SQL: &str = "
 /// Without `platformId`: nominees for ecosystem/PoC registries (and any non-platform type), scoped by DAO id on each row.
 /// Optional omnibus excludes `registry_type = 3` (platform). Binds: registry_type ($1), status ($2), omnibus_exclude_platform ($3), limit ($4), offset ($5).
 const LIST_NOMINATED_DELEGATES_LEGACY_SQL: &str = "
-        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch,
+        SELECT address, registry_type, governance_registry_id, upvotes, downvotes, scheduled_term_start_epoch, cycle_id,
                nomination_time, status
         FROM (
             SELECT DISTINCT ON (address, registry_type, governance_registry_id) *
             FROM nominated_delegates
-            ORDER BY address, registry_type, governance_registry_id, nomination_time DESC, time DESC
+            ORDER BY address, registry_type, governance_registry_id, checkpoint_sequence DESC, transaction_index DESC, event_index DESC
         ) n
         WHERE ($1::smallint IS NULL OR registry_type = $1)
           AND ($2::smallint IS NULL OR status = $2)
@@ -820,6 +847,68 @@ pub(crate) async fn list_nominated_delegates(
 
     metrics.requests_succeeded.inc();
     Ok(results)
+}
+
+const LIVE_NOMINEE_REJECTIONS_SQL: &str = "
+        WITH latest_nomination AS (
+            SELECT n.cycle_id, n.status,
+                   n.checkpoint_sequence, n.transaction_index, n.event_index,
+                   g.panel_refresh_checkpoint_sequence, g.panel_refresh_transaction_index,
+                   g.panel_refresh_event_index
+            FROM nominated_delegates n
+            LEFT JOIN governance_registries g ON g.registry_id = n.governance_registry_id
+            WHERE n.address = $1 AND n.governance_registry_id = $2
+            ORDER BY n.checkpoint_sequence DESC, n.transaction_index DESC, n.event_index DESC
+            LIMIT 1
+        )
+        SELECT delegate_address, cycle_id, cast, rejection_count, seated_count, transaction_id
+        FROM (
+            SELECT DISTINCT ON (v.delegate_address)
+                v.delegate_address, v.cycle_id, v.cast, v.rejection_count, v.seated_count, v.transaction_id
+            FROM nominee_rejection_votes v
+            JOIN latest_nomination c
+              ON c.cycle_id = v.cycle_id
+             AND c.cycle_id = $3
+             AND c.status = 0
+             AND (
+                c.panel_refresh_checkpoint_sequence IS NULL
+                OR c.checkpoint_sequence > c.panel_refresh_checkpoint_sequence
+                OR (
+                    c.checkpoint_sequence = c.panel_refresh_checkpoint_sequence
+                    AND c.transaction_index > c.panel_refresh_transaction_index
+                )
+                OR (
+                    c.checkpoint_sequence = c.panel_refresh_checkpoint_sequence
+                    AND c.transaction_index = c.panel_refresh_transaction_index
+                    AND c.event_index > c.panel_refresh_event_index
+                )
+             )
+            WHERE v.governance_registry_id = $2 AND v.nominee_address = $1
+            ORDER BY v.delegate_address, v.checkpoint_sequence DESC, v.transaction_index DESC, v.event_index DESC
+        ) latest
+        WHERE cast = true
+        ORDER BY delegate_address
+    ";
+
+/// Live council ballot for the current pending nomination. `cast = false` drops that delegate.
+pub(crate) async fn list_live_nominee_rejections(
+    conn: &mut Connection<'_>,
+    governance_registry_id: &str,
+    nominee_address: &str,
+    cycle_id: i64,
+    metrics: &DbReaderMetrics,
+) -> anyhow::Result<Vec<NomineeRejectionVoteRow>> {
+    metrics.requests_received.inc();
+    let _guard = metrics.latency.start_timer();
+    let query = LIVE_NOMINEE_REJECTIONS_SQL;
+    let rows = diesel::sql_query(query)
+        .bind::<Text, _>(nominee_address)
+        .bind::<Text, _>(governance_registry_id)
+        .bind::<BigInt, _>(cycle_id)
+        .load::<NomineeRejectionVoteRow>(conn)
+        .await?;
+    metrics.requests_succeeded.inc();
+    Ok(rows)
 }
 
 pub(crate) async fn get_governance_stats_by_registry_id(
@@ -917,12 +1006,14 @@ mod delegate_rating_viewer_lookup_tests {
             registry_type: 2,
             governance_registry_id: "0xdao".to_string(),
             is_active_delegate: true,
+            cycle_id: 0,
         };
         let n = DelegateRatingViewerTarget {
             target_address: addr,
             registry_type: 2,
             governance_registry_id: "0xdao".to_string(),
             is_active_delegate: false,
+            cycle_id: 1,
         };
         assert_ne!(
             delegate_rating_viewer_lookup_key(&d),
@@ -937,12 +1028,14 @@ mod delegate_rating_viewer_lookup_tests {
             registry_type: 2,
             governance_registry_id: "0xdao1".to_string(),
             is_active_delegate: true,
+            cycle_id: 0,
         };
         let t2 = DelegateRatingViewerTarget {
             target_address: "0xtarget".to_string(),
             registry_type: 2,
             governance_registry_id: "0xdao2".to_string(),
             is_active_delegate: true,
+            cycle_id: 0,
         };
         assert_ne!(
             delegate_rating_viewer_lookup_key(&t1),
@@ -957,16 +1050,218 @@ mod delegate_rating_viewer_lookup_tests {
             registry_type: 0,
             governance_registry_id: "0xdao1".to_string(),
             is_active_delegate: true,
+            cycle_id: 1,
         };
         let b = DelegateRatingViewerTarget {
             target_address: "0xa".to_string(),
             registry_type: 0,
             governance_registry_id: "0xdao2".to_string(),
             is_active_delegate: true,
+            cycle_id: 1,
         };
         assert_ne!(
             delegate_rating_viewer_lookup_key(&a),
             delegate_rating_viewer_lookup_key(&b)
         );
+    }
+}
+
+#[cfg(test)]
+mod rating_and_ballot_regression_tests {
+    use super::{
+        CURRENT_DELEGATE_RATINGS_SQL, LIST_NOMINATED_DELEGATES_LEGACY_SQL,
+        LIST_NOMINATED_DELEGATES_PLATFORM_SQL, LIVE_NOMINEE_REJECTIONS_SQL, VIEWER_RATING_SQL,
+    };
+
+    /// Chain position of a nomination or the panel refresh that followed it.
+    #[derive(Clone, Copy)]
+    struct ChainPosition {
+        checkpoint_sequence: i64,
+        transaction_index: i64,
+        event_index: i64,
+    }
+
+    fn chain_after(later: ChainPosition, earlier: ChainPosition) -> bool {
+        (
+            later.checkpoint_sequence,
+            later.transaction_index,
+            later.event_index,
+        ) > (
+            earlier.checkpoint_sequence,
+            earlier.transaction_index,
+            earlier.event_index,
+        )
+    }
+
+    /// Models `LIVE_NOMINEE_REJECTIONS_SQL`: a ballot stays live only while this pending nomination is still after the registry's last panel refresh.
+    fn nomination_ballot_is_live(
+        status: i16,
+        nomination: ChainPosition,
+        last_refresh: Option<ChainPosition>,
+    ) -> bool {
+        status == 0 && last_refresh.is_none_or(|refresh| chain_after(nomination, refresh))
+    }
+
+    #[derive(Clone)]
+    struct Rating {
+        registry: &'static str,
+        target: &'static str,
+        voter: &'static str,
+        cycle_id: i64,
+        is_active_delegate: bool,
+        vote_kind: i16,
+        checkpoint_sequence: i64,
+        transaction_index: i64,
+        event_index: i64,
+    }
+
+    fn current_vote_kind(
+        ratings: &[Rating],
+        registry: &str,
+        target: &str,
+        voter: &str,
+        cycle_id: i64,
+    ) -> Option<i16> {
+        ratings
+            .iter()
+            .filter(|r| {
+                r.registry == registry
+                    && r.target == target
+                    && r.voter == voter
+                    && r.cycle_id == cycle_id
+            })
+            .max_by_key(|r| (r.checkpoint_sequence, r.transaction_index, r.event_index))
+            .map(|r| r.vote_kind)
+    }
+
+    fn rating(
+        registry: &'static str,
+        cycle_id: i64,
+        is_active_delegate: bool,
+        vote_kind: i16,
+        event_index: i64,
+    ) -> Rating {
+        Rating {
+            registry,
+            target: "0xbob",
+            voter: "0xalice",
+            cycle_id,
+            is_active_delegate,
+            vote_kind,
+            checkpoint_sequence: 4,
+            transaction_index: 1,
+            event_index,
+        }
+    }
+
+    #[test]
+    fn nominee_vote_stays_current_after_election_until_flip_or_clear() {
+        let mut ratings = vec![
+            rating("0xdao", 2, false, 1, 0),
+            rating("0xother", 2, false, 0, 1),
+            rating("0xdao", 1, false, 0, 2),
+        ];
+        assert_eq!(
+            current_vote_kind(&ratings, "0xdao", "0xbob", "0xalice", 2),
+            Some(1)
+        );
+        ratings.push(rating("0xdao", 2, true, 0, 3));
+        assert_eq!(
+            current_vote_kind(&ratings, "0xdao", "0xbob", "0xalice", 2),
+            Some(0)
+        );
+        ratings.push(rating("0xdao", 2, true, 2, 4));
+        assert_eq!(
+            current_vote_kind(&ratings, "0xdao", "0xbob", "0xalice", 2),
+            Some(2)
+        );
+        assert_eq!(
+            current_vote_kind(&ratings, "0xother", "0xbob", "0xalice", 2),
+            Some(0)
+        );
+        assert_eq!(
+            current_vote_kind(&ratings, "0xdao", "0xbob", "0xalice", 1),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn current_rating_queries_ignore_role_and_keep_registry_and_generation() {
+        for sql in [VIEWER_RATING_SQL, CURRENT_DELEGATE_RATINGS_SQL] {
+            assert!(!sql.contains("is_active_delegate, dr.cycle_id"));
+            assert!(!sql.contains("governance_registry_id, is_active_delegate, cycle_id"));
+            assert!(sql.contains("governance_registry_id"));
+            assert!(sql.contains("cycle_id"));
+            assert!(!sql.contains("l.is_active_delegate = t.is_active_delegate"));
+        }
+        assert!(VIEWER_RATING_SQL.contains("l.governance_registry_id = t.governance_registry_id"));
+        assert!(VIEWER_RATING_SQL.contains("l.cycle_id = t.cycle_id"));
+    }
+
+    #[test]
+    fn live_ballots_follow_the_refresh_that_consumed_the_nomination() {
+        let nominated = ChainPosition {
+            checkpoint_sequence: 5,
+            transaction_index: 0,
+            event_index: 1,
+        };
+        assert!(nomination_ballot_is_live(0, nominated, None));
+        let shortened_term_refresh = ChainPosition {
+            checkpoint_sequence: 8,
+            transaction_index: 0,
+            event_index: 0,
+        };
+        assert!(!nomination_ballot_is_live(
+            0,
+            nominated,
+            Some(shortened_term_refresh)
+        ));
+        assert!(!nomination_ballot_is_live(1, nominated, None));
+        assert!(!nomination_ballot_is_live(2, nominated, None));
+        let later_nomination = ChainPosition {
+            checkpoint_sequence: 9,
+            transaction_index: 0,
+            event_index: 0,
+        };
+        assert!(nomination_ballot_is_live(
+            0,
+            later_nomination,
+            Some(shortened_term_refresh)
+        ));
+        assert!(LIVE_NOMINEE_REJECTIONS_SQL.contains("c.status = 0"));
+        assert!(
+            LIVE_NOMINEE_REJECTIONS_SQL.contains("c.event_index > c.panel_refresh_event_index")
+        );
+        assert!(!LIVE_NOMINEE_REJECTIONS_SQL.contains("scheduled_term_start_epoch >"));
+        assert!(LIVE_NOMINEE_REJECTIONS_SQL.contains(
+            "ORDER BY n.checkpoint_sequence DESC, n.transaction_index DESC, n.event_index DESC"
+        ));
+        assert!(!LIVE_NOMINEE_REJECTIONS_SQL.contains("nomination_time DESC"));
+        assert!(
+            LIST_NOMINATED_DELEGATES_PLATFORM_SQL
+                .contains("checkpoint_sequence DESC, transaction_index DESC, event_index DESC")
+        );
+        assert!(!LIST_NOMINATED_DELEGATES_PLATFORM_SQL.contains("nomination_time DESC"));
+        assert!(
+            LIST_NOMINATED_DELEGATES_LEGACY_SQL
+                .contains("checkpoint_sequence DESC, transaction_index DESC, event_index DESC")
+        );
+        assert!(!LIST_NOMINATED_DELEGATES_LEGACY_SQL.contains("nomination_time DESC"));
+        assert!(LIVE_NOMINEE_REJECTIONS_SQL.contains("c.cycle_id = $3"));
+        assert!(
+            LIVE_NOMINEE_REJECTIONS_SQL.contains(
+                "v.checkpoint_sequence DESC, v.transaction_index DESC, v.event_index DESC"
+            )
+        );
+        assert!(!LIVE_NOMINEE_REJECTIONS_SQL.contains("v.time DESC"));
+        assert!(CURRENT_DELEGATE_RATINGS_SQL.contains("governance_registry_id = $2"));
+        assert!(CURRENT_DELEGATE_RATINGS_SQL.contains("cycle_id = $3"));
+        assert!(
+            CURRENT_DELEGATE_RATINGS_SQL
+                .contains("checkpoint_sequence DESC, transaction_index DESC, event_index DESC")
+        );
+        assert!(VIEWER_RATING_SQL.contains(
+            "dr.checkpoint_sequence DESC, dr.transaction_index DESC, dr.event_index DESC"
+        ));
     }
 }
