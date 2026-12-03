@@ -112,6 +112,22 @@ impl ServerCertVerifier for SkipServerCertCheck {
 /// - If server supports TLS: encrypted connection using the provided config
 /// - If server doesn't support TLS: falls back to plaintext (when using sslmode=prefer default)
 /// - If sslmode=disable in URL: no TLS attempted regardless of connector
+/// `tokio_postgres::Error`'s `Display` is just "db error" when the server rejects the connection
+/// (bad password, missing database, too many connections, recovery mode, ...), so include the
+/// server's own message and SQLSTATE.
+fn connect_error_message(e: &tokio_postgres::Error) -> String {
+    match e.as_db_error() {
+        Some(db) => format!(
+            "{} {}: {} (SQLSTATE {})",
+            e,
+            db.severity(),
+            db.message(),
+            db.code().code()
+        ),
+        None => e.to_string(),
+    }
+}
+
 pub(crate) async fn establish_tls_connection(
     database_url: &str,
     tls_config: ClientConfig,
@@ -119,7 +135,7 @@ pub(crate) async fn establish_tls_connection(
     let tls = MakeRustlsConnect::new(tls_config);
     let (client, tokio_conn) = tokio_postgres::connect(database_url, tls)
         .await
-        .map_err(|e| ConnectionError::BadConnection(e.to_string()))?;
+        .map_err(|e| ConnectionError::BadConnection(connect_error_message(&e)))?;
 
     // The `conn` object performs actual IO with the database, and tokio-postgres suggests spawning
     // it off to run in the background. This will resolve only when the connection is closed,
