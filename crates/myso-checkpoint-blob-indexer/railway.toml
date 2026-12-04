@@ -22,12 +22,15 @@ STREAMING_URL = "https://fullnode.testnet.mysocial.network:443"
 # Zstd compression level for checkpoint blobs (produces .binpb.zst format expected by downstream consumers)
 COMPRESSION_LEVEL = "3"
 
-# S3 bucket the indexer writes checkpoint blobs to (Tigris)
-REMOTE_STORE_BUCKET = "checkpoints-archive"
+# S3 bucket the indexer writes checkpoint blobs to (Backblaze B2)
+REMOTE_STORE_BUCKET = "testnet-checkpoint-archive"
 # Public HTTP URL for the same bucket. Used when STREAMING_URL is unset.
-REMOTE_STORE_URL = "https://checkpoints-archive.t3.tigrisfiles.io"
-# Tigris S3 API. Keys stay in the Railway UI.
-AWS_ENDPOINT = "https://t3.storage.dev"
-AWS_DEFAULT_REGION = "auto"
+REMOTE_STORE_URL = "https://testnet-checkpoint-archive.s3.us-east-005.backblazeb2.com"
+# B2 S3-compatible API. Keys (B2 keyID / applicationKey) stay in the Railway UI.
+AWS_ENDPOINT = "https://s3.us-east-005.backblazeb2.com"
+AWS_DEFAULT_REGION = "us-east-005"
+# B2 has no conditional PUT, so epochs.json is written with plain overwrites.
+# Run only one indexer instance against this bucket while this is on.
+DISABLE_CONDITIONAL_PUT = "true"
 # AWS_ACCESS_KEY_ID
 # AWS_SECRET_ACCESS_KEY

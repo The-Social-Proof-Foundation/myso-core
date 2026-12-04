@@ -8,12 +8,13 @@ services:
     environment:
       RPC_API_URL: "https://fullnode.testnet.mysocial.network:443"
       STREAMING_URL: "https://fullnode.testnet.mysocial.network:443"
-      REMOTE_STORE_BUCKET: "checkpoints-archive"
-      REMOTE_STORE_URL: "https://checkpoints-archive-v2.t3.tigrisfiles.io"
-      AWS_ENDPOINT: "https://t3.storage.dev"
-      AWS_DEFAULT_REGION: "auto"
+      REMOTE_STORE_BUCKET: "testnet-checkpoint-archive"
+      REMOTE_STORE_URL: "https://testnet-checkpoint-archive.s3.us-east-005.backblazeb2.com"
+      AWS_ENDPOINT: "https://s3.us-east-005.backblazeb2.com"
+      AWS_DEFAULT_REGION: "us-east-005"
+      DISABLE_CONDITIONAL_PUT: "true"
       COMPRESSION_LEVEL: "3"
-      # Required: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+      # Required: AWS_ACCESS_KEY_ID (B2 keyID), AWS_SECRET_ACCESS_KEY (B2 applicationKey)
       RUST_LOG: "info,myso_checkpoint_blob_indexer=debug"
       RUST_BACKTRACE: "1"
     ports:

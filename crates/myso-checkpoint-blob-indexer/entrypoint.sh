@@ -14,7 +14,7 @@ fi
 
 if [ -z "$REMOTE_STORE_BUCKET" ]; then
   echo "ERROR: REMOTE_STORE_BUCKET environment variable is not set"
-  echo "Expected: REMOTE_STORE_BUCKET=checkpoints-archive"
+  echo "Expected: REMOTE_STORE_BUCKET=testnet-checkpoint-archive"
   exit 1
 fi
 
@@ -49,6 +49,11 @@ else
   set -- "$@" --remote-store-url "$REMOTE_STORE_URL"
 fi
 
+# Backblaze B2 rejects conditional PUTs (If-Match / If-None-Match) with 501.
+if [ "$DISABLE_CONDITIONAL_PUT" = "true" ]; then
+  set -- "$@" --no-conditional-put
+fi
+
 if [ -n "$FIRST_CHECKPOINT" ]; then
   set -- "$@" --first-checkpoint "$FIRST_CHECKPOINT"
 fi
@@ -67,6 +72,7 @@ fi
 echo "REMOTE_STORE_URL: ${REMOTE_STORE_URL:-unset}"
 echo "METRICS_PORT: $METRICS_PORT"
 echo "COMPRESSION_LEVEL: $COMPRESSION_LEVEL"
+echo "DISABLE_CONDITIONAL_PUT: ${DISABLE_CONDITIONAL_PUT:-false}"
 if [ -n "$STREAMING_URL" ]; then
   echo "STREAMING_URL (gRPC): $STREAMING_URL"
   echo "Ingestion: streaming + gRPC GetCheckpoint fallback"
