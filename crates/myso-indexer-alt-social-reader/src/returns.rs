@@ -599,7 +599,8 @@ pub async fn get_trader_return_leaderboard(
             r#"
             SELECT s.holder_address,
                    SUM(CASE WHEN $4 = 1
-                       THEN s.token_balance * COALESCE(m.price, 0)
+                       -- Reserved MYSO is held capital too; pools issue no tokens until they launch.
+                       THEN s.token_balance * COALESCE(m.price, 0) + s.reservation_cost_myso
                        ELSE s.realized_myso + (s.token_balance * COALESCE(m.price, 0)
                            - s.cost_basis_myso)
                    END)::float8 AS sort_value
