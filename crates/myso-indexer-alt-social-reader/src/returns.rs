@@ -73,6 +73,7 @@ pub enum TraderReturnSort {
     HighestWindowReturnPct,
     HighestRealizedPlInWindow,
     LargestPortfolioValue,
+    LowestWindowReturnPct,
 }
 
 impl TraderReturnSort {
@@ -86,6 +87,9 @@ impl TraderReturnSort {
                 Some(Self::HighestRealizedPlInWindow)
             }
             "largest_portfolio_value" | "portfolio_value" => Some(Self::LargestPortfolioValue),
+            "lowest_window_return_pct" | "worst_window_return_pct" => {
+                Some(Self::LowestWindowReturnPct)
+            }
             _ => None,
         }
     }
@@ -95,7 +99,7 @@ impl TraderReturnSort {
             Self::HighestLifetimeRoi => "lifetimeRoiPct",
             Self::HighestLifetimeNetPl => "lifetimeNetPlMyso",
             Self::HighestWindowNetPl => "windowPlMyso",
-            Self::HighestWindowReturnPct => "windowReturnPct",
+            Self::HighestWindowReturnPct | Self::LowestWindowReturnPct => "windowReturnPct",
             Self::HighestRealizedPlInWindow => "windowRealizedPlMyso",
             Self::LargestPortfolioValue => "currentValueMyso",
         }
@@ -571,7 +575,7 @@ pub async fn get_trader_return_leaderboard(
     metrics.requests_received.inc();
     let _guard = metrics.latency.start_timer();
     let hours = window.hours_parameter();
-    let sql = match sort {
+    let sql: std::borrow::Cow<'static, str> = match sort {
         TraderReturnSort::HighestLifetimeRoi => {
             r#"
             WITH priced AS (
@@ -589,6 +593,7 @@ pub async fn get_trader_return_leaderboard(
             ORDER BY sort_value DESC NULLS LAST, invested DESC, holder_address
             LIMIT $1 OFFSET $2
             "#
+            .into()
         }
         TraderReturnSort::HighestLifetimeNetPl | TraderReturnSort::LargestPortfolioValue => {
             r#"
@@ -605,11 +610,13 @@ pub async fn get_trader_return_leaderboard(
             ORDER BY sort_value DESC NULLS LAST, SUM(s.total_invested_myso) DESC, s.holder_address
             LIMIT $1 OFFSET $2
             "#
+            .into()
         }
         TraderReturnSort::HighestWindowNetPl
         | TraderReturnSort::HighestWindowReturnPct
-        | TraderReturnSort::HighestRealizedPlInWindow => {
-            r#"
+        | TraderReturnSort::HighestRealizedPlInWindow
+        | TraderReturnSort::LowestWindowReturnPct => {
+            let sql = r#"
             WITH snap_now AS (
                 SELECT DISTINCT ON (holder_address, pool_id)
                     holder_address, pool_id, token_balance, cost_basis_myso, reservation_cost_myso,
@@ -666,10 +673,20 @@ pub async fn get_trader_return_leaderboard(
                           ELSE 0 END
                    END AS sort_value
             FROM agg
-            WHERE capital_at_risk >= $3
-            ORDER BY sort_value DESC NULLS LAST, capital_at_risk DESC, holder_address
+            WHERE capital_at_risk >= $3 __LOSS_FILTER__
+            ORDER BY sort_value __ORDER__ NULLS LAST, capital_at_risk DESC, holder_address
             LIMIT $1 OFFSET $2
-            "#
+            "#;
+            // Worst traders: only wallets that lost money in the window, biggest loss first.
+            if sort == TraderReturnSort::LowestWindowReturnPct {
+                sql.replace("__LOSS_FILTER__", "AND (window_realized + window_mtm) < 0")
+                    .replace("__ORDER__", "ASC")
+                    .into()
+            } else {
+                sql.replace("__LOSS_FILTER__", "")
+                    .replace("__ORDER__", "DESC")
+                    .into()
+            }
         }
     };
 
@@ -680,7 +697,7 @@ pub async fn get_trader_return_leaderboard(
         _ => 0,
     };
 
-    let rows: Vec<LeaderRow> = diesel::sql_query(sql)
+    let rows: Vec<LeaderRow> = diesel::sql_query(sql.as_ref())
         .bind::<BigInt, _>(limit)
         .bind::<BigInt, _>(offset)
         .bind::<BigInt, _>(min_capital)
@@ -715,6 +732,18 @@ mod window_math_tests {
             realized: 0,
             price,
         }
+    }
+
+    #[test]
+    fn lowest_window_return_sort_parses() {
+        assert_eq!(
+            TraderReturnSort::parse("lowest_window_return_pct"),
+            Some(TraderReturnSort::LowestWindowReturnPct)
+        );
+        assert_eq!(
+            TraderReturnSort::LowestWindowReturnPct.metric_label(),
+            "windowReturnPct"
+        );
     }
 
     #[test]
