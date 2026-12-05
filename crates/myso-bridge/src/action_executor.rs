@@ -36,13 +36,14 @@ use crate::events::{
 use crate::metrics::BridgeMetrics;
 use crate::{
     client::bridge_authority_aggregator::BridgeAuthorityAggregator,
+    encoding::TOKEN_TRANSFER_MESSAGE_VERSION_V2,
     error::BridgeError,
     myso_client::{ExecuteTransactionResult, MySoClient, MySoClientInner},
     myso_transaction_builder::build_myso_transaction,
     storage::BridgeOrchestratorTables,
-    types::{BridgeAction, BridgeActionStatus, VerifiedCertifiedBridgeAction},
+    types::{BridgeAction, BridgeActionStatus, BridgeActionType, VerifiedCertifiedBridgeAction},
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tokio::time::Duration;
@@ -75,6 +76,11 @@ pub trait BridgeActionExecutorTrait {
         mysten_metrics::metered_channel::Sender<BridgeActionExecutionWrapper>,
     );
 }
+
+/// How often the reconciler looks for approved MySo-to-EVM transfers missing on EVM.
+const ETH_RELEASE_RECONCILE_INTERVAL: Duration = Duration::from_secs(60);
+/// Records read per pass, so a long backlog doesn't stall a single pass.
+const ETH_RELEASE_RECONCILE_BATCH: u64 = 200;
 
 struct EthVaultRelease {
     signer: PrivateKeySigner,
@@ -206,6 +212,8 @@ where
 
         let metrics = self.metrics.clone();
         let execution_tx_clone = execution_tx.clone();
+        let bridge_pause_rx = self.bridge_pause_rx;
+        let eth_vault_release = self.eth_vault_release;
         tasks.push(spawn_logged_monitored_task!(
             Self::run_onchain_execution_loop(
                 self.myso_client.clone(),
@@ -217,11 +225,18 @@ where
                 execution_rx,
                 self.bridge_object_arg,
                 self.myso_token_type_tags,
-                self.bridge_pause_rx,
+                bridge_pause_rx.clone(),
                 metrics,
-                self.eth_vault_release,
+                eth_vault_release.clone(),
             )
         ));
+        if let Some(release) = eth_vault_release {
+            tasks.push(spawn_logged_monitored_task!(run_eth_release_reconciler(
+                self.myso_client.clone(),
+                release,
+                bridge_pause_rx,
+            )));
+        }
         (tasks, sender, execution_tx)
     }
 
@@ -943,6 +958,15 @@ async fn release_myso_to_eth_vault<C: MySoClientInner>(
     };
 
     let sigs = committee_sigs_for_eth_release(myso_client, action, cert_sigs).await?;
+    send_eth_release(release, message, is_v2, sigs).await
+}
+
+async fn send_eth_release(
+    release: &EthVaultRelease,
+    message: eth_myso_bridge::BridgeUtils::Message,
+    is_v2: bool,
+    sigs: Vec<Vec<u8>>,
+) -> Result<String, String> {
     let signatures: Vec<Bytes> = sigs.into_iter().map(Bytes::from).collect();
 
     let wallet = EthereumWallet::from(release.signer.clone());
@@ -976,6 +1000,120 @@ async fn release_myso_to_eth_vault<C: MySoClientInner>(
         ));
     }
     Ok(format!("{:#x}", receipt.transaction_hash))
+}
+
+/// The executor releases on EVM only right after its own MySo approval. A release that fails
+/// then (relayer gas, RPC error, restart, a wrong proxy) or an approval landed by another node
+/// would otherwise never reach EVM, so this sweeps approved MySo-to-EVM records and releases
+/// any the EVM bridge has not processed.
+async fn run_eth_release_reconciler<C: MySoClientInner>(
+    myso_client: Arc<MySoClient<C>>,
+    release: Arc<EthVaultRelease>,
+    bridge_pause_rx: tokio::sync::watch::Receiver<IsBridgePaused>,
+) {
+    let source_chain = loop {
+        match myso_client.get_bridge_summary().await {
+            Ok(summary) => break summary.chain_id,
+            Err(err) => {
+                warn!(
+                    ?err,
+                    "EVM release reconciler: failed to read bridge summary"
+                );
+                tokio::time::sleep(ETH_RELEASE_RECONCILE_INTERVAL).await;
+            }
+        }
+    };
+    info!(source_chain, "Starting EVM release reconciler");
+    let mut state = EthReleaseReconcileState::default();
+    let mut interval = tokio::time::interval(ETH_RELEASE_RECONCILE_INTERVAL);
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        interval.tick().await;
+        if *bridge_pause_rx.borrow() {
+            continue;
+        }
+        if let Err(err) =
+            reconcile_eth_releases_once(&myso_client, &release, source_chain, &mut state).await
+        {
+            warn!(%err, "EVM release reconciler pass failed");
+        }
+    }
+}
+
+#[derive(Default)]
+struct EthReleaseReconcileState {
+    /// Lowest sequence number not yet known to be processed on EVM.
+    cursor: u64,
+    /// Approved but unprocessed on the previous pass. A transfer is released only on its second
+    /// sighting, so the executor that just approved it gets one interval to release it first.
+    seen_unprocessed: HashSet<u64>,
+}
+
+async fn reconcile_eth_releases_once<C: MySoClientInner>(
+    myso_client: &MySoClient<C>,
+    release: &EthVaultRelease,
+    source_chain: u8,
+    state: &mut EthReleaseReconcileState,
+) -> Result<(), String> {
+    let next_seq = myso_client
+        .get_token_transfer_next_seq_number(source_chain)
+        .await
+        .map_err(|e| format!("Failed to read next MySo bridge seq num: {e:?}"))?;
+    if state.cursor >= next_seq {
+        return Ok(());
+    }
+    let end = (state.cursor + ETH_RELEASE_RECONCILE_BATCH).min(next_seq) - 1;
+    let records = myso_client
+        .get_bridge_records_in_range(source_chain, state.cursor, end)
+        .await
+        .map_err(|e| format!("Failed to read MySo bridge records: {e:?}"))?;
+    let bridge = EthMySoBridge::new(release.bridge_address, release.provider.clone());
+
+    let mut lowest_unresolved = None;
+    let mut unprocessed = HashSet::new();
+    for (seq_num, record) in records {
+        if record.message.message_type != BridgeActionType::TokenTransfer as u8 {
+            continue;
+        }
+        let Some(sigs) = record.verified_signatures.filter(|sigs| !sigs.is_empty()) else {
+            // Not approved on MySo yet; keep the cursor here until it is.
+            lowest_unresolved.get_or_insert(seq_num);
+            continue;
+        };
+        let processed = bridge
+            .isTransferProcessed(seq_num)
+            .call()
+            .await
+            .map_err(|e| format!("Failed to read EVM processed state for {seq_num}: {e:?}"))?;
+        if processed {
+            continue;
+        }
+        lowest_unresolved.get_or_insert(seq_num);
+        if !state.seen_unprocessed.contains(&seq_num) {
+            unprocessed.insert(seq_num);
+            continue;
+        }
+        let message = eth_myso_bridge::BridgeUtils::Message {
+            messageType: record.message.message_type,
+            version: record.message.message_version,
+            nonce: seq_num,
+            chainID: record.message.source_chain,
+            payload: record.message.payload.into(),
+        };
+        let is_v2 = record.message.message_version == TOKEN_TRANSFER_MESSAGE_VERSION_V2;
+        match send_eth_release(release, message, is_v2, sigs).await {
+            Ok(evm_tx_hash) => {
+                info!(seq_num, %evm_tx_hash, "Reconciler released approved MySo transfer on EVM");
+            }
+            Err(err) => {
+                warn!(seq_num, %err, "Reconciler EVM release failed; retrying next pass");
+                unprocessed.insert(seq_num);
+            }
+        }
+    }
+    state.seen_unprocessed = unprocessed;
+    state.cursor = lowest_unresolved.unwrap_or(end + 1);
+    Ok(())
 }
 
 fn myso_to_eth_out_parts(action: &BridgeAction) -> Option<(String, String, u8)> {
