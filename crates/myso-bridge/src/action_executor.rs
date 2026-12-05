@@ -21,6 +21,7 @@ use myso_types::{
     base_types::{MySoAddress, ObjectID, ObjectRef},
     crypto::{MySoKeyPair, Signature},
     digests::TransactionDigest,
+    event::EventID,
     gas_coin::GasCoin,
     object::Owner,
     transaction::Transaction,
@@ -44,6 +45,7 @@ use crate::{
     types::{BridgeAction, BridgeActionStatus, BridgeActionType, VerifiedCertifiedBridgeAction},
 };
 use std::collections::HashMap;
+use std::str::FromStr;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tokio::time::{Duration, Instant};
@@ -221,6 +223,7 @@ where
             (
                 self.myso_client.clone(),
                 release,
+                self.store.clone(),
                 self.bridge_pause_rx.clone(),
             )
         });
@@ -240,10 +243,11 @@ where
                 self.eth_vault_release,
             )
         ));
-        if let Some((myso_client, release, bridge_pause_rx)) = reconciler {
+        if let Some((myso_client, release, store, bridge_pause_rx)) = reconciler {
             tasks.push(spawn_logged_monitored_task!(run_eth_release_reconciler(
                 myso_client,
                 release,
+                store,
                 bridge_pause_rx,
             )));
         }
@@ -1019,6 +1023,7 @@ async fn send_eth_release(
 async fn run_eth_release_reconciler<C: MySoClientInner>(
     myso_client: Arc<MySoClient<C>>,
     release: Arc<EthVaultRelease>,
+    store: Arc<BridgeOrchestratorTables>,
     bridge_pause_rx: tokio::sync::watch::Receiver<IsBridgePaused>,
 ) {
     let source_chain = loop {
@@ -1047,6 +1052,7 @@ async fn run_eth_release_reconciler<C: MySoClientInner>(
         {
             warn!(%err, "EVM release reconciler pass failed");
         }
+        complete_released_out_orders(&myso_client, &store, &mut state).await;
     }
 }
 
@@ -1058,6 +1064,10 @@ struct EthReleaseReconcileState {
     /// EVM reads are paid per request, so a transfer is only checked once it has had
     /// `ETH_RELEASE_GRACE` to be released by the executor that approved it.
     awaiting_evm: HashMap<u64, Instant>,
+    /// EVM release tx hashes for transfers this reconciler released itself.
+    released: HashMap<u64, String>,
+    /// Bridge seq num of each open out order's MySo deposit (`None`: no bridge deposit in it).
+    order_seqs: HashMap<String, Option<u64>>,
 }
 
 async fn reconcile_eth_releases_once<C: MySoClientInner>(
@@ -1128,6 +1138,7 @@ async fn reconcile_eth_releases_once<C: MySoClientInner>(
             Ok(evm_tx_hash) => {
                 info!(seq_num, %evm_tx_hash, "Reconciler released approved MySo transfer on EVM");
                 state.awaiting_evm.remove(&seq_num);
+                state.released.insert(seq_num, evm_tx_hash);
             }
             Err(err) => {
                 warn!(seq_num, %err, "Reconciler EVM release failed; retrying after grace period");
@@ -1140,6 +1151,74 @@ async fn reconcile_eth_releases_once<C: MySoClientInner>(
     let cursor = state.cursor;
     state.awaiting_evm.retain(|seq_num, _| *seq_num >= cursor);
     Ok(())
+}
+
+/// Marks open out orders completed once their transfer is past the reconciler cursor, i.e.
+/// processed on EVM. Covers releases the executor did not make itself (the reconciler, another
+/// node, a manual claim), which would otherwise leave the order "bridging" forever.
+async fn complete_released_out_orders<C: MySoClientInner>(
+    myso_client: &MySoClient<C>,
+    store: &BridgeOrchestratorTables,
+    state: &mut EthReleaseReconcileState,
+) {
+    for order in store.list_open_out_bridge_orders() {
+        let Some(deposit_digest) = order.deposit_tx_digest.as_deref() else {
+            continue;
+        };
+        let seq_num = match state.order_seqs.get(&order.order_id) {
+            Some(seq_num) => *seq_num,
+            None => match deposit_seq_num(myso_client, deposit_digest).await {
+                Ok(seq_num) => {
+                    state.order_seqs.insert(order.order_id.clone(), seq_num);
+                    seq_num
+                }
+                Err(err) => {
+                    warn!(order_id = %order.order_id, %err, "Failed to resolve out order seq num");
+                    continue;
+                }
+            },
+        };
+        let Some(seq_num) = seq_num else {
+            continue;
+        };
+        if seq_num >= state.cursor {
+            continue;
+        }
+        let evm_tx_hash = state.released.get(&seq_num).cloned();
+        match store.mark_bridge_order_completed(&order.order_id, evm_tx_hash) {
+            Ok(()) => {
+                info!(order_id = %order.order_id, seq_num, "Completed out order released on EVM");
+                state.order_seqs.remove(&order.order_id);
+            }
+            Err(err) => warn!(order_id = %order.order_id, ?err, "Failed to complete out order"),
+        }
+    }
+}
+
+/// Deposit txs carry few events; stop looking for the bridge event after this many.
+const MAX_DEPOSIT_TX_EVENTS: u64 = 16;
+
+async fn deposit_seq_num<C: MySoClientInner>(
+    myso_client: &MySoClient<C>,
+    deposit_digest: &str,
+) -> Result<Option<u64>, String> {
+    let tx_digest = TransactionDigest::from_str(deposit_digest)
+        .map_err(|e| format!("Invalid deposit tx digest {deposit_digest}: {e:?}"))?;
+    for event_seq in 0..MAX_DEPOSIT_TX_EVENTS {
+        match myso_client
+            .get_sequence_number_from_event_id(EventID {
+                tx_digest,
+                event_seq,
+            })
+            .await
+        {
+            Ok(Some(seq_num)) => return Ok(Some(seq_num)),
+            Ok(None) => continue,
+            Err(BridgeError::NoBridgeEventsInTxPosition) => return Ok(None),
+            Err(err) => return Err(format!("Failed to read deposit tx events: {err:?}")),
+        }
+    }
+    Ok(None)
 }
 
 fn myso_to_eth_out_parts(action: &BridgeAction) -> Option<(String, String, u8)> {

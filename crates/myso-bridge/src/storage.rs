@@ -908,6 +908,43 @@ impl BridgeOrchestratorTables {
         Ok(Some(order))
     }
 
+    /// Out orders still waiting on their EVM release whose MySo deposit is known.
+    pub(crate) fn list_open_out_bridge_orders(&self) -> Vec<BridgeOrderRecord> {
+        self.bridge_orders
+            .safe_iter()
+            .filter_map(|r| r.ok())
+            .map(|(_, order)| order)
+            .filter(|order| {
+                order.direction == BridgeOrderDirection::Out
+                    && matches!(
+                        order.status,
+                        BridgeOrderStatus::Bridging | BridgeOrderStatus::DepositReceived
+                    )
+                    && order.deposit_tx_digest.is_some()
+            })
+            .collect()
+    }
+
+    pub(crate) fn mark_bridge_order_completed(
+        &self,
+        order_id: &str,
+        evm_tx_hash: Option<String>,
+    ) -> BridgeResult<()> {
+        let Some(mut order) = self.get_bridge_order(order_id)? else {
+            return Ok(());
+        };
+        order.status = BridgeOrderStatus::Completed;
+        order.updated_at = now_ms();
+        if evm_tx_hash.is_some() {
+            order.evm_tx_hash = evm_tx_hash;
+        }
+        self.bridge_orders
+            .insert(&order.order_id, &order)
+            .map_err(|e| {
+                BridgeError::StorageError(format!("Failed to update bridge order: {:?}", e))
+            })
+    }
+
     pub(crate) fn complete_out_bridge_order(
         &self,
         myso_wallet: &str,
