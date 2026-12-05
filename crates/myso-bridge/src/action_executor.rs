@@ -216,8 +216,14 @@ where
 
         let metrics = self.metrics.clone();
         let execution_tx_clone = execution_tx.clone();
-        let bridge_pause_rx = self.bridge_pause_rx;
-        let eth_vault_release = self.eth_vault_release;
+        // The spawn macro moves what it captures, so the reconciler's handles are cloned first.
+        let reconciler = self.eth_vault_release.clone().map(|release| {
+            (
+                self.myso_client.clone(),
+                release,
+                self.bridge_pause_rx.clone(),
+            )
+        });
         tasks.push(spawn_logged_monitored_task!(
             Self::run_onchain_execution_loop(
                 self.myso_client.clone(),
@@ -229,14 +235,14 @@ where
                 execution_rx,
                 self.bridge_object_arg,
                 self.myso_token_type_tags,
-                bridge_pause_rx.clone(),
+                self.bridge_pause_rx,
                 metrics,
-                eth_vault_release.clone(),
+                self.eth_vault_release,
             )
         ));
-        if let Some(release) = eth_vault_release {
+        if let Some((myso_client, release, bridge_pause_rx)) = reconciler {
             tasks.push(spawn_logged_monitored_task!(run_eth_release_reconciler(
-                self.myso_client.clone(),
+                myso_client,
                 release,
                 bridge_pause_rx,
             )));
