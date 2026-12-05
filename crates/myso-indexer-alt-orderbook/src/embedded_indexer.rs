@@ -79,6 +79,7 @@ pub async fn build_orderbook_indexer(
     )))?;
 
     crate::ohclv_refresher::spawn(store.clone());
+    crate::fee_metrics::init(registry).context("Failed to register fee metrics")?;
 
     let metrics = MetricsService::new(metrics_args, registry.clone());
 

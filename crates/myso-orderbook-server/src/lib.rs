@@ -4,7 +4,6 @@
 
 pub mod admin;
 pub mod error;
-mod fee_metrics;
 pub mod margin_metrics;
 mod metrics;
 mod reader;

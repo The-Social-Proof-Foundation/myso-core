@@ -90,6 +90,10 @@ impl EventMeta {
 /// This macro generates the handler struct, constructor, `Processor` impl,
 /// and `Handler` impl from a declarative specification.
 ///
+/// An optional `on_insert` function receives only the rows a commit actually inserted
+/// (`ON CONFLICT DO NOTHING ... RETURNING event_digest`), so side effects such as metrics are
+/// not repeated when a checkpoint is replayed.
+///
 /// # Example
 /// ```ignore
 /// define_handler! {
@@ -113,7 +117,70 @@ macro_rules! define_handler {
         event_type: $event:ty,
         db_model: $model:ty,
         table: $table:ident,
+        map_event: |$ev:ident, $meta:ident| $body:expr,
+        on_insert: $on_insert:path
+    } => {
+        $crate::define_handler! {
+            @processor $handler, $proc_name, $event, $model, |$ev, $meta| $body
+        }
+
+        #[async_trait::async_trait]
+        impl myso_indexer_alt_framework::postgres::handler::Handler for $handler {
+            async fn commit<'a>(
+                values: &[Self::Value],
+                conn: &mut myso_pg_db::Connection<'a>,
+            ) -> anyhow::Result<usize> {
+                use diesel_async::RunQueryDsl;
+                use myso_indexer_alt_orderbook_schema::schema::$table;
+                let inserted: Vec<String> = diesel::insert_into($table::table)
+                    .values(values)
+                    .on_conflict_do_nothing()
+                    .returning($table::event_digest)
+                    .get_results(conn)
+                    .await?;
+                if !inserted.is_empty() {
+                    let inserted: std::collections::HashSet<&str> =
+                        inserted.iter().map(String::as_str).collect();
+                    let rows: Vec<&Self::Value> = values
+                        .iter()
+                        .filter(|v| inserted.contains(v.event_digest.as_str()))
+                        .collect();
+                    $on_insert(&rows);
+                }
+                Ok(inserted.len())
+            }
+        }
+    };
+    {
+        name: $handler:ident,
+        processor_name: $proc_name:literal,
+        event_type: $event:ty,
+        db_model: $model:ty,
+        table: $table:ident,
         map_event: |$ev:ident, $meta:ident| $body:expr
+    } => {
+        $crate::define_handler! {
+            @processor $handler, $proc_name, $event, $model, |$ev, $meta| $body
+        }
+
+        #[async_trait::async_trait]
+        impl myso_indexer_alt_framework::postgres::handler::Handler for $handler {
+            async fn commit<'a>(
+                values: &[Self::Value],
+                conn: &mut myso_pg_db::Connection<'a>,
+            ) -> anyhow::Result<usize> {
+                use diesel_async::RunQueryDsl;
+                Ok(diesel::insert_into(myso_indexer_alt_orderbook_schema::schema::$table::table)
+                    .values(values)
+                    .on_conflict_do_nothing()
+                    .execute(conn)
+                    .await?)
+            }
+        }
+    };
+    {
+        @processor $handler:ident, $proc_name:literal, $event:ty, $model:ty,
+        |$ev:ident, $meta:ident| $body:expr
     } => {
         pub struct $handler {
             env: $crate::OrderbookEnv,
@@ -156,21 +223,6 @@ macro_rules! define_handler {
                     }
                 }
                 Ok(results)
-            }
-        }
-
-        #[async_trait::async_trait]
-        impl myso_indexer_alt_framework::postgres::handler::Handler for $handler {
-            async fn commit<'a>(
-                values: &[Self::Value],
-                conn: &mut myso_pg_db::Connection<'a>,
-            ) -> anyhow::Result<usize> {
-                use diesel_async::RunQueryDsl;
-                Ok(diesel::insert_into(myso_indexer_alt_orderbook_schema::schema::$table::table)
-                    .values(values)
-                    .on_conflict_do_nothing()
-                    .execute(conn)
-                    .await?)
             }
         }
     };

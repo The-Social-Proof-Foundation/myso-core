@@ -21,5 +21,6 @@ define_handler! {
         base_amount: event.base_amount.into(),
         quote_amount: event.quote_amount.into(),
         myso_amount: event.myso_amount.into(),
-    }
+    },
+    on_insert: crate::fee_metrics::record_treasury
 }

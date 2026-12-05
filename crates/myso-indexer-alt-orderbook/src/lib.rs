@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use url::Url;
 
 pub mod embedded_indexer;
+mod fee_metrics;
 pub mod handlers;
 pub(crate) mod models;
 mod ohclv_refresher;

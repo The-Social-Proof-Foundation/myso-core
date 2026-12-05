@@ -33,5 +33,6 @@ define_handler! {
         maker_balance_manager_id: event.maker_balance_manager_id.to_string(),
         taker_balance_manager_id: event.taker_balance_manager_id.to_string(),
         onchain_timestamp: event.timestamp as i64,
-    }
+    },
+    on_insert: crate::fee_metrics::record_fills
 }

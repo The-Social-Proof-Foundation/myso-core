@@ -19,5 +19,6 @@ define_handler! {
         order_id: event.order_id.to_string(),
         taker_fee_without_penalty: event.taker_fee_without_penalty as i64,
         taker_fee: event.taker_fee as i64,
-    }
+    },
+    on_insert: crate::fee_metrics::record_penalties
 }
