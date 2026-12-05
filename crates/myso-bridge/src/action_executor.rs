@@ -43,10 +43,10 @@ use crate::{
     storage::BridgeOrchestratorTables,
     types::{BridgeAction, BridgeActionStatus, BridgeActionType, VerifiedCertifiedBridgeAction},
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
-use tokio::time::Duration;
+use tokio::time::{Duration, Instant};
 use tracing::{Instrument, error, info, instrument, warn};
 
 pub const CHANNEL_SIZE: usize = 1000;
@@ -77,8 +77,12 @@ pub trait BridgeActionExecutorTrait {
     );
 }
 
-/// How often the reconciler looks for approved MySo-to-EVM transfers missing on EVM.
-const ETH_RELEASE_RECONCILE_INTERVAL: Duration = Duration::from_secs(60);
+/// How often the reconciler reads MySo bridge records. MySo reads are our own node, so this
+/// can be frequent; EVM is only read per transfer, after `ETH_RELEASE_GRACE`.
+const ETH_RELEASE_RECONCILE_INTERVAL: Duration = Duration::from_secs(5);
+/// Time an approved transfer gets to reach EVM before the reconciler checks EVM for it, and the
+/// wait between EVM checks of a transfer that is still unprocessed.
+const ETH_RELEASE_GRACE: Duration = Duration::from_secs(60);
 /// Records read per pass, so a long backlog doesn't stall a single pass.
 const ETH_RELEASE_RECONCILE_BATCH: u64 = 200;
 
@@ -1044,9 +1048,10 @@ async fn run_eth_release_reconciler<C: MySoClientInner>(
 struct EthReleaseReconcileState {
     /// Lowest sequence number not yet known to be processed on EVM.
     cursor: u64,
-    /// Approved but unprocessed on the previous pass. A transfer is released only on its second
-    /// sighting, so the executor that just approved it gets one interval to release it first.
-    seen_unprocessed: HashSet<u64>,
+    /// Approved transfers not yet confirmed on EVM, with the earliest time to check EVM again.
+    /// EVM reads are paid per request, so a transfer is only checked once it has had
+    /// `ETH_RELEASE_GRACE` to be released by the executor that approved it.
+    awaiting_evm: HashMap<u64, Instant>,
 }
 
 async fn reconcile_eth_releases_once<C: MySoClientInner>(
@@ -1068,9 +1073,9 @@ async fn reconcile_eth_releases_once<C: MySoClientInner>(
         .await
         .map_err(|e| format!("Failed to read MySo bridge records: {e:?}"))?;
     let bridge = EthMySoBridge::new(release.bridge_address, release.provider.clone());
+    let now = Instant::now();
 
     let mut lowest_unresolved = None;
-    let mut unprocessed = HashSet::new();
     for (seq_num, record) in records {
         if record.message.message_type != BridgeActionType::TokenTransfer as u8 {
             continue;
@@ -1080,17 +1085,29 @@ async fn reconcile_eth_releases_once<C: MySoClientInner>(
             lowest_unresolved.get_or_insert(seq_num);
             continue;
         };
-        let processed = bridge
-            .isTransferProcessed(seq_num)
-            .call()
-            .await
-            .map_err(|e| format!("Failed to read EVM processed state for {seq_num}: {e:?}"))?;
-        if processed {
+        let check_at = *state
+            .awaiting_evm
+            .entry(seq_num)
+            .or_insert(now + ETH_RELEASE_GRACE);
+        if now < check_at {
+            lowest_unresolved.get_or_insert(seq_num);
             continue;
         }
-        lowest_unresolved.get_or_insert(seq_num);
-        if !state.seen_unprocessed.contains(&seq_num) {
-            unprocessed.insert(seq_num);
+        let processed = match bridge.isTransferProcessed(seq_num).call().await {
+            Ok(processed) => processed,
+            Err(err) => {
+                warn!(
+                    seq_num,
+                    ?err,
+                    "Reconciler failed to read EVM processed state"
+                );
+                state.awaiting_evm.insert(seq_num, now + ETH_RELEASE_GRACE);
+                lowest_unresolved.get_or_insert(seq_num);
+                continue;
+            }
+        };
+        if processed {
+            state.awaiting_evm.remove(&seq_num);
             continue;
         }
         let message = eth_myso_bridge::BridgeUtils::Message {
@@ -1104,15 +1121,18 @@ async fn reconcile_eth_releases_once<C: MySoClientInner>(
         match send_eth_release(release, message, is_v2, sigs).await {
             Ok(evm_tx_hash) => {
                 info!(seq_num, %evm_tx_hash, "Reconciler released approved MySo transfer on EVM");
+                state.awaiting_evm.remove(&seq_num);
             }
             Err(err) => {
-                warn!(seq_num, %err, "Reconciler EVM release failed; retrying next pass");
-                unprocessed.insert(seq_num);
+                warn!(seq_num, %err, "Reconciler EVM release failed; retrying after grace period");
+                state.awaiting_evm.insert(seq_num, now + ETH_RELEASE_GRACE);
+                lowest_unresolved.get_or_insert(seq_num);
             }
         }
     }
-    state.seen_unprocessed = unprocessed;
     state.cursor = lowest_unresolved.unwrap_or(end + 1);
+    let cursor = state.cursor;
+    state.awaiting_evm.retain(|seq_num, _| *seq_num >= cursor);
     Ok(())
 }
 
