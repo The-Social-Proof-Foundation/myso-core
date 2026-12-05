@@ -29,7 +29,8 @@ use myso_types::{
 use mysten_metrics::spawn_logged_monitored_task;
 use shared_crypto::intent::{Intent, IntentMessage};
 
-use crate::abi::{EthMySoBridge, eth_myso_bridge};
+use crate::abi::{EthMySoBridge, NativeBridgeAssets, eth_myso_bridge};
+use crate::encoding::BridgeMessageEncoding;
 use crate::events::{
     TokenTransferAlreadyApproved, TokenTransferAlreadyClaimed, TokenTransferApproved,
     TokenTransferClaimed,
@@ -364,6 +365,13 @@ where
             .await;
         match status {
             BridgeActionStatus::Approved | BridgeActionStatus::Claimed => {
+                if matches!(
+                    action,
+                    BridgeAction::EthToMySoBridgeAction(_)
+                        | BridgeAction::EthToMySoTokenTransferV2(_)
+                ) {
+                    Self::report_eth_to_myso_nonce_collision(myso_client, action, metrics).await;
+                }
                 info!(
                     "Action already approved or claimed, removing action from pending logs: {:?}",
                     action
@@ -379,6 +387,38 @@ where
             // Although theoretically a legit MySoToEthBridgeAction should not have
             // status `NotFound`
             BridgeActionStatus::Pending | BridgeActionStatus::NotFound => false,
+        }
+    }
+
+    /// MySo keys inbound transfers by (source chain, nonce) across EVM bridge deployments. A
+    /// redeployed EVM bridge that restarts its numbering emits deposits under numbers MySo already
+    /// used for a different transfer; those burns can never be claimed, so surface them loudly.
+    async fn report_eth_to_myso_nonce_collision(
+        myso_client: &Arc<MySoClient<C>>,
+        action: &BridgeAction,
+        metrics: &Arc<BridgeMetrics>,
+    ) {
+        let Ok(payload) = action.as_payload_bytes() else {
+            return;
+        };
+        match myso_client
+            .get_bridge_record(action.chain_id() as u8, action.seq_number())
+            .await
+        {
+            Ok(Some(record)) if record.message.payload != payload => {
+                metrics.err_eth_to_myso_nonce_collision.inc();
+                error!(
+                    ?action,
+                    "Manual intervention is required. EVM deposit reuses a transfer number MySo \
+                     already claimed for a different transfer, so it can never be claimed. The \
+                     EVM bridge must continue earlier deployments' numbering (firstDepositNonce)."
+                );
+            }
+            Ok(_) => {}
+            Err(err) => warn!(
+                ?err,
+                "Failed to read MySo bridge record for collision check"
+            ),
         }
     }
 
@@ -1038,8 +1078,22 @@ async fn run_eth_release_reconciler<C: MySoClientInner>(
             }
         }
     };
-    info!(source_chain, "Starting EVM release reconciler");
-    let mut state = EthReleaseReconcileState::default();
+    // Transfers below the bridge's claim floor predate this deployment and are rejected on chain;
+    // bridges deployed before the floor existed don't expose it, so they start from 0.
+    let first_claim_nonce =
+        NativeBridgeAssets::new(release.bridge_address, release.provider.clone())
+            .firstClaimNonce()
+            .call()
+            .await
+            .unwrap_or(0);
+    info!(
+        source_chain,
+        first_claim_nonce, "Starting EVM release reconciler"
+    );
+    let mut state = EthReleaseReconcileState {
+        cursor: first_claim_nonce,
+        ..Default::default()
+    };
     let mut interval = tokio::time::interval(ETH_RELEASE_RECONCILE_INTERVAL);
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {

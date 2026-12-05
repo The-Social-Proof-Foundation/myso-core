@@ -80,6 +80,10 @@ contract MySoNativeBridgeTest is Test {
         vm.chainId(84532);
         vm.warp(1_800_000_000);
         makeTokenAdapter();
+        deployBridge(0, 0);
+    }
+
+    function deployBridge(uint64 firstDepositNonce, uint64 firstClaimNonce) internal {
         address[] memory members = new address[](3);
         uint16[] memory stakes = new uint16[](3);
         for (uint256 i; i < 3; i++) {
@@ -93,7 +97,14 @@ contract MySoNativeBridgeTest is Test {
             address(new MySoNativeBridge())
         ];
         NativeBridgeDeployment deployed = new NativeBridgeDeployment(
-            impls, members, stakes, address(adapter), address(token), 100_000_000, 10_000_000_000
+            impls,
+            members,
+            stakes,
+            address(adapter),
+            address(token),
+            100_000_000,
+            10_000_000_000,
+            [firstDepositNonce, firstClaimNonce]
         );
         bridge = MySoNativeBridge(deployed.bridge());
         committee = BridgeCommittee(deployed.committee());
@@ -159,6 +170,23 @@ contract MySoNativeBridgeTest is Test {
         bridge.bridgeERC20V2(0, 1 ether, abi.encode(bytes32(uint256(7))), 2);
         vm.stopPrank();
         assertEq(token.balanceOf(user), beforeBalance);
+    }
+
+    function testRedeployContinuesNumbering() public {
+        authorize(false);
+        deployBridge(7, 5);
+        assertEq(bridge.nonces(0), 7);
+        assertEq(bridge.firstClaimNonce(), 5);
+
+        vm.expectRevert("NativeBridge: nonce predates this bridge");
+        claim(4, 1_000_000_000);
+        claim(5, 1_000_000_000);
+
+        vm.startPrank(user);
+        token.approve(address(bridge), 1 ether);
+        bridge.bridgeERC20(0, 1 ether, abi.encode(bytes32(uint256(7))), 2);
+        vm.stopPrank();
+        assertEq(bridge.nonces(0), 8);
     }
 
     function testReplayCannotMintTwice() public {
@@ -283,7 +311,13 @@ contract MySoNativeBridgeTest is Test {
         address currentVault = bridge.vault();
         vm.expectRevert();
         bridge.initialize(
-            address(committee), currentVault, address(limiter), address(adapter), address(token)
+            address(committee),
+            currentVault,
+            address(limiter),
+            address(adapter),
+            address(token),
+            0,
+            0
         );
     }
 

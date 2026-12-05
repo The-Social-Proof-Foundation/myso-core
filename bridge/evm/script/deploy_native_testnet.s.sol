@@ -24,7 +24,8 @@ contract NativeBridgeDeployment {
         address adapter,
         address token,
         uint64 price,
-        uint64 limit
+        uint64 limit,
+        uint64[2] memory startNonces
     ) {
         require(block.chainid == 84532, "Deployment: Base Sepolia only");
         require(price > 0 && limit > 0, "Deployment: invalid price or limit");
@@ -73,7 +74,8 @@ contract NativeBridgeDeployment {
             new ERC1967Proxy(
                 implementations[3],
                 abi.encodeCall(
-                    MySoNativeBridge.initialize, (committee, vault, limiter, adapter, token)
+                    MySoNativeBridge.initialize,
+                    (committee, vault, limiter, adapter, token, startNonces[0], startNonces[1])
                 )
             )
         );
@@ -100,6 +102,13 @@ contract DeployNativeTestnet is Script {
             price <= type(uint64).max && limit <= type(uint64).max,
             "Deployment: price or limit overflow"
         );
+        // Continue the previous deployment's numbering; see MySoNativeBridge.firstClaimNonce.
+        uint256 firstDepositNonce = vm.parseJsonUint(data, ".firstDepositNonce");
+        uint256 firstClaimNonce = vm.parseJsonUint(data, ".firstClaimNonce");
+        require(
+            firstDepositNonce <= type(uint64).max && firstClaimNonce <= type(uint64).max,
+            "Deployment: start nonce overflow"
+        );
         vm.startBroadcast(vm.envAddress("BRIDGE_DEPLOYER"));
         address[4] memory implementations = [
             address(new BridgeCommittee()),
@@ -114,7 +123,8 @@ contract DeployNativeTestnet is Script {
             vm.parseJsonAddress(data, ".adapter"),
             vm.parseJsonAddress(data, ".token"),
             uint64(price),
-            uint64(limit)
+            uint64(limit),
+            [uint64(firstDepositNonce), uint64(firstClaimNonce)]
         );
         vm.stopBroadcast();
         console.log("[Deployed] MySoBridge:", deployed.bridge());

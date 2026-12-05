@@ -27,6 +27,7 @@ sol! {
     interface NativeBridgeAssets {
         function nativeToken() external view returns (address);
         function nativeAdapter() external view returns (address);
+        function firstClaimNonce() external view returns (uint64);
     }
 }
 use serde::{Deserialize, Serialize};

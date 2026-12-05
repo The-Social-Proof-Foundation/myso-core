@@ -200,6 +200,47 @@ def source_hash():
                    for p in sorted(files) if p.is_file()})
 
 
+BRIDGE_EVENT_PREFIX = "0x" + "0" * 63 + "b::bridge::"
+
+
+def max_inbound_seq(url, source_chain=12):
+    """Highest EVM->MySo transfer number this MySo chain has already approved or claimed.
+
+    MySo keys inbound transfers by (source chain, nonce) across every bridge deployment, so a new
+    EVM bridge must number its deposits above this or MySo drops them as already processed."""
+    best = -1
+    for kind in ("TokenTransferApproved", "TokenTransferClaimed"):
+        cursor = None
+        while True:
+            page = rpc(url, "mysox_queryEvents",
+                       [{"MoveEventType": BRIDGE_EVENT_PREFIX + kind}, cursor, 50, False])
+            for event in page["data"]:
+                key = event["parsedJson"]["message_key"]
+                if int(key["source_chain"]) == source_chain:
+                    best = max(best, int(key["bridge_seq_num"]))
+            if not page.get("hasNextPage"):
+                break
+            cursor = page["nextCursor"]
+    return best
+
+
+def start_nonces(args, summary, evm):
+    """(firstDepositNonce, firstClaimNonce) that continue earlier deployments' numbering."""
+    next_outbound = {int(t): int(n) for t, n in summary["sequenceNums"]}.get(0, 0)
+    deposit = max_inbound_seq(args.myso_rpc) + 1
+    if args.proxy and evm.code(addr(args.proxy)) != "0x":
+        try:
+            deposit = max(deposit, evm.integer(addr(args.proxy), "nonces(uint8)", 0))
+        except BridgeError:
+            pass
+    # Every MySo->EVM transfer created before this deployment belongs to an earlier bridge; letting
+    # the new bridge accept them would allow a second mint of anything already claimed there.
+    claim = next_outbound if args.first_claim_nonce is None else args.first_claim_nonce
+    if not 0 <= claim <= next_outbound:
+        raise BridgeError(f"--first-claim-nonce must be between 0 and {next_outbound}")
+    return deposit, claim, next_outbound
+
+
 def live_plan(args):
     evm = Evm(args.evm_rpc)
     summary = rpc(args.myso_rpc, "mysox_getLatestBridge")
@@ -230,6 +271,8 @@ def live_plan(args):
               "tokenPrice": int(meta["notionalValue"]), "dailyLimitUsd8": args.daily_limit_usd * 10**8,
               "committeeMembers": [m["evmAddress"] for m in members],
               "committeeMemberStake": [m["votingPower"] for m in members]}
+    config["firstDepositNonce"], config["firstClaimNonce"], next_outbound = start_nonces(
+        args, summary, evm)
     if not 0 < config["tokenPrice"] < 2**64 or not 0 < config["dailyLimitUsd8"] < 2**64:
         raise BridgeError("Price or limit out of range")
     key_matches = {}
@@ -246,7 +289,8 @@ def live_plan(args):
             "observedEvmBlock": int(evm.block, 16), "members": members, "authorityKeyFiles": key_matches,
             "adapterOwner": evm.address(adapter, "owner()"), "tokenOwner": evm.address(token, "owner()"),
             "nativeMysoLockedBaseUnits": str(treasury["nativeMysoLocked"]),
-            "mysoMessageVersion": int(summary["messageVersion"])}
+            "mysoMessageVersion": int(summary["messageVersion"]),
+            "mysoNextOutboundSeq": next_outbound}
     plan["legacyProxyAuthorization"] = {
         "proxy": addr(OLD_PROXY),
         "authorized": bool(evm.integer(adapter, "authorizedBridges(address)", OLD_PROXY)),
@@ -297,6 +341,11 @@ def verify_proxy(evm, plan, proxy):
                      lambda member=m: evm.integer(c, "committeeStake(address)", member["evmAddress"]) == member["votingPower"])
         require_read("committee member blocklisted: " + m["evmAddress"],
                      lambda member=m: evm.integer(c, "blocklist(address)", member["evmAddress"]) == 0)
+    if "firstClaimNonce" in expected:
+        require_read("claim floor mismatch",
+                     lambda: evm.integer(proxy, "firstClaimNonce()") == expected["firstClaimNonce"])
+        require_read("deposit numbering below plan",
+                     lambda: evm.integer(proxy, "nonces(uint8)", 0) >= expected["firstDepositNonce"])
     require_read("native adapter mismatch", lambda: evm.address(proxy, "nativeAdapter()") == expected["adapter"])
     require_read("native token mismatch", lambda: evm.address(proxy, "nativeToken()") == expected["token"])
     return {**addresses, "issues": issues, "observedEvmBlock": int(evm.block, 16)}
@@ -594,6 +643,10 @@ def parser():
     p.add_argument("--key-dir", help="Directory containing existing bridge_validator_*.key.json files")
     p.add_argument("--output", default=str(ROOT / "network.config/testnet-bridge"))
     p.add_argument("--daily-limit-usd", type=int, default=10000)
+    p.add_argument("--first-claim-nonce", type=int,
+                   help="Lowest MySo->EVM transfer the new bridge accepts (default: MySo's next "
+                        "outbound number). Lower it only for transfers never claimed on an "
+                        "earlier bridge.")
     p.add_argument("--sender", help="Public EVM deployer address")
     p.add_argument("--account", help="Named encrypted Foundry wallet (deploy only)")
     p.add_argument("--keystore", help="Encrypted Foundry keystore path (deploy only)")

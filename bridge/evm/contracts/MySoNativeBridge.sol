@@ -26,6 +26,10 @@ contract MySoNativeBridge is IMySoBridge, CommitteeUpgradeable, PausableUpgradea
     IMySocialTokenAdapter public nativeAdapter;
     IERC20 public nativeToken;
     uint256 public constant DECIMAL_SCALE = 1e9;
+    /// @notice MySo->EVM claims below this nonce belong to an earlier bridge deployment. A fresh
+    /// deployment has an empty `isTransferProcessed`, so without this floor transfers already
+    /// claimed on the previous bridge could be claimed (and minted) again here.
+    uint64 public firstClaimNonce;
 
     event TokensDepositedV2(
         uint8 indexed sourceChainID,
@@ -43,7 +47,9 @@ contract MySoNativeBridge is IMySoBridge, CommitteeUpgradeable, PausableUpgradea
         address _vault,
         address _limiter,
         address adapter,
-        address token
+        address token,
+        uint64 firstDepositNonce,
+        uint64 _firstClaimNonce
     ) external initializer {
         require(
             _committee.code.length > 0 && _vault.code.length > 0 && _limiter.code.length > 0,
@@ -59,6 +65,11 @@ contract MySoNativeBridge is IMySoBridge, CommitteeUpgradeable, PausableUpgradea
         limiter = IBridgeLimiter(_limiter);
         nativeAdapter = IMySocialTokenAdapter(adapter);
         nativeToken = IERC20(token);
+        // MySo keys EVM->MySo transfers by (source chain, nonce) across bridge deployments, so a
+        // redeploy must continue the previous bridge's deposit numbering or MySo treats new
+        // deposits as already claimed and drops them.
+        nonces[BridgeUtils.TOKEN_TRANSFER] = firstDepositNonce;
+        firstClaimNonce = _firstClaimNonce;
         require(
             nativeAdapter.mySocialToken() == token && nativeAdapter.decimals() == 18
                 && IERC20Metadata(token).decimals() == 18,
@@ -172,6 +183,7 @@ contract MySoNativeBridge is IMySoBridge, CommitteeUpgradeable, PausableUpgradea
             message.chainID == 2 && target == 12 && tokenID == 0,
             "NativeBridge: only MYSO route supported"
         );
+        require(message.nonce >= firstClaimNonce, "NativeBridge: nonce predates this bridge");
         require(!isTransferProcessed[message.nonce], "NativeBridge: message already processed");
         require(amount > 0 && recipient != address(0), "NativeBridge: invalid claim");
         uint256 adjusted = uint256(amount) * DECIMAL_SCALE;

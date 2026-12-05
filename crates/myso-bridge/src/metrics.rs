@@ -39,6 +39,7 @@ pub struct BridgeMetrics {
     pub(crate) eth_watcher_received_actions: IntCounter,
     pub(crate) eth_watcher_unrecognized_events: IntCounter,
     pub(crate) action_executor_already_processed_actions: IntCounter,
+    pub(crate) err_eth_to_myso_nonce_collision: IntCounter,
     pub(crate) action_executor_signing_queue_received_actions: IntCounter,
     pub(crate) action_executor_signing_queue_skipped_actions: IntCounter,
     pub(crate) action_executor_execution_queue_received_actions: IntCounter,
@@ -164,6 +165,12 @@ impl BridgeMetrics {
             action_executor_already_processed_actions: register_int_counter_with_registry!(
                 "bridge_action_executor_already_processed_actions",
                 "Total number of already processed actions action executor",
+                registry,
+            )
+            .unwrap(),
+            err_eth_to_myso_nonce_collision: register_int_counter_with_registry!(
+                "bridge_err_eth_to_myso_nonce_collision",
+                "EVM deposits whose transfer number MySo already used for a different transfer",
                 registry,
             )
             .unwrap(),
