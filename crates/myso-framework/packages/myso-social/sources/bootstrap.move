@@ -120,10 +120,9 @@ module social_contracts::bootstrap {
         transfer::public_transfer(coin::create_coin_creation_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
         transfer::public_transfer(package::create_package_publishing_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
 
-        transfer::public_transfer(
-            ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx),
-            admin,
-        );
+        let orderbook_admin_cap = ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx);
+        ob_registry::init_balance_manager_map(registry, &orderbook_admin_cap, ctx);
+        transfer::public_transfer(orderbook_admin_cap, admin);
 
         // Seal the bootstrap key permanently (prevents any future bootstrap attempts)
         bootstrap_key::finalize_bootstrap(bootstrap_key);
