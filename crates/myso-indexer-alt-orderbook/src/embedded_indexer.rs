@@ -32,6 +32,7 @@ use crate::handlers::protocol_fees_increased_handler::ProtocolFeesIncreasedHandl
 use crate::handlers::protocol_fees_withdrawn_handler::ProtocolFeesWithdrawnHandler;
 use crate::handlers::supplier_cap_minted_handler::SupplierCapMintedHandler;
 use crate::handlers::supply_referral_minted_handler::SupplyReferralMintedHandler;
+use crate::handlers::taker_fee_penalty_applied_handler::TakerFeePenaltyAppliedHandler;
 use crate::handlers::trade_params_update_handler::TradeParamsUpdateHandler;
 use crate::handlers::unrebated_fees_accrued_handler::UnrebatedFeesAccruedHandler;
 use crate::handlers::withdraw_collateral_handler::WithdrawCollateralHandler;
@@ -131,6 +132,12 @@ async fn register_orderbook_packages(
                     .await?;
                 indexer
                     .concurrent_pipeline(UnrebatedFeesAccruedHandler::new(env), Default::default())
+                    .await?;
+                indexer
+                    .concurrent_pipeline(
+                        TakerFeePenaltyAppliedHandler::new(env),
+                        Default::default(),
+                    )
                     .await?;
                 indexer
                     .concurrent_pipeline(TradeParamsUpdateHandler::new(env), Default::default())

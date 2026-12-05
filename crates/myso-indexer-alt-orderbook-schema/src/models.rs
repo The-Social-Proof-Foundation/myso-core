@@ -39,6 +39,7 @@ use crate::schema::{
     protocol_fees_withdrawn,
     supplier_cap_minted,
     supply_referral_minted,
+    taker_fee_penalty_applied,
     trade_params_update,
     unrebated_fees_accrued,
 };
@@ -272,6 +273,22 @@ pub struct UnrebatedFeesAccrued {
     pub base_amount: BigDecimal,
     pub quote_amount: BigDecimal,
     pub myso_amount: BigDecimal,
+}
+
+#[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount, Serialize)]
+#[diesel(table_name = taker_fee_penalty_applied, primary_key(event_digest))]
+pub struct TakerFeePenaltyApplied {
+    pub event_digest: String,
+    pub digest: String,
+    pub sender: String,
+    pub checkpoint: i64,
+    pub checkpoint_timestamp_ms: i64,
+    pub package: String,
+    pub pool_id: String,
+    pub balance_manager_id: String,
+    pub order_id: String,
+    pub taker_fee_without_penalty: i64,
+    pub taker_fee: i64,
 }
 
 #[derive(Queryable, Selectable, Insertable, Identifiable, Debug, FieldCount, Serialize)]

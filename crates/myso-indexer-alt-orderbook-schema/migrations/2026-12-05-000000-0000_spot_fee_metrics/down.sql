@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS idx_unrebated_fees_accrued_checkpoint_timestamp_ms;
+DROP TABLE IF EXISTS taker_fee_penalty_applied;

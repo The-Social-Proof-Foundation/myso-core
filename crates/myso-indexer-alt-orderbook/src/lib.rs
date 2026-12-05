@@ -16,6 +16,7 @@ mod fee_treasury_tests {
     fn fee_pipelines_are_registered() {
         let src = include_str!("embedded_indexer.rs");
         assert!(src.contains("UnrebatedFeesAccruedHandler"));
+        assert!(src.contains("TakerFeePenaltyAppliedHandler"));
         assert!(!src.contains("OrderbookTreasuryWithdrawnHandler"));
         assert!(!src.contains("OrderbookFeesForwardedHandler"));
         assert!(!src.contains("MysoBurnedHandler"));
@@ -50,6 +51,24 @@ mod fee_treasury_tests {
         assert_eq!(decoded.myso_amount, 30);
         assert_eq!(decoded.base_type.name, "0x2::myso::MYSO");
         assert_eq!(decoded.recipient, AccountAddress::ONE);
+    }
+
+    #[test]
+    fn taker_fee_penalty_event_bcs_round_trip() {
+        use crate::models::orderbook::state::TakerFeePenaltyApplied;
+        use myso_types::base_types::ObjectID;
+        let event = TakerFeePenaltyApplied {
+            pool_id: ObjectID::ZERO,
+            balance_manager_id: ObjectID::ZERO,
+            order_id: u128::MAX - 1,
+            taker_fee_without_penalty: 1_000_000,
+            taker_fee: 1_500_000,
+        };
+        let bytes = bcs::to_bytes(&event).unwrap();
+        let decoded: TakerFeePenaltyApplied = bcs::from_bytes(&bytes).unwrap();
+        assert_eq!(decoded.order_id, u128::MAX - 1);
+        assert_eq!(decoded.taker_fee_without_penalty, 1_000_000);
+        assert_eq!(decoded.taker_fee, 1_500_000);
     }
 
     #[test]

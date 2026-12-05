@@ -206,6 +206,7 @@ pub mod protocol_fees_increased_handler;
 pub mod protocol_fees_withdrawn_handler;
 pub mod supplier_cap_minted_handler;
 pub mod supply_referral_minted_handler;
+pub mod taker_fee_penalty_applied_handler;
 pub mod trade_params_update_handler;
 pub mod unrebated_fees_accrued_handler;
 pub mod withdraw_collateral_handler;

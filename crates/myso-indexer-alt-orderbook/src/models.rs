@@ -195,6 +195,25 @@ pub mod orderbook {
         }
     }
 
+    pub mod state {
+        use super::*;
+
+        /// Fee values are rates scaled by 1e9.
+        #[derive(Debug, Clone, Serialize, Deserialize)]
+        pub struct TakerFeePenaltyApplied {
+            pub pool_id: ObjectID,
+            pub balance_manager_id: ObjectID,
+            pub order_id: u128,
+            pub taker_fee_without_penalty: u64,
+            pub taker_fee: u64,
+        }
+
+        impl MoveStruct for TakerFeePenaltyApplied {
+            const MODULE: &'static str = "state";
+            const NAME: &'static str = "TakerFeePenaltyApplied";
+        }
+    }
+
     pub mod pool {
         use super::*;
 

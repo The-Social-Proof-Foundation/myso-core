@@ -662,6 +662,23 @@ diesel::table! {
 }
 
 diesel::table! {
+    taker_fee_penalty_applied (event_digest) {
+        event_digest -> Text,
+        digest -> Text,
+        sender -> Text,
+        checkpoint -> Int8,
+        timestamp -> Timestamp,
+        checkpoint_timestamp_ms -> Int8,
+        package -> Text,
+        pool_id -> Text,
+        balance_manager_id -> Text,
+        order_id -> Text,
+        taker_fee_without_penalty -> Int8,
+        taker_fee -> Int8,
+    }
+}
+
+diesel::table! {
     trade_params_update (event_digest) {
         event_digest -> Text,
         digest -> Text,
@@ -738,6 +755,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     myso_error_transactions,
     supplier_cap_minted,
     supply_referral_minted,
+    taker_fee_penalty_applied,
     trade_params_update,
     watermarks,
 );

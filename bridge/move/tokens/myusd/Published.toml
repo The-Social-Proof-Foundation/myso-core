@@ -3,10 +3,10 @@
 # This file SHOULD be committed to source control
 
 [published.testnet]
-chain-id = "7b08bf6d"
-published-at = "0xe6e1934b8579e45cf40f0de382fcad25fc89a730e9e67c130b8cde1409358324"
-original-id = "0xe6e1934b8579e45cf40f0de382fcad25fc89a730e9e67c130b8cde1409358324"
+chain-id = "250f3f97"
+published-at = "0x40a461482bd1c98098cb398172e1f8e414491f6752e2d464b7ef678b2d727703"
+original-id = "0x40a461482bd1c98098cb398172e1f8e414491f6752e2d464b7ef678b2d727703"
 version = 1
 toolchain-version = "0.0.1"
 build-config = { flavor = "myso", edition = "2024" }
-upgrade-capability = "0x7fb5a42df1c173f21057927c0026ca662ef13ddbc7f9242d8238e9d091748b90"
+upgrade-capability = "0xa5301ca1556556ce15df7c5d9eca94949a74cc88d1bff116b0586b4630fade8a"

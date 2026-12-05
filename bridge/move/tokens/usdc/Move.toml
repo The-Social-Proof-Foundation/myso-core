@@ -12,4 +12,4 @@ bridged_usdc = "0x0"
 
 [environments]
 localnet = "b8a7e07e"
-testnet = "56a7099f"
+testnet = "250f3f97"

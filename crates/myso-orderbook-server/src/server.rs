@@ -280,6 +280,14 @@ pub async fn start_server(
         server_port
     );
 
+    let fee_db = myso_pg_db::Db::for_read(database_url.clone(), db_arg.clone()).await?;
+    let fee_poller = crate::fee_metrics::FeePoller::new(
+        fee_db,
+        crate::fee_metrics::FeeMetrics::new(metrics.registry()),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    tokio::spawn(fee_poller.run());
+
     if let Some(margin_pkg_id) = margin_package_id {
         let cancellation_token = tokio_util::sync::CancellationToken::new();
         let margin_metrics = crate::margin_metrics::MarginMetrics::new(metrics.registry());
