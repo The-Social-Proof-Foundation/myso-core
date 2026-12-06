@@ -1257,6 +1257,106 @@ impl Reader {
         .map_err(|e| OrderbookError::database(format!("Error fetching net deposits: {}", e)))
     }
 
+    /// Running net deposits per asset at the close of each UTC day from `first_day_ms` to
+    /// `last_day_ms` (both day starts). Whole hours come from `net_deposits_hourly` and the
+    /// current hour from `balances`, the same split `get_net_deposits_from_view` uses.
+    pub async fn get_net_deposits_history(
+        &self,
+        asset_ids: &[String],
+        first_day_ms: i64,
+        last_day_ms: i64,
+    ) -> Result<std::collections::HashMap<String, Vec<(i64, i64)>>, OrderbookError> {
+        let mut connection = self.db.connect().await?;
+        let _guard = self.metrics.db_latency.start_timer();
+
+        let _ = diesel::sql_query("REFRESH MATERIALIZED VIEW CONCURRENTLY net_deposits_hourly")
+            .execute(&mut connection)
+            .await;
+
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| OrderbookError::internal("System time error"))?
+            .as_millis() as i64;
+        let hour_bucket_ms = (now_ms / 3600000) * 3600000;
+
+        let cleaned_assets: Vec<String> = asset_ids
+            .iter()
+            .map(|a| a.strip_prefix("0x").unwrap_or(a).to_string())
+            .collect();
+
+        #[derive(QueryableByName)]
+        struct NetDepositDayRow {
+            #[diesel(sql_type = diesel::sql_types::Text)]
+            asset: String,
+            #[diesel(sql_type = diesel::sql_types::BigInt)]
+            day_ms: i64,
+            #[diesel(sql_type = diesel::sql_types::BigInt)]
+            net_amount: i64,
+        }
+
+        let res = diesel::sql_query(
+            r#"
+            WITH deltas AS (
+                SELECT asset, hour_bucket_ms AS ts, net_amount_delta::numeric AS delta
+                FROM net_deposits_hourly
+                WHERE hour_bucket_ms < $1
+                  AND asset = ANY($2)
+                UNION ALL
+                SELECT asset, checkpoint_timestamp_ms AS ts,
+                       (CASE WHEN deposit THEN amount ELSE -amount END)::numeric AS delta
+                FROM balances
+                WHERE checkpoint_timestamp_ms >= $1
+                  AND asset = ANY($2)
+            ),
+            daily AS (
+                SELECT asset, (ts / 86400000) * 86400000 AS day_ms, SUM(delta) AS delta
+                FROM deltas
+                GROUP BY asset, (ts / 86400000) * 86400000
+            ),
+            days AS (
+                SELECT generate_series($3::bigint, $4::bigint, 86400000::bigint) AS day_ms
+            )
+            SELECT a.asset, d.day_ms,
+                   COALESCE((
+                       SELECT SUM(x.delta) FROM daily x
+                       WHERE x.asset = a.asset AND x.day_ms <= d.day_ms
+                   ), 0)::bigint AS net_amount
+            FROM (SELECT DISTINCT asset FROM daily) a
+            CROSS JOIN days d
+            ORDER BY a.asset, d.day_ms
+            "#,
+        )
+        .bind::<BigInt, _>(hour_bucket_ms)
+        .bind::<Array<Text>, _>(&cleaned_assets)
+        .bind::<BigInt, _>(first_day_ms)
+        .bind::<BigInt, _>(last_day_ms)
+        .load::<NetDepositDayRow>(&mut connection)
+        .await;
+
+        if res.is_ok() {
+            self.metrics.db_requests_succeeded.inc();
+        } else {
+            self.metrics.db_requests_failed.inc();
+        }
+
+        let rows = res.map_err(|e| {
+            OrderbookError::database(format!("Error fetching net deposit history: {}", e))
+        })?;
+        let mut history: std::collections::HashMap<String, Vec<(i64, i64)>> =
+            std::collections::HashMap::new();
+        for row in rows {
+            let mut asset = row.asset;
+            if !asset.starts_with("0x") {
+                asset.insert_str(0, "0x");
+            }
+            history
+                .entry(asset)
+                .or_default()
+                .push((row.day_ms, row.net_amount));
+        }
+        Ok(history)
+    }
+
     pub async fn get_collateral_events(
         &self,
         start_time: i64,

@@ -67,6 +67,7 @@ pub const GET_HISTORICAL_VOLUME_BY_BALANCE_MANAGER_ID: &str =
 pub const HISTORICAL_VOLUME_PATH: &str = "/historical_volume/:pool_names";
 pub const ALL_HISTORICAL_VOLUME_PATH: &str = "/all_historical_volume";
 pub const GET_NET_DEPOSITS: &str = "/get_net_deposits/:asset_ids/:timestamp";
+pub const NET_DEPOSITS_HISTORY_PATH: &str = "/net_deposits_history/:asset_ids";
 pub const TICKER_PATH: &str = "/ticker";
 pub const TRADES_PATH: &str = "/trades/:pool_name";
 pub const ORDER_UPDATES_PATH: &str = "/order_updates/:pool_name";
@@ -386,6 +387,7 @@ pub(crate) fn make_router(state: Arc<AppState>) -> Router {
             get(get_historical_volume_by_balance_manager_id),
         )
         .route(GET_NET_DEPOSITS, get(get_net_deposits))
+        .route(NET_DEPOSITS_HISTORY_PATH, get(net_deposits_history))
         .route(TICKER_PATH, get(ticker))
         .route(TRADES_PATH, get(trades))
         .route(TRADE_COUNT_PATH, get(trade_count))
@@ -1888,6 +1890,41 @@ async fn get_net_deposits(
         .await?;
 
     Ok(Json(net_deposits))
+}
+
+/// Days returned when `days` is omitted, and the most a caller may ask for.
+const NET_DEPOSITS_HISTORY_DEFAULT_DAYS: i64 = 30;
+const NET_DEPOSITS_HISTORY_MAX_DAYS: i64 = 365;
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// Net deposits per asset at the end of each of the last `days` UTC days (today runs to now),
+/// as `{asset: [[day_start_ms, raw_amount], ...]}` oldest first. Assets with no deposits are omitted.
+async fn net_deposits_history(
+    Path(asset_ids): Path<String>,
+    Query(params): Query<HashMap<String, String>>,
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<HashMap<String, Vec<(i64, i64)>>>, OrderbookError> {
+    let days = match params.get("days") {
+        Some(days) => days
+            .parse::<i64>()
+            .map_err(|_| OrderbookError::bad_request("Invalid days"))?,
+        None => NET_DEPOSITS_HISTORY_DEFAULT_DAYS,
+    }
+    .clamp(1, NET_DEPOSITS_HISTORY_MAX_DAYS);
+
+    let now_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| OrderbookError::internal("System time error"))?
+        .as_millis() as i64;
+    let today_start_ms = now_ms - now_ms.rem_euclid(DAY_MS);
+    let first_day_ms = today_start_ms - (days - 1) * DAY_MS;
+
+    let assets: Vec<String> = asset_ids.split(',').map(|s| s.to_string()).collect();
+    let history = state
+        .reader
+        .get_net_deposits_history(&assets, first_day_ms, today_start_ms)
+        .await?;
+    Ok(Json(history))
 }
 
 fn parse_type_input(type_str: &str) -> Result<TypeInput, OrderbookError> {
