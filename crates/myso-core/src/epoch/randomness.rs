@@ -8,7 +8,7 @@ use fastcrypto::error::{FastCryptoError, FastCryptoResult};
 use fastcrypto::groups::bls12381;
 use fastcrypto::serde_helpers::ToFromByteArray;
 use fastcrypto::traits::{KeyPair, ToFromBytes};
-use fastcrypto_tbls::{dkg_v1, dkg_v1::Output, nodes, nodes::PartyId};
+use fastcrypto_threshold::{dkg_v1, dkg_v1::Output, nodes, nodes::PartyId};
 use futures::StreamExt;
 use futures::stream::FuturesUnordered;
 use myso_macros::fail_point_if;
@@ -265,12 +265,12 @@ impl RandomnessManager {
         )
         .expect("should work to convert BLS key to Scalar");
         let party = match dkg_v1::Party::<PkG, EncG>::new(
-            fastcrypto_tbls::ecies_v1::PrivateKey::<bls12381::G2Element>::from(
+            fastcrypto_threshold::ecies_v1::PrivateKey::<bls12381::G2Element>::from(
                 randomness_private_key,
             ),
             nodes,
             t,
-            fastcrypto_tbls::random_oracle::RandomOracle::new(prefix_str.as_str()),
+            fastcrypto_threshold::random_oracle::RandomOracle::new(prefix_str.as_str()),
             &mut rand::thread_rng(),
         ) {
             Ok(party) => party,
@@ -745,7 +745,7 @@ impl RandomnessManager {
     ) -> Vec<(
         u16,
         AuthorityName,
-        fastcrypto_tbls::ecies_v1::PublicKey<bls12381::G2Element>,
+        fastcrypto_threshold::ecies_v1::PublicKey<bls12381::G2Element>,
         StakeUnit,
     )> {
         committee
@@ -768,7 +768,7 @@ impl RandomnessManager {
                 (
                     index,
                     *name,
-                    fastcrypto_tbls::ecies_v1::PublicKey::from(pk),
+                    fastcrypto_threshold::ecies_v1::PublicKey::from(pk),
                     *stake,
                 )
             })

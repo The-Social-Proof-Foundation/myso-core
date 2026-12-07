@@ -97,13 +97,14 @@ impl PackagePublishTxGenerator {
 
 impl TxGenerator for PackagePublishTxGenerator {
     fn generate_tx(&self, account: Account) -> Transaction {
-        TestTransactionBuilder::new(
+        let data = TestTransactionBuilder::new(
             account.sender,
             account.gas_objects[0],
             DEFAULT_VALIDATOR_GAS_PRICE,
         )
         .publish_with_data(PublishData::CompiledPackage(self.compiled_package.clone()))
-        .build_and_sign(account.keypair.as_ref())
+        .build();
+        account.sign(data)
     }
 
     fn name(&self) -> &'static str {

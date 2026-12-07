@@ -38,6 +38,7 @@ pub(crate) mod tx_balance_changes;
 pub(crate) mod tx_calls;
 pub(crate) mod tx_digests;
 pub(crate) mod tx_kinds;
+pub(crate) mod tx_signers;
 
 /// Returns the first appearance of all objects that were used as inputs to the transactions in the
 /// checkpoint. These are objects that existed prior to the checkpoint, and excludes objects that

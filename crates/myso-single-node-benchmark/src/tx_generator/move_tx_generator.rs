@@ -163,7 +163,7 @@ impl TxGenerator for MoveTxGenerator {
                 }
             }
         }
-        tx_builder.build_and_sign(account.keypair.as_ref())
+        account.sign(tx_builder.build())
     }
 
     fn name(&self) -> &'static str {

@@ -24,7 +24,7 @@ impl RootObjectCreateTxGenerator {
 
 impl TxGenerator for RootObjectCreateTxGenerator {
     fn generate_tx(&self, account: Account) -> Transaction {
-        TestTransactionBuilder::new(
+        let data = TestTransactionBuilder::new(
             account.sender,
             account.gas_objects[0],
             DEFAULT_VALIDATOR_GAS_PRICE,
@@ -35,7 +35,8 @@ impl TxGenerator for RootObjectCreateTxGenerator {
             "generate_dynamic_fields",
             vec![CallArg::Pure(bcs::to_bytes(&self.child_per_root).unwrap())],
         )
-        .build_and_sign(account.keypair.as_ref())
+        .build();
+        account.sign(data)
     }
 
     fn name(&self) -> &'static str {

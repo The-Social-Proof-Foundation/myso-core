@@ -7,7 +7,7 @@ use fastcrypto_zkp::bn254::zk_login::JwkId;
 use fastcrypto_zkp::bn254::zk_login::{JWK, OIDCProvider};
 use fastcrypto_zkp::bn254::zk_login_api::ZkLoginEnv;
 use futures::pin_mut;
-use im::hashmap::HashMap as ImHashMap;
+use imbl::hashmap::HashMap as ImHashMap;
 use itertools::{Itertools as _, izip};
 use myso_types::address_alias;
 use myso_types::base_types::{MySoAddress, SequenceNumber};
@@ -134,12 +134,19 @@ struct ZkLoginParams {
     pub accept_zklogin_in_multisig: bool,
     // Flag to determine whether passkey inside multisig is accepted.
     pub accept_passkey_in_multisig: bool,
+    /// Flag to determine whether ML-DSA-65 inside multisig is accepted; fed by
+    /// the `mldsa65_auth` protocol flag, which covers standalone use as well.
+    pub accept_mldsa65_in_multisig: bool,
     /// Value that sets the upper bound for max_epoch in zkLogin signature.
     pub zklogin_max_epoch_upper_bound_delta: Option<u64>,
     /// Flag to determine whether additional multisig checks are performed.
     pub additional_multisig_checks: bool,
     /// Flag to determine whether additional zkLogin public identifier structure is validated.
     pub validate_zklogin_public_identifier: bool,
+    /// Post-quantum-only authorization; fed by the `require_pq_authorization` protocol flag.
+    /// Caches are per epoch and the flag only changes at an epoch boundary, so a cached
+    /// verification never outlives the rule it was checked under.
+    pub require_pq_authorization: bool,
 }
 
 impl SignatureVerifier {
@@ -153,9 +160,11 @@ impl SignatureVerifier {
         verify_legacy_zklogin_address: bool,
         accept_zklogin_in_multisig: bool,
         accept_passkey_in_multisig: bool,
+        accept_mldsa65_in_multisig: bool,
         zklogin_max_epoch_upper_bound_delta: Option<u64>,
         additional_multisig_checks: bool,
         validate_zklogin_public_identifier: bool,
+        require_pq_authorization: bool,
         enable_address_aliases: bool,
     ) -> Self {
         Self {
@@ -186,9 +195,11 @@ impl SignatureVerifier {
                 verify_legacy_zklogin_address,
                 accept_zklogin_in_multisig,
                 accept_passkey_in_multisig,
+                accept_mldsa65_in_multisig,
                 zklogin_max_epoch_upper_bound_delta,
                 additional_multisig_checks,
                 validate_zklogin_public_identifier,
+                require_pq_authorization,
             },
         }
     }
@@ -202,9 +213,11 @@ impl SignatureVerifier {
         verify_legacy_zklogin_address: bool,
         accept_zklogin_in_multisig: bool,
         accept_passkey_in_multisig: bool,
+        accept_mldsa65_in_multisig: bool,
         zklogin_max_epoch_upper_bound_delta: Option<u64>,
         additional_multisig_checks: bool,
         validate_zklogin_public_identifier: bool,
+        require_pq_authorization: bool,
         enable_address_aliases: bool,
     ) -> Self {
         Self::new_with_batch_size(
@@ -217,9 +230,11 @@ impl SignatureVerifier {
             verify_legacy_zklogin_address,
             accept_zklogin_in_multisig,
             accept_passkey_in_multisig,
+            accept_mldsa65_in_multisig,
             zklogin_max_epoch_upper_bound_delta,
             additional_multisig_checks,
             validate_zklogin_public_identifier,
+            require_pq_authorization,
             enable_address_aliases,
         )
     }
@@ -399,10 +414,10 @@ impl SignatureVerifier {
     pub(crate) fn insert_jwk(&self, jwk_id: &JwkId, jwk: &JWK) {
         let mut jwks = self.jwks.write();
         match jwks.entry(jwk_id.clone()) {
-            im::hashmap::Entry::Occupied(_) => {
+            imbl::hashmap::Entry::Occupied(_) => {
                 debug!("JWK with kid {:?} already exists", jwk_id);
             }
-            im::hashmap::Entry::Vacant(entry) => {
+            imbl::hashmap::Entry::Vacant(entry) => {
                 debug!("inserting JWK with kid: {:?}", jwk_id);
                 entry.insert(jwk.clone());
             }
@@ -503,7 +518,9 @@ impl SignatureVerifier {
             self.zk_login_params.zklogin_max_epoch_upper_bound_delta,
             self.zk_login_params.additional_multisig_checks,
             self.zk_login_params.validate_zklogin_public_identifier,
-        );
+        )
+        .with_mldsa65_in_multisig(self.zk_login_params.accept_mldsa65_in_multisig)
+        .with_require_pq_authorization(self.zk_login_params.require_pq_authorization);
         let indices = verify_sender_signed_data_message_signatures(
             signed_tx,
             self.committee.epoch(),

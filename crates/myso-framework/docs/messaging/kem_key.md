@@ -4,9 +4,10 @@ title: Module `messaging::kem_key`
 
 Wallet ML-KEM-768 public keys for hybrid messaging data keys.
 
-The secret stays on the device. <code><a href="../messaging/kem_key.md#messaging_kem_key_signature">signature</a></code> is the owner's Ed25519 signature
-over <code><a href="../messaging/kem_key.md#messaging_kem_key_public_key">public_key</a></code>. The registry is a derived object of <code>MessagingNamespace</code>
-(key <code>kem_key_registry</code>), created once at genesis.
+The secret stays on the device. The transaction sender binds the key to its
+address, so no separate signature is checked: accounts may sign with ML-DSA-65,
+whose signatures don't fit the old 64-byte Ed25519 field. The registry is a derived
+object of <code>MessagingNamespace</code> (key <code>kem_key_registry</code>), created once at genesis.
 
 
 -  [Struct `KemKeyRegistry`](#messaging_kem_key_KemKeyRegistry)
@@ -107,6 +108,7 @@ over <code><a href="../messaging/kem_key.md#messaging_kem_key_public_key">public
 <code><a href="../messaging/kem_key.md#messaging_kem_key_signature">signature</a>: vector&lt;u8&gt;</code>
 </dt>
 <dd>
+ Kept for layout compatibility; always empty for keys published now.
 </dd>
 </dl>
 
@@ -163,15 +165,6 @@ over <code><a href="../messaging/kem_key.md#messaging_kem_key_public_key">public
 
 
 <pre><code><b>const</b> <a href="../messaging/kem_key.md#messaging_kem_key_MLKEM768_PK_LEN">MLKEM768_PK_LEN</a>: u64 = 1184;
-</code></pre>
-
-
-
-<a name="messaging_kem_key_ED25519_SIG_LEN"></a>
-
-
-
-<pre><code><b>const</b> <a href="../messaging/kem_key.md#messaging_kem_key_ED25519_SIG_LEN">ED25519_SIG_LEN</a>: u64 = 64;
 </code></pre>
 
 
@@ -264,10 +257,11 @@ over <code><a href="../messaging/kem_key.md#messaging_kem_key_public_key">public
 
 ## Function `publish`
 
-Publish or replace the sender's ML-KEM-768 public key.
+Publish or replace the sender's ML-KEM-768 public key. <code>_signature</code> is ignored and
+kept only so existing callers' argument lists stay valid; pass an empty vector.
 
 
-<pre><code><b>public</b> <b>fun</b> <a href="../messaging/kem_key.md#messaging_kem_key_publish">publish</a>(registry: &<b>mut</b> <a href="../messaging/kem_key.md#messaging_kem_key_KemKeyRegistry">messaging::kem_key::KemKeyRegistry</a>, <a href="../messaging/version.md#messaging_version">version</a>: &<a href="../messaging/version.md#messaging_version_Version">messaging::version::Version</a>, <a href="../messaging/kem_key.md#messaging_kem_key_public_key">public_key</a>: vector&lt;u8&gt;, <a href="../messaging/kem_key.md#messaging_kem_key_signature">signature</a>: vector&lt;u8&gt;, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+<pre><code><b>public</b> <b>fun</b> <a href="../messaging/kem_key.md#messaging_kem_key_publish">publish</a>(registry: &<b>mut</b> <a href="../messaging/kem_key.md#messaging_kem_key_KemKeyRegistry">messaging::kem_key::KemKeyRegistry</a>, <a href="../messaging/version.md#messaging_version">version</a>: &<a href="../messaging/version.md#messaging_version_Version">messaging::version::Version</a>, <a href="../messaging/kem_key.md#messaging_kem_key_public_key">public_key</a>: vector&lt;u8&gt;, _signature: vector&lt;u8&gt;, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
 </code></pre>
 
 
@@ -280,12 +274,12 @@ Publish or replace the sender's ML-KEM-768 public key.
     registry: &<b>mut</b> <a href="../messaging/kem_key.md#messaging_kem_key_KemKeyRegistry">KemKeyRegistry</a>,
     <a href="../messaging/version.md#messaging_version">version</a>: &Version,
     <a href="../messaging/kem_key.md#messaging_kem_key_public_key">public_key</a>: vector&lt;u8&gt;,
-    <a href="../messaging/kem_key.md#messaging_kem_key_signature">signature</a>: vector&lt;u8&gt;,
+    _signature: vector&lt;u8&gt;,
     ctx: &TxContext,
 ) {
     <a href="../messaging/version.md#messaging_version">version</a>.validate_version();
     <b>assert</b>!(<a href="../messaging/kem_key.md#messaging_kem_key_public_key">public_key</a>.length() == <a href="../messaging/kem_key.md#messaging_kem_key_MLKEM768_PK_LEN">MLKEM768_PK_LEN</a>, <a href="../messaging/kem_key.md#messaging_kem_key_EBadPublicKey">EBadPublicKey</a>);
-    <b>assert</b>!(<a href="../messaging/kem_key.md#messaging_kem_key_signature">signature</a>.length() == <a href="../messaging/kem_key.md#messaging_kem_key_ED25519_SIG_LEN">ED25519_SIG_LEN</a>, <a href="../messaging/kem_key.md#messaging_kem_key_EBadPublicKey">EBadPublicKey</a>);
+    <b>let</b> <a href="../messaging/kem_key.md#messaging_kem_key_signature">signature</a> = vector[];
     <b>let</b> owner = ctx.sender();
     <b>if</b> (registry.keys.contains(owner)) {
         <b>let</b> record = registry.keys.borrow_mut(owner);
@@ -331,6 +325,7 @@ Publish or replace the sender's ML-KEM-768 public key.
 
 ## Function `signature`
 
+Deprecated: always empty for keys published now. Nothing on chain reads it.
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../messaging/kem_key.md#messaging_kem_key_signature">signature</a>(registry: &<a href="../messaging/kem_key.md#messaging_kem_key_KemKeyRegistry">messaging::kem_key::KemKeyRegistry</a>, owner: <b>address</b>): &vector&lt;u8&gt;

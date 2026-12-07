@@ -75,7 +75,7 @@ use myso_swarm_config::network_config::NetworkConfig;
 use myso_swarm_config::network_config_builder::ConfigBuilder;
 use myso_swarm_config::node_config_builder::FullnodeConfigBuilder;
 use myso_types::base_types::{MySoAddress, ObjectID};
-use myso_types::crypto::{MySoKeyPair, SignatureScheme, ToFromBytes};
+use myso_types::crypto::{MySoKeyPair, ToFromBytes};
 use myso_types::move_package::MovePackage;
 use mysten_common::tempdir;
 use orderbook_indexer::{
@@ -2089,7 +2089,7 @@ async fn create_default_keystore(keystore_file: &Path) -> anyhow::Result<(Keysto
     let mut keystore = Keystore::from(FileBasedKeystore::load_or_create(
         &keystore_file.to_path_buf(),
     )?);
-    let key_scheme = SignatureScheme::ED25519;
+    let key_scheme = myso_keys::key_derive::DEFAULT_ACCOUNT_KEY_SCHEME;
     let (new_address, key_pair, scheme, phrase) = generate_new_key(key_scheme, None, None)?;
     keystore.import(None, key_pair).await?;
     let alias = keystore.get_alias(&new_address)?;

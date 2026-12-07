@@ -244,6 +244,16 @@ diesel::table! {
 }
 
 diesel::table! {
+    tx_signers (signer, tx_sequence_number) {
+        signer -> Bytea,
+        tx_sequence_number -> Int8,
+        authorizer -> Bytea,
+        scheme -> Int2,
+        pq_ready -> Bool,
+    }
+}
+
+diesel::table! {
     watermarks (pipeline) {
         pipeline -> Text,
         epoch_hi_inclusive -> Int8,
@@ -283,5 +293,6 @@ diesel::allow_tables_to_appear_in_same_query!(
     tx_calls,
     tx_digests,
     tx_kinds,
+    tx_signers,
     watermarks,
 );

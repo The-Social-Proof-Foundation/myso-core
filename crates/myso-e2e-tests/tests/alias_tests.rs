@@ -2,20 +2,28 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use fastcrypto::traits::KeyPair as _;
+use fastcrypto_pq::mldsa65::MLDSA65KeyPair;
+use shared_crypto::intent::{Intent, IntentMessage};
 use myso_core::authority_client::NetworkAuthorityClient;
 use myso_core::safe_client::SafeClient;
 use myso_keys::keystore::AccountKeystore;
 use myso_macros::{register_fail_point_arg, sim_test};
-use myso_protocol_config::ProtocolConfig;
+use myso_protocol_config::{Chain, ProtocolConfig};
 use myso_swarm_config::genesis_config::AccountConfig;
 use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::address_alias::get_address_alias_state_obj_initial_shared_version;
-use myso_types::base_types::AuthorityName;
+use myso_types::base_types::{AuthorityName, MySoAddress};
+use myso_types::crypto::{Signature, MySoKeyPair};
 use myso_types::effects::{TransactionEffects, TransactionEffectsAPI};
 use myso_types::messages_grpc::{
     SubmitTxRequest, SubmitTxResult, WaitForEffectsRequest, WaitForEffectsResponse,
 };
-use myso_types::transaction::{CallArg, ObjectArg, Transaction};
+use myso_types::multisig::{MultiSig, MultiSigPublicKey};
+use myso_types::signature::GenericSignature;
+use myso_types::transaction::{
+    CallArg, ObjectArg, SharedObjectMutability, Transaction, TransactionData,
+};
 use myso_types::{MYSO_ADDRESS_ALIAS_STATE_OBJECT_ID, MYSO_FRAMEWORK_PACKAGE_ID};
 use std::sync::Arc;
 use test_cluster::TestClusterBuilder;
@@ -294,6 +302,172 @@ async fn test_alias_changes() {
         Transaction::from_data_and_signer(alias_signer_tx_data2, vec![account2_keypair]);
 
     let effects = submit_and_wait_for_effects(&client, alias_signer_tx2).await;
+    assert!(effects.status().is_ok());
+}
+
+/// An Ed25519 account moves its address to a 2-of-2 committee of its own key and an
+/// ML-DSA-65 key, on the mainnet configuration that enables ML-DSA-65. It adds the committee
+/// as an alias and the committee then removes the account's own entry. Afterwards the address
+/// needs both signatures.
+#[sim_test]
+async fn test_alias_to_mldsa65_hybrid_multisig() {
+    telemetry_subscribers::init_for_testing();
+
+    let test_cluster = TestClusterBuilder::new()
+        .with_chain_override(Chain::Mainnet)
+        .with_protocol_version(145.into())
+        .with_num_validators(3)
+        .with_state_sync_config(myso_config::p2p::StateSyncConfig {
+            use_get_checkpoint_contents_v2: Some(true),
+            ..Default::default()
+        })
+        .build()
+        .await;
+
+    let alias_state_initial_shared_version = test_cluster
+        .swarm
+        .validator_node_handles()
+        .into_iter()
+        .next()
+        .unwrap()
+        .with(|node| {
+            get_address_alias_state_obj_initial_shared_version(
+                node.state().get_object_store().as_ref(),
+            )
+            .unwrap()
+            .unwrap()
+        });
+
+    let accounts = test_cluster
+        .wallet
+        .get_all_accounts_and_gas_objects()
+        .await
+        .unwrap();
+    let (account, gas_objects) = &accounts[0];
+    let account = *account;
+    let gas_price = test_cluster.wallet.get_reference_gas_price().await.unwrap();
+    let client = test_cluster
+        .authority_aggregator()
+        .authority_clients
+        .values()
+        .next()
+        .unwrap()
+        .clone();
+
+    let ed_kp = test_cluster
+        .wallet
+        .config
+        .keystore
+        .export(&account)
+        .unwrap();
+    let mldsa_kp = MySoKeyPair::MLDSA65(MLDSA65KeyPair::generate(&mut rand::thread_rng()));
+    let committee_pk =
+        MultiSigPublicKey::new(vec![ed_kp.public(), mldsa_kp.public()], vec![1, 1], 2).unwrap();
+    let committee = MySoAddress::from(&committee_pk);
+    let sign_as_committee = |tx_data: TransactionData, signers: &[&MySoKeyPair]| {
+        let intent_msg = IntentMessage::new(Intent::myso_transaction(), tx_data);
+        let sigs = signers
+            .iter()
+            .map(|kp| Signature::new_secure(&intent_msg, *kp).into())
+            .collect();
+        let multisig = MultiSig::combine(sigs, committee_pk.clone()).unwrap();
+        Transaction::from_generic_sig_data(
+            intent_msg.value,
+            vec![GenericSignature::MultiSig(multisig)],
+        )
+    };
+    let shared = |id, initial_shared_version| {
+        CallArg::Object(ObjectArg::SharedObject {
+            id,
+            initial_shared_version,
+            mutability: SharedObjectMutability::Mutable,
+        })
+    };
+    let alias_call = |gas, function, args| {
+        TestTransactionBuilder::new(account, gas, gas_price)
+            .move_call(MYSO_FRAMEWORK_PACKAGE_ID, "address_alias", function, args)
+            .build()
+    };
+
+    let enable_tx = test_cluster
+        .wallet
+        .sign_transaction(&alias_call(
+            gas_objects[0],
+            "enable",
+            vec![shared(
+                MYSO_ADDRESS_ALIAS_STATE_OBJECT_ID,
+                alias_state_initial_shared_version,
+            )],
+        ))
+        .await;
+    let effects = submit_and_wait_for_effects(&client, enable_tx).await;
+    assert!(effects.status().is_ok());
+    test_cluster
+        .wait_for_tx_settlement(&[*effects.transaction_digest()])
+        .await;
+    let aliases = effects
+        .created()
+        .into_iter()
+        .find(|(_, owner)| {
+            matches!(
+                owner,
+                myso_types::object::Owner::ConsensusAddressOwner { .. }
+            )
+        })
+        .expect("AddressAliases object should be created")
+        .0;
+
+    let add_tx = test_cluster
+        .wallet
+        .sign_transaction(&alias_call(
+            gas_objects[1],
+            "add",
+            vec![
+                shared(aliases.0, aliases.1),
+                CallArg::Pure(bcs::to_bytes(&committee).unwrap()),
+            ],
+        ))
+        .await;
+    let effects = submit_and_wait_for_effects(&client, add_tx).await;
+    assert!(effects.status().is_ok());
+    test_cluster
+        .wait_for_tx_settlement(&[*effects.transaction_digest()])
+        .await;
+
+    // The committee signs the removal of the account's own entry.
+    let remove_tx = sign_as_committee(
+        alias_call(
+            gas_objects[2],
+            "remove",
+            vec![
+                shared(aliases.0, aliases.1),
+                CallArg::Pure(bcs::to_bytes(&account).unwrap()),
+            ],
+        ),
+        &[ed_kp, &mldsa_kp],
+    );
+    let effects = submit_and_wait_for_effects(&client, remove_tx).await;
+    assert!(effects.status().is_ok());
+    test_cluster
+        .wait_for_tx_settlement(&[*effects.transaction_digest()])
+        .await;
+
+    let transfer = TestTransactionBuilder::new(account, gas_objects[3], gas_price)
+        .transfer_myso(None, account)
+        .build();
+
+    // Neither the Ed25519 key alone nor one committee member is enough any more.
+    let ed_only = Transaction::from_data_and_signer(transfer.clone(), vec![ed_kp]);
+    let one_member = sign_as_committee(transfer.clone(), &[ed_kp]);
+    for tx in [ed_only, one_member] {
+        let result = client
+            .submit_transaction(SubmitTxRequest::new_transaction(tx), None)
+            .await;
+        assert!(result.is_err(), "expected a rejection, got: {result:?}");
+    }
+
+    let both = sign_as_committee(transfer, &[ed_kp, &mldsa_kp]);
+    let effects = submit_and_wait_for_effects(&client, both).await;
     assert!(effects.status().is_ok());
 }
 

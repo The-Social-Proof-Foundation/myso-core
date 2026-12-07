@@ -25,7 +25,7 @@ use tracing::{info, warn};
 
 /// The minimum and maximum protocol versions supported by this build.
 const MIN_PROTOCOL_VERSION: u64 = 1;
-const MAX_PROTOCOL_VERSION: u64 = 113;
+const MAX_PROTOCOL_VERSION: u64 = 114;
 
 // Record history of protocol version allocations here:
 //
@@ -298,6 +298,10 @@ const MAX_PROTOCOL_VERSION: u64 = 113;
 //              Enable additional validation on zkLogin public identifier.
 // Version 113: Framework upgrade only. zklogin_max_epoch_upper_bound_delta stays 30: a zkLogin
 //              proof can't be revoked, and clients cap their own proofs at 7 epochs anyway.
+// Version 114: Enable ML-DSA-65 (FIPS 204) account signatures, standalone and as multisig
+//              members, on every network. Reject ML-DSA-65 members in the legacy multisig format.
+//              Enable address aliases on every network, including Chain::Mainnet.
+//              Add require_pq_authorization (off; a later version turns it on).
 
 #[derive(Copy, Clone, Debug, Hash, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ProtocolVersion(u64);
@@ -676,6 +680,22 @@ struct FeatureFlags {
     // Enable passkey auth (SIP-9)
     #[serde(skip_serializing_if = "is_false")]
     passkey_auth: bool,
+
+    // Enable ML-DSA-65 (FIPS 204) account signatures, standalone and as
+    // multisig members.
+    #[serde(skip_serializing_if = "is_false")]
+    mldsa65_auth: bool,
+
+    // Reject ML-DSA-65 members in the deprecated legacy multisig format. The upgraded format
+    // still accepts them under `mldsa65_auth`.
+    #[serde(skip_serializing_if = "is_false")]
+    reject_mldsa65_in_legacy_multisig: bool,
+
+    // Post-quantum-only account authorization: every required signer must authorize with
+    // ML-DSA-65 signatures alone (standalone, or multisig members whose ML-DSA weight meets
+    // the threshold). Off until a protocol upgrade turns it on.
+    #[serde(skip_serializing_if = "is_false")]
+    require_pq_authorization: bool,
 
     // Use AuthorityCapabilitiesV2
     #[serde(skip_serializing_if = "is_false")]
@@ -2241,6 +2261,18 @@ impl ProtocolConfig {
 
     pub fn passkey_auth(&self) -> bool {
         self.feature_flags.passkey_auth
+    }
+
+    pub fn mldsa65_auth(&self) -> bool {
+        self.feature_flags.mldsa65_auth
+    }
+
+    pub fn reject_mldsa65_in_legacy_multisig(&self) -> bool {
+        self.feature_flags.reject_mldsa65_in_legacy_multisig
+    }
+
+    pub fn require_pq_authorization(&self) -> bool {
+        self.feature_flags.require_pq_authorization
     }
 
     pub fn authority_capabilities_v2(&self) -> bool {
@@ -4633,6 +4665,17 @@ impl ProtocolConfig {
                     cfg.max_move_package_size = Some(512 * 1024);
                 }
                 113 => {}
+                114 => {
+                    // ML-DSA-65 accounts from launch on every network. MySo mainnet still
+                    // resolves to Chain::Unknown, so nothing here is chain-gated.
+                    cfg.feature_flags.mldsa65_auth = true;
+                    cfg.feature_flags.reject_mldsa65_in_legacy_multisig = true;
+                    // v108 enabled aliases everywhere except Chain::Mainnet; once MySo's
+                    // mainnet identifier is set that guard would switch them off and strand
+                    // the classical-to-ML-DSA alias upgrade path.
+                    cfg.feature_flags.address_aliases = true;
+                    // require_pq_authorization stays off; a later version enables it.
+                }
                 // Use this template when making changes:
                 //
                 //     // modify an existing constant.
@@ -4872,6 +4915,18 @@ impl ProtocolConfig {
 
     pub fn set_passkey_auth_for_testing(&mut self, val: bool) {
         self.feature_flags.passkey_auth = val
+    }
+
+    pub fn set_mldsa65_auth_for_testing(&mut self, val: bool) {
+        self.feature_flags.mldsa65_auth = val
+    }
+
+    pub fn set_reject_mldsa65_in_legacy_multisig_for_testing(&mut self, val: bool) {
+        self.feature_flags.reject_mldsa65_in_legacy_multisig = val
+    }
+
+    pub fn set_require_pq_authorization_for_testing(&mut self, val: bool) {
+        self.feature_flags.require_pq_authorization = val
     }
 
     pub fn set_enable_party_transfer_for_testing(&mut self, val: bool) {

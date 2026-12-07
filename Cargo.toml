@@ -419,7 +419,7 @@ hyper-rustls = { version = "0.27", default-features = false, features = [
   "ring",
   "tls12",
 ] }
-im = "15"
+imbl = "7.0.1"
 impl-trait-for-tuples = "0.2.0"
 include_dir = "0.7"
 indexmap = { version = "2.8.0", features = ["serde"] }
@@ -667,10 +667,11 @@ move-abstract-stack = { path = "external-crates/move/crates/move-abstract-stack"
 move-analyzer = { path = "external-crates/move/crates/move-analyzer" }
 move-trace-format = { path = "external-crates/move/crates/move-trace-format" }
 
-fastcrypto = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d2e2d13be3e550745739144e2a090b9675e4ffcb" }
-fastcrypto-tbls = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d2e2d13be3e550745739144e2a090b9675e4ffcb" }
-fastcrypto-zkp = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d2e2d13be3e550745739144e2a090b9675e4ffcb", package = "fastcrypto-zkp" }
-fastcrypto-vdf = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d2e2d13be3e550745739144e2a090b9675e4ffcb", features = [
+fastcrypto = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d79dac236671980f20308b621b15264a4fa2ec16" }
+fastcrypto-threshold = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d79dac236671980f20308b621b15264a4fa2ec16" }
+fastcrypto-pq = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d79dac236671980f20308b621b15264a4fa2ec16" }
+fastcrypto-zkp = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d79dac236671980f20308b621b15264a4fa2ec16", package = "fastcrypto-zkp" }
+fastcrypto-vdf = { git = "https://github.com/MystenLabs/fastcrypto", rev = "d79dac236671980f20308b621b15264a4fa2ec16", features = [
   "experimental",
 ] }
 passkey-types = { version = "0.4.0" }
@@ -692,9 +693,9 @@ anemo-cli = { git = "https://github.com/mystenlabs/anemo.git", rev = "4b5f0f1d06
 anemo-tower = { git = "https://github.com/mystenlabs/anemo.git", rev = "4b5f0f1d06a31c8ef78ec2e5b446bc633e4e2f77" }
 
 # core-types from the new sdk for use in gRPC
-myso-sdk-types = { git = "https://github.com/the-social-proof-foundation/myso-rust-sdk.git", package = "myso-sdk-types", features = [ "hash", "serde" ] }
-myso-crypto = { git = "https://github.com/the-social-proof-foundation/myso-rust-sdk.git", package = "myso-crypto", features = [ "ed25519", "secp256r1", "secp256k1", "passkey", "zklogin" ] }
-myso-rpc = { git = "https://github.com/the-social-proof-foundation/myso-rust-sdk.git", package = "myso-rpc" }
+myso-sdk-types = { git = "https://github.com/the-social-proof-foundation/myso-rust-sdk.git", rev = "a9f2bad0c39739e79a153d10234da2a2a86a1300", package = "myso-sdk-types", features = [ "hash", "serde" ] }
+myso-crypto = { git = "https://github.com/the-social-proof-foundation/myso-rust-sdk.git", rev = "a9f2bad0c39739e79a153d10234da2a2a86a1300", package = "myso-crypto", features = [ "ed25519", "secp256r1", "secp256k1", "passkey", "zklogin", "mldsa65" ] }
+myso-rpc = { git = "https://github.com/the-social-proof-foundation/myso-rust-sdk.git", rev = "a9f2bad0c39739e79a153d10234da2a2a86a1300", package = "myso-rpc" }
 
 ### Workspace Members ###
 anemo-benchmark = { path = "crates/anemo-benchmark" }

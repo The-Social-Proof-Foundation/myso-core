@@ -374,3 +374,116 @@ async fn keystore_file_permissions_test() {
         "Keystore file permissions should remain 0o600 after operations"
     );
 }
+
+/// ML-DSA-65 derivation at the default path m/94'/6976'/0'/0'/0'. The vectors
+/// are shared with the TypeScript SDK's mldsa65-keypair tests.
+#[tokio::test]
+async fn mldsa65_mnemonic_derivation() -> Result<(), anyhow::Error> {
+    const TEST_CASES: [[&str; 3]; 3] = [
+        [
+            "act wing dilemma glory episode region allow mad tourist humble muffin oblige",
+            "mysoprivkey1qlacvgltpmd02vd4vlhks6zr8qel6zvnam2urswgvvkterua0s0fq9cheps",
+            "0x29218c76dd035aaa96bb644c7b615dd4ccdf435e99d829b194cf871880f7fc64",
+        ],
+        [
+            "flag rebel cabbage captain minimum purpose long already valley horn enrich salt",
+            "mysoprivkey1qlw2wdyshtttdqgux6x2pua52u8cuexkz292vdtjcrjh88my32g3zpemq2c",
+            "0x57a6a56605b8417db10c0b1c4a06a9429ad40c289a5d845d2b467a6f41a19efb",
+        ],
+        [
+            "area renew bar language pudding trial small host remind supreme cabbage era",
+            "mysoprivkey1qa39eehld8cvmw80r0ssrtktmx90zxpvfgqjffewwrtcdlsg4fmdwygs4d6",
+            "0x16acebbcfde380c5783cd9d409e4b92c0f0fac52012414f3b1e92520b2bacd3b",
+        ],
+    ];
+
+    for [mnemonic, mysoprivkey, address] in TEST_CASES {
+        let mut keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
+        let derived = keystore
+            .import_from_mnemonic(mnemonic, SignatureScheme::MLDSA65, None, None)
+            .await?;
+        assert_eq!(derived, MySoAddress::from_str(address)?);
+        assert_eq!(keystore.export(&derived)?.encode().unwrap(), mysoprivkey);
+
+        // Explicit default path gives the same key; a sibling account does not.
+        let mut explicit = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
+        let same = explicit
+            .import_from_mnemonic(
+                mnemonic,
+                SignatureScheme::MLDSA65,
+                Some("m/94'/6976'/0'/0'/0'".parse().unwrap()),
+                None,
+            )
+            .await?;
+        assert_eq!(same, derived);
+        let sibling = explicit
+            .import_from_mnemonic(
+                mnemonic,
+                SignatureScheme::MLDSA65,
+                Some("m/94'/6976'/1'/0'/0'".parse().unwrap()),
+                None,
+            )
+            .await?;
+        assert_ne!(sibling, derived);
+    }
+
+    // Wrong purpose, and an unhardened level, are both rejected.
+    let mut keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
+    for path in ["m/44'/6976'/0'/0'/0'", "m/94'/6976'/0'/0/0"] {
+        assert!(
+            keystore
+                .import_from_mnemonic(
+                    TEST_CASES[0][0],
+                    SignatureScheme::MLDSA65,
+                    Some(path.parse().unwrap()),
+                    None,
+                )
+                .await
+                .is_err()
+        );
+    }
+
+    Ok(())
+}
+
+/// Cross-implementation check against the shared social-account vectors (the same JSON the
+/// TypeScript SDK and myso-swift-kit test): ML-DSA-65 phrase key at m/94'/6976'/0'/0'/0' and
+/// the 1-of-2 {zkLogin, ML-DSA-65} social-account address must match byte for byte.
+#[test]
+fn pq_social_account_vectors() {
+    use fastcrypto_zkp::zk_login_utils::Bn254FrElement;
+    use myso_keys::key_derive::derive_key_pair_from_path;
+    use myso_types::crypto::{PublicKey, ZkLoginPublicIdentifier};
+    use myso_types::multisig::MultiSigPublicKey;
+
+    let vectors: serde_json::Value =
+        serde_json::from_str(include_str!("data/pq-social-account-vectors.json")).unwrap();
+    let phrase = &vectors["phrase"];
+    let mnemonic =
+        bip39::Mnemonic::from_phrase(phrase["mnemonic"].as_str().unwrap(), bip39::Language::English)
+            .unwrap();
+    let path = phrase["derivationPath"].as_str().unwrap().parse().unwrap();
+    let (address, keypair) = derive_key_pair_from_path(
+        bip39::Seed::new(&mnemonic, "").as_bytes(),
+        Some(path),
+        &SignatureScheme::MLDSA65,
+    )
+    .unwrap();
+    let phrase_pk = keypair.public();
+    assert_eq!(hex::encode(&keypair.to_bytes()[1..]), phrase["seedHex"].as_str().unwrap());
+    assert_eq!(hex::encode(phrase_pk.as_ref()), phrase["publicKeyHex"].as_str().unwrap());
+    assert_eq!(address.to_string(), phrase["address"].as_str().unwrap());
+
+    for account in vectors["accounts"].as_array().unwrap() {
+        let iss = account["iss"].as_str().unwrap();
+        let seed = Bn254FrElement::from_str(account["addressSeed"].as_str().unwrap()).unwrap();
+        let zk = PublicKey::ZkLogin(ZkLoginPublicIdentifier::new(iss, &seed).unwrap());
+        let multisig_pk =
+            MultiSigPublicKey::new(vec![zk, phrase_pk.clone()], vec![1, 1], 1).unwrap();
+        assert_eq!(
+            MySoAddress::from(&multisig_pk).to_string(),
+            account["address"].as_str().unwrap(),
+            "{iss}"
+        );
+    }
+}

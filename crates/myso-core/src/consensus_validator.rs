@@ -9,7 +9,7 @@ use std::{
 
 use consensus_core::{TransactionVerifier, ValidationError};
 use consensus_types::block::{BlockRef, TransactionIndex};
-use fastcrypto_tbls::dkg_v1;
+use fastcrypto_threshold::dkg_v1;
 use itertools::Itertools;
 use myso_macros::fail_point_arg;
 #[cfg(msim)]

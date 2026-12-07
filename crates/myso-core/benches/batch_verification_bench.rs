@@ -85,9 +85,11 @@ fn async_verifier_bench(c: &mut Criterion) {
                         true,
                         true,
                         true,
+                        true,
                         Some(30),
                         true,
                         true,
+                        false,
                         true,
                     ));
 

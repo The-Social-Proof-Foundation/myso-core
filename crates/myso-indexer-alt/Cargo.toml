@@ -49,7 +49,10 @@ myso-types.workspace = true
 myso-synthetic-ingestion = { workspace = true, optional = true }
 
 [dev-dependencies]
+fastcrypto.workspace = true
+fastcrypto-pq.workspace = true
 rand.workspace = true
+shared-crypto.workspace = true
 tempfile.workspace = true
 wiremock.workspace = true
 

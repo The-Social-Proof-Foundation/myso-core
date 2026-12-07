@@ -22,7 +22,8 @@ use myso_core::mock_consensus::{ConsensusMode, MockConsensusClient};
 use myso_test_transaction_builder::{PublishData, TestTransactionBuilder};
 use myso_types::base_types::{AuthorityName, MySoAddress, ObjectRef, TransactionDigest};
 use myso_types::committee::Committee;
-use myso_types::crypto::{AccountKeyPair, AuthoritySignature, Signer};
+use crate::mock_account::AccountSigner;
+use myso_types::crypto::{AuthoritySignature, Signer};
 use myso_types::effects::{TransactionEffects, TransactionEffectsAPI};
 use myso_types::executable_transaction::VerifiedExecutableTransaction;
 use myso_types::execution_params::ExecutionOrEarlyError;
@@ -92,13 +93,13 @@ impl SingleValidator {
         &self,
         publish_data: PublishData,
         sender: MySoAddress,
-        keypair: &AccountKeyPair,
+        signer: &AccountSigner,
         gas: ObjectRef,
     ) -> (ObjectRef, ObjectRef) {
         let tx_builder = TestTransactionBuilder::new(sender, gas, DEFAULT_VALIDATOR_GAS_PRICE)
             .publish_with_data_async(publish_data)
             .await;
-        let transaction = tx_builder.build_and_sign(keypair);
+        let transaction = signer.sign(tx_builder.build());
         let effects = self.execute_raw_transaction(transaction).await;
         let package = effects
             .all_changed_objects()
@@ -108,6 +109,15 @@ impl SingleValidator {
             .unwrap();
         let updated_gas = effects.gas_object().0;
         (package, updated_gas)
+    }
+
+    /// Verifies the transaction's user signatures as a validator does on submission.
+    pub fn verify_transaction(&self, transaction: Transaction) -> Transaction {
+        self.epoch_store
+            .verify_transaction_with_current_aliases(transaction)
+            .expect("transaction signatures must verify")
+            .into_tx()
+            .into_inner()
     }
 
     pub async fn execute_raw_transaction(&self, transaction: Transaction) -> TransactionEffects {

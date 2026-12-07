@@ -3200,6 +3200,18 @@ impl SenderSignedTransaction {
     }
 }
 
+/// Any ML-DSA-65 part of a multisig is a BCS variant older binaries cannot
+/// decode, so it stays out of blocks until the flag is on, even when only
+/// classical members signed.
+fn mldsa65_multisig_unsupported() -> MySoError {
+    MySoErrorKind::UserInputError {
+        error: UserInputError::Unsupported(
+            "ML-DSA-65 multisig members are not enabled on this network".to_string(),
+        ),
+    }
+    .into()
+}
+
 impl SenderSignedData {
     pub fn new(tx_data: TransactionData, tx_signatures: Vec<GenericSignature>) -> Self {
         Self(SizeOneVec::new(SenderSignedTransaction {
@@ -3296,8 +3308,16 @@ impl SenderSignedData {
 
     fn check_user_signature_protocol_compatibility(&self, config: &ProtocolConfig) -> MySoResult {
         for sig in &self.inner().tx_signatures {
+            // Cheap, crypto-free, and run before any signature cache lookup, so a signature
+            // verified in an earlier epoch can't skip the post-quantum-only rule.
+            if config.require_pq_authorization() {
+                sig.check_pq_authorization()
+                    .map_err(|error| MySoErrorKind::UserInputError {
+                        error: UserInputError::Unsupported(error.to_string()),
+                    })?;
+            }
             match sig {
-                GenericSignature::MultiSig(_) => {
+                GenericSignature::MultiSig(multisig) => {
                     if !config.supports_upgraded_multisig() {
                         return Err(MySoErrorKind::UserInputError {
                             error: UserInputError::Unsupported(
@@ -3305,6 +3325,9 @@ impl SenderSignedData {
                             ),
                         }
                         .into());
+                    }
+                    if multisig.uses_mldsa65() && !config.mldsa65_auth() {
+                        return Err(mldsa65_multisig_unsupported());
                     }
                 }
                 GenericSignature::ZkLoginAuthenticator(_) => {
@@ -3327,7 +3350,37 @@ impl SenderSignedData {
                         .into());
                     }
                 }
-                GenericSignature::Signature(_) | GenericSignature::MultiSigLegacy(_) => (),
+                GenericSignature::Signature(_) => {
+                    // Only ML-DSA-65 is gated; the classical schemes predate feature flags.
+                    if sig.is_mldsa65() && !config.mldsa65_auth() {
+                        return Err(MySoErrorKind::UserInputError {
+                            error: UserInputError::Unsupported(
+                                "ML-DSA-65 signatures are not enabled on this network".to_string(),
+                            ),
+                        }
+                        .into());
+                    }
+                }
+                GenericSignature::MultiSigLegacy(multisig) => {
+                    if multisig.uses_mldsa65() {
+                        if !config.mldsa65_auth() {
+                            return Err(mldsa65_multisig_unsupported());
+                        }
+                        // The deprecated format stays limited to the classical schemes,
+                        // which is all the SDKs encode for it. The same address can sign
+                        // in the upgraded format.
+                        if config.reject_mldsa65_in_legacy_multisig() {
+                            return Err(MySoErrorKind::UserInputError {
+                                error: UserInputError::Unsupported(
+                                    "ML-DSA-65 multisig members are not supported in the \
+                                     legacy multisig format"
+                                        .to_string(),
+                                ),
+                            }
+                            .into());
+                        }
+                    }
+                }
             }
         }
 

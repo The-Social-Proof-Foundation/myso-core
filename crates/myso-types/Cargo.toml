@@ -22,7 +22,7 @@ chrono.workspace = true
 consensus-config.workspace = true
 consensus-types.workspace = true
 num_enum.workspace = true
-im.workspace = true
+imbl.workspace = true
 itertools.workspace = true
 nonempty.workspace = true
 once_cell.workspace = true
@@ -66,7 +66,8 @@ myso-macros.workspace = true
 myso-enum-compat-util.workspace = true
 
 fastcrypto = { workspace = true, features = ["copy_key"] }
-fastcrypto-tbls.workspace = true
+fastcrypto-pq = { workspace = true, features = ["native"] }
+fastcrypto-threshold.workspace = true
 fastcrypto-zkp.workspace = true
 ark-bn254 = "0.4.0"
 ark-ff = "0.4.0"
@@ -126,3 +127,7 @@ harness = false
 default = []
 tracing = ["move-vm-profiler/tracing", "move-vm-test-utils/tracing"]
 fuzzing = ["move-core-types/fuzzing"]
+
+[[bench]]
+name = "signature_verification_bench"
+harness = false

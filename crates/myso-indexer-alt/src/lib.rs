@@ -44,6 +44,7 @@ use crate::handlers::tx_balance_changes::TxBalanceChanges;
 use crate::handlers::tx_calls::TxCalls;
 use crate::handlers::tx_digests::TxDigests;
 use crate::handlers::tx_kinds::TxKinds;
+use crate::handlers::tx_signers::TxSigners;
 
 pub use crate::bootstrap::BootstrapGenesis;
 
@@ -94,6 +95,7 @@ pub async fn setup_indexer(
         tx_calls,
         tx_digests,
         tx_kinds,
+        tx_signers,
     } = pipeline;
 
     let ingestion = ingestion.finish(IngestionConfig::default())?;
@@ -204,6 +206,7 @@ pub async fn setup_indexer(
     add_concurrent!(TxCalls, tx_calls);
     add_concurrent!(TxDigests, tx_digests);
     add_concurrent!(TxKinds, tx_kinds);
+    add_concurrent!(TxSigners, tx_signers);
 
     Ok(indexer)
 }

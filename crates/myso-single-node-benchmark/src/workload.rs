@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::benchmark_context::BenchmarkContext;
-use crate::command::WorkloadKind;
+use crate::command::{SignatureScheme, WorkloadKind};
 use crate::tx_generator::{MoveTxGenerator, PackagePublishTxGenerator, TxGenerator};
 use myso_test_transaction_builder::PublishData;
 use std::path::PathBuf;
@@ -13,6 +13,8 @@ use std::sync::Arc;
 pub struct Workload {
     pub tx_count: u64,
     pub workload_kind: WorkloadKind,
+    pub signature_scheme: SignatureScheme,
+    pub verify_signatures: bool,
 }
 
 impl Workload {
@@ -20,7 +22,15 @@ impl Workload {
         Self {
             tx_count,
             workload_kind,
+            signature_scheme: SignatureScheme::Ed25519,
+            verify_signatures: false,
         }
+    }
+
+    pub fn with_signatures(mut self, scheme: SignatureScheme, verify: bool) -> Self {
+        self.signature_scheme = scheme;
+        self.verify_signatures = verify;
+        self
     }
 
     pub(crate) fn num_accounts(&self) -> u64 {

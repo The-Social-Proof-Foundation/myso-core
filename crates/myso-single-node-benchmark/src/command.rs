@@ -39,8 +39,29 @@ pub struct Command {
         help = "Which component to benchmark"
     )]
     pub component: Component,
+    #[arg(
+        long,
+        default_value = "ed25519",
+        ignore_case = true,
+        help = "How each transaction is signed"
+    )]
+    pub signature_scheme: SignatureScheme,
+    #[arg(
+        long,
+        help = "Verify every transaction's user signatures inside the timed run, as a validator does \
+            on submission. Without it the benchmark skips signature verification entirely."
+    )]
+    pub verify_signatures: bool,
     #[clap(subcommand)]
     pub workload: WorkloadKind,
+}
+
+#[derive(Copy, Clone, Debug, ValueEnum)]
+pub enum SignatureScheme {
+    Ed25519,
+    Mldsa65,
+    /// A social account {zkLogin, ML-DSA-65}, threshold 1, signed by its ML-DSA-65 member.
+    SocialMldsa65,
 }
 
 #[derive(Copy, Clone, EnumIter, ValueEnum)]

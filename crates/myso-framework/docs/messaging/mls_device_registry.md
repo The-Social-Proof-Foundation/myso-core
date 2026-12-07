@@ -4,7 +4,8 @@ title: Module `messaging::mls_device_registry`
 
 MLS device registry (E2EE M6: certificate renewal).
 
-Anchors each messaging device's long-lived **authority key** (ed25519) to its account on-chain,
+Anchors each messaging device's long-lived **authority key** (ML-DSA-65, so it still authorizes
+once the network requires post-quantum signatures) to its account on-chain,
 so device certificates can be renewed by the device alone (no new zkLogin proof), verified by
 anyone at any time, and revoked.
 
@@ -174,7 +175,7 @@ Table key. BCS: <code>owner (32 bytes) || device_id (ULEB128 length || UTF-8)</c
 <code><a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_authority_key">authority_key</a>: vector&lt;u8&gt;</code>
 </dt>
 <dd>
- Current ed25519 authority public key (32 bytes).
+ Current ML-DSA-65 authority public key (1952 bytes).
 </dd>
 <dt>
 <code><a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_previous_key">previous_key</a>: vector&lt;u8&gt;</code>
@@ -415,11 +416,21 @@ Table key. BCS: <code>owner (32 bytes) || device_id (ULEB128 length || UTF-8)</c
 
 
 
-<a name="messaging_mls_device_registry_ED25519_KEY_LENGTH"></a>
+<a name="messaging_mls_device_registry_MLDSA65_KEY_LENGTH"></a>
 
 
 
-<pre><code><b>const</b> <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_ED25519_KEY_LENGTH">ED25519_KEY_LENGTH</a>: u64 = 32;
+<pre><code><b>const</b> <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_MLDSA65_KEY_LENGTH">MLDSA65_KEY_LENGTH</a>: u64 = 1952;
+</code></pre>
+
+
+
+<a name="messaging_mls_device_registry_MLDSA65_FLAG"></a>
+
+MySo signature scheme flag of ML-DSA-65; the authority key's address is <code>blake2b256(flag || key)</code>.
+
+
+<pre><code><b>const</b> <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_MLDSA65_FLAG">MLDSA65_FLAG</a>: u8 = 7;
 </code></pre>
 
 
@@ -524,7 +535,7 @@ Matches <code><a href="../messaging/mls_device_registry.md#messaging_mls_device_
 
 ## Function `authority_address`
 
-The MySo address of an ed25519 public key: <code>blake2b256(0x00 || key)</code>.
+The MySo address of an ML-DSA-65 public key: <code>blake2b256(0x07 || key)</code>.
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_authority_address">authority_address</a>(key: &vector&lt;u8&gt;): <b>address</b>
@@ -537,7 +548,7 @@ The MySo address of an ed25519 public key: <code>blake2b256(0x00 || key)</code>.
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_authority_address">authority_address</a>(key: &vector&lt;u8&gt;): <b>address</b> {
-    <b>let</b> <b>mut</b> bytes = vector[0u8];
+    <b>let</b> <b>mut</b> bytes = vector[<a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_MLDSA65_FLAG">MLDSA65_FLAG</a>];
     bytes.append(*key);
     address::from_bytes(hash::blake2b256(&bytes))
 }
@@ -563,7 +574,7 @@ The MySo address of an ed25519 public key: <code>blake2b256(0x00 || key)</code>.
 
 
 <pre><code><b>fun</b> <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_assert_key">assert_key</a>(key: &vector&lt;u8&gt;) {
-    <b>assert</b>!(key.length() == <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_ED25519_KEY_LENGTH">ED25519_KEY_LENGTH</a>, <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_EBadKeyLength">EBadKeyLength</a>);
+    <b>assert</b>!(key.length() == <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_MLDSA65_KEY_LENGTH">MLDSA65_KEY_LENGTH</a>, <a href="../messaging/mls_device_registry.md#messaging_mls_device_registry_EBadKeyLength">EBadKeyLength</a>);
 }
 </code></pre>
 

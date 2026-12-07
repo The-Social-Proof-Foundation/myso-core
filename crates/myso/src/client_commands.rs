@@ -146,6 +146,26 @@ pub enum MySoClientCommands {
         #[clap(long, required = false)]
         with_coins: bool,
     },
+    /// Let a post-quantum (ML-DSA-65) key authorize an existing address, so the address keeps
+    /// working once the network requires post-quantum signatures. Adds the key's address as an
+    /// address alias of `--address` (enabling aliases for it first when needed). The alias key
+    /// must be an ML-DSA-65 key in this keystore (`myso keytool generate mldsa65`).
+    #[clap(name = "add-pq-alias")]
+    AddPqAlias {
+        /// The address to upgrade (or its alias in the keystore). Defaults to the active address.
+        #[clap(long)]
+        address: Option<KeyIdentity>,
+        /// The ML-DSA-65 key that will authorize `--address`: an address or alias in the keystore.
+        #[clap(long)]
+        alias: KeyIdentity,
+        #[clap(flatten)]
+        payment: PaymentArgs,
+        #[clap(flatten)]
+        gas_data: GasDataArgs,
+        #[clap(flatten)]
+        processing: TxProcessingArgs,
+    },
+
     /// Call Move function
     #[clap(name = "call")]
     Call {
@@ -260,13 +280,15 @@ pub enum MySoClientCommands {
         processing: TxProcessingArgs,
     },
 
-    /// Generate new address and keypair with keypair scheme flag {ed25519 | secp256k1 | secp256r1}
+    /// Generate new address and keypair with keypair scheme flag {ed25519 | secp256k1 | secp256r1 | mldsa65}
     /// with optional derivation path, default to m/44'/6976'/0'/0'/0' for ed25519 or
-    /// m/54'/6976'/0'/0/0 for secp256k1 or m/74'/6976'/0'/0/0 for secp256r1. Word length can be
+    /// m/54'/6976'/0'/0/0 for secp256k1 or m/74'/6976'/0'/0/0 for secp256r1 or
+    /// m/94'/6976'/0'/0'/0' for mldsa65. Word length can be
     /// { word12 | word15 | word18 | word21 | word24} default to word12 if not specified.
     #[clap(name = "new-address")]
     NewAddress {
-        key_scheme: SignatureScheme,
+        /// Defaults to mldsa65.
+        key_scheme: Option<SignatureScheme>,
         /// The alias must start with a letter and can contain only letters, digits, hyphens (-), or underscores (_).
         alias: Option<String>,
         word_length: Option<String>,
@@ -1093,6 +1115,114 @@ impl MySoClientCommands {
                 MySoClientCommandResult::TransactionBlock(tx_read)
             }
 
+            MySoClientCommands::AddPqAlias {
+                address,
+                alias,
+                payment,
+                gas_data,
+                processing,
+            } => {
+                let sender = match address {
+                    Some(identity) => context.get_identity_address(Some(identity))?,
+                    None => context.active_address()?,
+                };
+                let alias = context.get_identity_address(Some(alias))?;
+                ensure!(alias != sender, "The alias must be a different (ML-DSA-65) address.");
+                // Only a PQ-ready alias helps: an ML-DSA-65 key (`isPqReady` in the SDKs).
+                let alias_key = context
+                    .config
+                    .keystore
+                    .export(&alias)
+                    .map_err(|_| anyhow!("{alias} is not in this keystore. Generate one with `myso keytool generate mldsa65`."))?
+                    .public();
+                ensure!(
+                    alias_key.scheme() == SignatureScheme::MLDSA65,
+                    "{alias} is a {} key; a post-quantum alias must be ML-DSA-65.",
+                    alias_key.scheme().to_string()
+                );
+
+                let mut client = context.grpc_client()?;
+                let _ = context.cache_chain_id().await?;
+                let aliases_id = myso_types::address_alias::address_aliases_object_id(sender)?;
+                let enabled = client.get_object(aliases_id).await.is_ok();
+                let one_tx_only = processing.dry_run
+                    || processing.dev_inspect
+                    || processing.tx_digest
+                    || processing.serialize_unsigned_transaction
+                    || processing.serialize_signed_transaction;
+                if !enabled {
+                    ensure!(
+                        !one_tx_only,
+                        "{sender} hasn't enabled address aliases yet: run `myso client call --package 0x2 \
+                         --module address_alias --function enable --args 0xa` (as {sender}) first, \
+                         or run add-pq-alias without the dry-run / serialize flags to do both."
+                    );
+                    let tx_kind = client
+                        .transaction_builder()
+                        .move_call_tx_kind(
+                            MYSO_FRAMEWORK_PACKAGE_ID,
+                            "address_alias",
+                            "enable",
+                            vec![],
+                            vec![MySoJsonValue::from_object_id(
+                                myso_types::MYSO_ADDRESS_ALIAS_STATE_OBJECT_ID,
+                            )],
+                        )
+                        .await?;
+                    let gas_payment = client.transaction_builder().input_refs(&payment.gas).await?;
+                    let enable = dry_run_or_execute_or_serialize(
+                        sender,
+                        tx_kind,
+                        context,
+                        gas_payment,
+                        gas_data.clone(),
+                        TxProcessingArgs { sender: Some(sender), ..Default::default() },
+                    )
+                    .await?;
+                    if let MySoClientCommandResult::TransactionBlock(response) = &enable {
+                        ensure!(
+                            response.effects.status().is_ok(),
+                            "Enabling address aliases failed: {:?}",
+                            response.effects.status()
+                        );
+                    }
+                    // The aliases object is consensus-owned: wait until it is readable.
+                    let mut readable = false;
+                    for _ in 0..20 {
+                        if client.get_object(aliases_id).await.is_ok() {
+                            readable = true;
+                            break;
+                        }
+                        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                    }
+                    ensure!(readable, "Address aliases were enabled, but the aliases object isn't readable yet; run add-pq-alias again.");
+                }
+
+                let tx_kind = client
+                    .transaction_builder()
+                    .move_call_tx_kind(
+                        MYSO_FRAMEWORK_PACKAGE_ID,
+                        "address_alias",
+                        "add",
+                        vec![],
+                        vec![
+                            MySoJsonValue::from_object_id(aliases_id),
+                            MySoJsonValue::new(json!(alias.to_string()))?,
+                        ],
+                    )
+                    .await?;
+                let gas_payment = client.transaction_builder().input_refs(&payment.gas).await?;
+                dry_run_or_execute_or_serialize(
+                    sender,
+                    tx_kind,
+                    context,
+                    gas_payment,
+                    gas_data,
+                    TxProcessingArgs { sender: Some(sender), ..processing },
+                )
+                .await?
+            }
+
             MySoClientCommands::Call {
                 package,
                 module,
@@ -1368,6 +1498,10 @@ impl MySoClientCommands {
                 derivation_path,
                 word_length,
             } => {
+                let key_scheme = key_scheme.unwrap_or(key_derive::DEFAULT_ACCOUNT_KEY_SCHEME);
+                if let Some(warning) = key_derive::classical_account_key_warning(key_scheme) {
+                    eprintln!("{warning}");
+                }
                 let (address, keypair, scheme, phrase) =
                     key_derive::generate_new_key(key_scheme, derivation_path, word_length)
                         .map_err(|e| anyhow!("Failed to generate new key: {}", e))?;

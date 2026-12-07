@@ -8,6 +8,7 @@ use crate::keytool::CommandOutput;
 use crate::keytool::read_authority_keypair_from_file;
 use crate::keytool::read_keypair_from_file;
 
+use super::Key;
 use super::KeyToolCommand;
 use super::write_keypair_to_file;
 use anyhow::Ok;
@@ -16,6 +17,11 @@ use fastcrypto::encoding::Base64;
 use fastcrypto::encoding::Encoding;
 use fastcrypto::encoding::Hex;
 use fastcrypto::traits::ToFromBytes;
+use rand::SeedableRng;
+use rand::rngs::StdRng;
+use shared_crypto::intent::Intent;
+use shared_crypto::intent::IntentMessage;
+use shared_crypto::intent::IntentScope;
 use myso_keys::key_identity::KeyIdentity;
 use myso_keys::keystore::{AccountKeystore, FileBasedKeystore, InMemKeystore, Keystore};
 use myso_sdk::wallet_context::WalletContext;
@@ -26,6 +32,7 @@ use myso_types::base_types::SequenceNumber;
 use myso_types::crypto::AuthorityKeyPair;
 use myso_types::crypto::Ed25519MySoSignature;
 use myso_types::crypto::EncodeDecodeBase64;
+use myso_types::crypto::MLDSA65MySoSignature;
 use myso_types::crypto::MySoKeyPair;
 use myso_types::crypto::MySoSignatureInner;
 use myso_types::crypto::Secp256k1MySoSignature;
@@ -34,6 +41,9 @@ use myso_types::crypto::Signature;
 use myso_types::crypto::SignatureScheme;
 use myso_types::crypto::get_key_pair;
 use myso_types::crypto::get_key_pair_from_rng;
+use myso_types::multisig::MultiSig;
+use myso_types::multisig::MultiSigPublicKey;
+use myso_types::signature::GenericSignature;
 use myso_types::transaction::TEST_ONLY_GAS_UNIT_FOR_TRANSFER;
 use myso_types::transaction::TransactionData;
 use rand::SeedableRng;
@@ -42,6 +52,12 @@ use shared_crypto::intent::Intent;
 use shared_crypto::intent::IntentScope;
 use tempfile::TempDir;
 use tokio::test;
+
+// A valid ML-DSA-65 keystore blob (flag 0x07 || seed 0x02 * 32) in bech32;
+// crate `myso` has no fastcrypto-pq dependency, so tests decode this instead
+// of generating a keypair.
+const MLDSA65_TEST_MYSOPRIVKEY: &str =
+    "mysoprivkey1qupqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqytdc84a";
 
 const TEST_MNEMONIC: &str = "result crisp session latin must fruit genuine question prevent start coconut brave speak student dismiss";
 
@@ -79,6 +95,9 @@ async fn test_flag_in_signature_and_keypair() -> Result<(), anyhow::Error> {
     keystore
         .import(None, MySoKeyPair::Ed25519(get_key_pair().1))
         .await?;
+    keystore
+        .import(None, MySoKeyPair::decode(MLDSA65_TEST_MYSOPRIVKEY).unwrap())
+        .await?;
 
     for pk in keystore.entries() {
         let pk1 = pk.clone();
@@ -108,6 +127,13 @@ async fn test_flag_in_signature_and_keypair() -> Result<(), anyhow::Error> {
                     Secp256r1MySoSignature::SCHEME.flag()
                 );
                 assert!(pk1.flag() == Secp256r1MySoSignature::SCHEME.flag())
+            }
+            Signature::MLDSA65MySoSignature(_) => {
+                assert_eq!(
+                    *sig.as_ref().first().unwrap(),
+                    MLDSA65MySoSignature::SCHEME.flag()
+                );
+                assert!(pk1.flag() == MLDSA65MySoSignature::SCHEME.flag())
             }
         }
     }
@@ -165,6 +191,30 @@ async fn test_read_write_keystore_with_flag() {
     // read from file as AuthorityKeyPair success
     let kp_ed_read = read_authority_keypair_from_file(fp_ed_2);
     assert!(kp_ed_read.is_err());
+
+    // create ML-DSA-65 keypair
+    let kp_mldsa = MySoKeyPair::decode(MLDSA65_TEST_MYSOPRIVKEY).unwrap();
+    let addr_mldsa: MySoAddress = (&kp_mldsa.public()).into();
+    let fp_mldsa = dir.path().join(format!("{}.key", addr_mldsa));
+    let fp_mldsa_2 = fp_mldsa.clone();
+
+    // write ML-DSA-65 keypair to file
+    let res = write_keypair_to_file(&kp_mldsa, &fp_mldsa);
+    assert!(res.is_ok());
+
+    // read from file as enum KeyPair success
+    let kp_mldsa_read = read_keypair_from_file(fp_mldsa);
+    assert!(kp_mldsa_read.is_ok());
+
+    // KeyPair wrote into file is the same as read
+    assert_eq!(
+        kp_mldsa_read.unwrap().public().as_ref(),
+        kp_mldsa.public().as_ref()
+    );
+
+    // read as AuthorityKeyPair fails
+    let kp_mldsa_read = read_authority_keypair_from_file(fp_mldsa_2);
+    assert!(kp_mldsa_read.is_err());
 }
 
 #[test]
@@ -432,6 +482,48 @@ async fn test_mnemonics_secp256r1() -> Result<(), anyhow::Error> {
 }
 
 #[test]
+async fn test_mnemonics_mldsa65() -> Result<(), anyhow::Error> {
+    // Test case matches with ts-sdks packages/myso/test/unit/cryptography/mldsa65-keypair.test.ts
+    const TEST_CASES: [[&str; 3]; 3] = [
+        [
+            "act wing dilemma glory episode region allow mad tourist humble muffin oblige",
+            "mysoprivkey1qlacvgltpmd02vd4vlhks6zr8qel6zvnam2urswgvvkterua0s0fq9cheps",
+            "0x29218c76dd035aaa96bb644c7b615dd4ccdf435e99d829b194cf871880f7fc64",
+        ],
+        [
+            "flag rebel cabbage captain minimum purpose long already valley horn enrich salt",
+            "mysoprivkey1qlw2wdyshtttdqgux6x2pua52u8cuexkz292vdtjcrjh88my32g3zpemq2c",
+            "0x57a6a56605b8417db10c0b1c4a06a9429ad40c289a5d845d2b467a6f41a19efb",
+        ],
+        [
+            "area renew bar language pudding trial small host remind supreme cabbage era",
+            "mysoprivkey1qa39eehld8cvmw80r0ssrtktmx90zxpvfgqjffewwrtcdlsg4fmdwygs4d6",
+            "0x16acebbcfde380c5783cd9d409e4b92c0f0fac52012414f3b1e92520b2bacd3b",
+        ],
+    ];
+
+    for [mnemonics, sk, address] in TEST_CASES {
+        let keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
+        let mut context = WalletContext::new_for_tests(keystore, None, None);
+        KeyToolCommand::Import {
+            alias: None,
+            input_string: mnemonics.to_string(),
+            key_scheme: SignatureScheme::MLDSA65,
+            derivation_path: None,
+        }
+        .execute(&mut context)
+        .await?;
+
+        let kp = MySoKeyPair::decode(sk).unwrap();
+        let addr = MySoAddress::from_str(address).unwrap();
+        assert_eq!(MySoAddress::from(&kp.public()), addr);
+        assert!(context.config.keystore.addresses().contains(&addr));
+    }
+
+    Ok(())
+}
+
+#[test]
 async fn test_invalid_derivation_path() -> Result<(), anyhow::Error> {
     let keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
     let mut context = WalletContext::new_for_tests(keystore, None, None);
@@ -494,6 +586,21 @@ async fn test_invalid_derivation_path() -> Result<(), anyhow::Error> {
         .await
         .is_err()
     );
+
+    // ML-DSA-65 takes purpose 94 and is hardened at every level.
+    for path in ["m/44'/6976'/0'/0'/0'", "m/94'/6976'/0'/0/0"] {
+        assert!(
+            KeyToolCommand::Import {
+                alias: None,
+                input_string: TEST_MNEMONIC.to_string(),
+                key_scheme: SignatureScheme::MLDSA65,
+                derivation_path: Some(path.parse().unwrap()),
+            }
+            .execute(&mut context)
+            .await
+            .is_err()
+        );
+    }
 
     Ok(())
 }
@@ -566,6 +673,22 @@ async fn test_valid_derivation_path() -> Result<(), anyhow::Error> {
 }
 
 #[test]
+async fn test_keytool_generate_mldsa65() -> Result<(), anyhow::Error> {
+    let keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
+    let mut context = WalletContext::new_for_tests(keystore, None, None);
+    for derivation_path in [None, Some("m/94'/6976'/1'/0'/0'".parse().unwrap())] {
+        KeyToolCommand::Generate {
+            key_scheme: SignatureScheme::MLDSA65,
+            derivation_path,
+            word_length: None,
+        }
+        .execute(&mut context)
+        .await?;
+    }
+    Ok(())
+}
+
+#[test]
 async fn test_keytool_bls12381() -> Result<(), anyhow::Error> {
     let keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
     let mut context = WalletContext::new_for_tests(keystore, None, None);
@@ -633,5 +756,249 @@ async fn test_sign_command() -> Result<(), anyhow::Error> {
     }
     .execute(&mut context)
     .await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn keytool_list_abbreviates_mldsa65_keys_only() {
+    let mldsa = Key::from(&MySoKeyPair::decode(MLDSA65_TEST_MYSOPRIVKEY).unwrap());
+    let ed25519_kp = MySoKeyPair::Ed25519(get_key_pair().1);
+    let full_mldsa = mldsa.public_base64_key.clone();
+    let full_ed25519 = Key::from(&ed25519_kp).public_base64_key.clone();
+
+    let shown = format!(
+        "{}",
+        CommandOutput::List(vec![mldsa, Key::from(&ed25519_kp)])
+    );
+    assert!(!shown.contains(&full_mldsa));
+    assert!(shown.contains("add --json for the full key"));
+    assert!(shown.contains(&full_ed25519));
+
+    // Without an ML-DSA-65 key the table is untouched.
+    let shown = format!("{}", CommandOutput::List(vec![Key::from(&ed25519_kp)]));
+    assert!(shown.contains(&full_ed25519));
+    assert!(!shown.contains("add --json for the full key"));
+}
+
+#[test]
+async fn keytool_abbreviates_mldsa65_signatures_and_multisig_keys() -> Result<(), anyhow::Error> {
+    let mut keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(1));
+    let mldsa = MySoKeyPair::decode(MLDSA65_TEST_MYSOPRIVKEY).unwrap();
+    let mldsa_pk = mldsa.public();
+    keystore.import(None, mldsa).await?;
+    let mut context = WalletContext::new_for_tests(keystore, None, None);
+    let ed25519 = *context.config.keystore.addresses().first().unwrap();
+    let ed25519_pk = context.config.keystore.export(&ed25519)?.public();
+    let hint = "add --json for the full signature";
+
+    let tx_data = TransactionData::new_pay_myso(
+        ed25519,
+        vec![],
+        vec![MySoAddress::ZERO],
+        vec![1],
+        (ObjectID::ZERO, SequenceNumber::new(), ObjectDigest::MIN),
+        TEST_ONLY_GAS_UNIT_FOR_TRANSFER,
+        1,
+    )
+    .unwrap();
+    let mut sign = async |address: MySoAddress| {
+        let output = KeyToolCommand::Sign {
+            address: KeyIdentity::Address(address),
+            data: Base64::encode(bcs::to_bytes(&tx_data).unwrap()),
+            intent: None,
+        }
+        .execute(&mut context)
+        .await
+        .unwrap();
+        let CommandOutput::Sign(data) = &output else {
+            panic!("expected a signature");
+        };
+        (data.myso_signature.clone(), format!("{output}"))
+    };
+
+    let (ed25519_sig, shown) = sign(ed25519).await;
+    assert!(shown.contains(&ed25519_sig));
+    assert!(!shown.contains(hint));
+    let (mldsa_sig, shown) = sign(MySoAddress::from(&mldsa_pk)).await;
+    assert!(!shown.contains(&mldsa_sig[..64]));
+    assert!(shown.contains(hint));
+
+    // A multisig with an ML-DSA-65 member: the address, the combined signature and its parts.
+    let (pks, weights) = (vec![mldsa_pk.clone(), ed25519_pk.clone()], vec![1, 1]);
+    let shown = format!(
+        "{}",
+        KeyToolCommand::MultiSigAddress {
+            threshold: 2,
+            pks: pks.clone(),
+            weights: weights.clone(),
+        }
+        .execute(&mut context)
+        .await?
+    );
+    assert!(!shown.contains(&mldsa_pk.encode_base64()));
+    assert!(shown.contains("add --json for the full key"));
+    assert!(shown.contains(&ed25519_pk.encode_base64()));
+
+    let combined = KeyToolCommand::MultiSigCombinePartialSig {
+        sigs: vec![
+            GenericSignature::decode_base64(&mldsa_sig).unwrap(),
+            GenericSignature::decode_base64(&ed25519_sig).unwrap(),
+        ],
+        pks,
+        weights,
+        threshold: 2,
+    }
+    .execute(&mut context)
+    .await?;
+    let CommandOutput::MultiSigCombinePartialSig(data) = &combined else {
+        panic!("expected a multisig");
+    };
+    let GenericSignature::MultiSig(multisig) = data.multisig_parsed.clone() else {
+        panic!("expected a multisig");
+    };
+    let ed25519_part = Base64::encode(multisig.get_sigs()[1].as_ref());
+    let shown = format!("{combined}");
+    assert!(!shown.contains(&data.multisig_serialized));
+    assert!(shown.contains(hint));
+
+    let shown = format!(
+        "{}",
+        KeyToolCommand::DecodeMultiSig {
+            multisig,
+            tx_bytes: None,
+            cur_epoch: 0,
+        }
+        .execute(&mut context)
+        .await?
+    );
+    assert!(!shown.contains(&mldsa_pk.encode_base64()));
+    assert!(shown.contains(hint));
+    // The Ed25519 member keeps its full key and signature.
+    assert!(shown.contains(&ed25519_pk.encode_base64()));
+    assert!(shown.contains(&ed25519_part));
+    Ok(())
+}
+
+fn pay_myso_from(sender: MySoAddress) -> TransactionData {
+    let gas = (
+        ObjectID::random(),
+        SequenceNumber::new(),
+        ObjectDigest::random(),
+    );
+    TransactionData::new_pay_myso(
+        sender,
+        vec![gas],
+        vec![MySoAddress::random_for_testing_only()],
+        vec![10000],
+        gas,
+        TEST_ONLY_GAS_UNIT_FOR_TRANSFER,
+        1,
+    )
+    .unwrap()
+}
+
+// Keytool verifies offline with `VerifyParams::default()`, so that has to accept
+// ML-DSA-65.
+#[tokio::test]
+async fn keytool_verifies_mldsa65_offline() -> Result<(), anyhow::Error> {
+    let kp = MySoKeyPair::decode(MLDSA65_TEST_MYSOPRIVKEY).unwrap();
+    let keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
+    let mut context = WalletContext::new_for_tests(keystore, None, None);
+
+    let tx_data = pay_myso_from((&kp.public()).into());
+    let sig = Signature::new_secure(
+        &IntentMessage::new(Intent::myso_transaction(), tx_data.clone()),
+        &kp,
+    );
+    let out = KeyToolCommand::DecodeOrVerifyTx {
+        tx_bytes: Base64::encode(bcs::to_bytes(&tx_data)?),
+        sig: Some(GenericSignature::Signature(sig)),
+        cur_epoch: 0,
+    }
+    .execute(&mut context)
+    .await?;
+    match out {
+        CommandOutput::DecodeOrVerifyTx(o) => o.result.expect("a signature was passed")?,
+        other => panic!("unexpected output {other}"),
+    }
+
+    // (members, threshold, signers): ML-DSA-65 alone, both schemes signing, and a
+    // mixed committee where only the Ed25519 member signs.
+    let ed = MySoKeyPair::Ed25519(get_key_pair().1);
+    let cases = [
+        (vec![&kp], 1, vec![&kp]),
+        (vec![&kp, &ed], 2, vec![&kp, &ed]),
+        (vec![&kp, &ed], 1, vec![&ed]),
+    ];
+    for (members, threshold, signers) in cases {
+        let pks = members.iter().map(|k| k.public()).collect();
+        let multisig_pk = MultiSigPublicKey::new(pks, vec![1; members.len()], threshold)?;
+        let tx_data = pay_myso_from((&multisig_pk).into());
+        let msg = IntentMessage::new(Intent::myso_transaction(), tx_data.clone());
+        let sigs = signers
+            .iter()
+            .map(|k| Signature::new_secure(&msg, *k).into())
+            .collect();
+        let multisig = MultiSig::combine(sigs, multisig_pk)?;
+        let res = decode_multisig(&mut context, multisig, &tx_data).await?;
+        assert_eq!(res, "OK");
+    }
+    Ok(())
+}
+
+async fn decode_multisig(
+    context: &mut WalletContext,
+    multisig: MultiSig,
+    tx_data: &TransactionData,
+) -> Result<String, anyhow::Error> {
+    let out = KeyToolCommand::DecodeMultiSig {
+        multisig,
+        tx_bytes: Some(Base64::encode(bcs::to_bytes(tx_data)?)),
+        cur_epoch: 0,
+    }
+    .execute(context)
+    .await?;
+    match out {
+        CommandOutput::DecodeMultiSig(o) => Ok(o.sig_verify_result),
+        other => panic!("unexpected output {other}"),
+    }
+}
+
+// A valid multisig says nothing about a transaction that does not need its signature.
+#[tokio::test]
+async fn keytool_decode_multisig_checks_the_signer() -> Result<(), anyhow::Error> {
+    let kp = MySoKeyPair::Ed25519(get_key_pair().1);
+    let multisig_pk = MultiSigPublicKey::new(vec![kp.public()], vec![1], 1)?;
+    let keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
+    let mut context = WalletContext::new_for_tests(keystore, None, None);
+    let sign = |tx_data: &TransactionData| {
+        let msg = IntentMessage::new(Intent::myso_transaction(), tx_data.clone());
+        let sig = Signature::new_secure(&msg, &kp).into();
+        MultiSig::combine(vec![sig], multisig_pk.clone())
+    };
+
+    // Someone else's transaction: the signature verifies, but the multisig is not a signer.
+    let other = MySoAddress::random_for_testing_only();
+    let tx_data = pay_myso_from(other);
+    let res = decode_multisig(&mut context, sign(&tx_data)?, &tx_data).await?;
+    assert!(res.contains("is not the sender or gas owner"), "{res}");
+
+    // As the gas owner of a sponsored transaction it is a required signer.
+    let gas = (
+        ObjectID::random(),
+        SequenceNumber::new(),
+        ObjectDigest::random(),
+    );
+    let tx_data = TransactionData::new_transfer_myso_allow_sponsor(
+        MySoAddress::random_for_testing_only(),
+        other,
+        None,
+        gas,
+        TEST_ONLY_GAS_UNIT_FOR_TRANSFER,
+        1,
+        (&multisig_pk).into(),
+    );
+    let res = decode_multisig(&mut context, sign(&tx_data)?, &tx_data).await?;
+    assert_eq!(res, "OK");
     Ok(())
 }

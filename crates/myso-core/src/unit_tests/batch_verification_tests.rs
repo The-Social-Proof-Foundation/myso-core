@@ -150,9 +150,11 @@ async fn test_async_verifier() {
         true,
         true,
         true,
+        true,
         Some(30),
         true,
         true,
+        false,
         true,
     ));
 

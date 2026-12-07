@@ -15,7 +15,7 @@ use fastcrypto::rsa::{Base64UrlUnpadded, Encoding};
 use fastcrypto::{error::FastCryptoError, traits::ToFromBytes};
 use fastcrypto_zkp::bn254::zk_login::JwkId;
 use fastcrypto_zkp::bn254::zk_login::{JWK, OIDCProvider};
-use fastcrypto_zkp::bn254::zk_login_api::ZkLoginEnv;
+use fastcrypto_zkp::bn254::zk_login_api::{CircuitVersion, ZkLoginCircuitMode, ZkLoginEnv};
 use fastcrypto_zkp::bn254::{zk_login::ZkLoginInputs, zk_login_api::verify_zk_login};
 use once_cell::sync::OnceCell;
 use schemars::JsonSchema;
@@ -194,6 +194,17 @@ impl AuthenticatorTrait for ZkLoginAuthenticator {
             .into());
         }
 
+        // zkLogin is classical (Groth16 over BN254); a PQ ephemeral key adds nothing.
+        match self.user_signature.scheme() {
+            SignatureScheme::ED25519 | SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => {}
+            s => {
+                return Err(MySoErrorKind::InvalidSignature {
+                    error: format!("zkLogin ephemeral signature scheme not supported: {s}"),
+                }
+                .into());
+            }
+        }
+
         // Verify the ephemeral signature over the intent message of the transaction data.
         self.user_signature.verify_secure(
             intent_msg,
@@ -235,18 +246,20 @@ impl AuthenticatorTrait for ZkLoginAuthenticator {
 
 fn verify_zklogin_inputs_wrapper(
     params: ZkLoginCachingParams,
-    all_jwk: &im::HashMap<JwkId, JWK>,
+    all_jwk: &imbl::HashMap<JwkId, JWK>,
     env: &ZkLoginEnv,
 ) -> MySoResult<()> {
     if *env == ZkLoginEnv::Test {
         return verify_localnet_zklogin(&params, all_jwk);
     }
+    // MySo verifies the v1 zkLogin circuit only; fastcrypto's v2 circuit is not adopted.
     verify_zk_login(
         &params.inputs,
         params.max_epoch,
         &params.extended_pk_bytes,
         all_jwk,
         env,
+        ZkLoginCircuitMode::V1Only,
     )
     .map_err(|e| {
         MySoErrorKind::InvalidSignature {
@@ -258,7 +271,7 @@ fn verify_zklogin_inputs_wrapper(
 
 fn verify_localnet_zklogin(
     params: &ZkLoginCachingParams,
-    all_jwk: &im::HashMap<JwkId, JWK>,
+    all_jwk: &imbl::HashMap<JwkId, JWK>,
 ) -> MySoResult<()> {
     let iss = params.inputs.get_iss().to_string();
     let kid = params.inputs.get_kid().to_string();
@@ -274,7 +287,12 @@ fn verify_localnet_zklogin(
     })?;
     let public_input = params
         .inputs
-        .calculate_all_inputs_hash(&params.extended_pk_bytes, &modulus, params.max_epoch)
+        .calculate_all_inputs_hash(
+            &params.extended_pk_bytes,
+            &modulus,
+            params.max_epoch,
+            CircuitVersion::V1,
+        )
         .map_err(|e| {
             Into::<crate::error::MySoError>::into(MySoErrorKind::InvalidSignature {
                 error: e.to_string(),

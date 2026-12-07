@@ -29,6 +29,7 @@ pub struct BenchmarkContext {
     user_accounts: BTreeMap<MySoAddress, Account>,
     admin_account: Account,
     benchmark_component: Component,
+    verify_signatures: bool,
 }
 
 impl BenchmarkContext {
@@ -51,7 +52,12 @@ impl BenchmarkContext {
             num_accounts, total
         );
         let (mut user_accounts, genesis_gas_objects) =
-            batch_create_account_and_gas(num_accounts, gas_object_num_per_account).await;
+            batch_create_account_and_gas(
+                num_accounts,
+                gas_object_num_per_account,
+                workload.signature_scheme,
+            )
+            .await;
         assert_eq!(genesis_gas_objects.len() as u64, total);
         let (_, admin_account) = user_accounts.pop_last().unwrap();
 
@@ -63,6 +69,7 @@ impl BenchmarkContext {
             user_accounts,
             admin_account,
             benchmark_component,
+            verify_signatures: workload.verify_signatures,
         }
     }
 
@@ -77,7 +84,7 @@ impl BenchmarkContext {
             .publish_package(
                 publish_data,
                 self.admin_account.sender,
-                &self.admin_account.keypair,
+                &self.admin_account.signer,
                 gas_objects[0],
             )
             .await;
@@ -258,6 +265,11 @@ impl BenchmarkContext {
         if is_consensus_tx {
             // With shared objects, we must execute each transaction in order.
             for transaction in transactions {
+                let transaction = if self.verify_signatures {
+                    self.validator.verify_transaction(transaction)
+                } else {
+                    transaction
+                };
                 let key = transaction.key();
                 self.validator
                     .execute_transaction(
@@ -273,7 +285,13 @@ impl BenchmarkContext {
                 .map(|tx| {
                     let validator = self.validator();
                     let component = self.benchmark_component;
+                    let verify = self.verify_signatures;
                     tokio::spawn(async move {
+                        let tx = if verify {
+                            validator.verify_transaction(tx)
+                        } else {
+                            tx
+                        };
                         validator
                             .execute_transaction(
                                 tx,

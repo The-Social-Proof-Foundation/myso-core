@@ -8436,10 +8436,10 @@ type Query {
 	"""
 	Verify a signature is from the given `author`.
 	
-	Accepts plain key signatures (Ed25519, Secp256k1, Secp256r1), zkLogin signatures, and multisig
-	signatures whose members are plain keys or zkLogin. A multisig passes when its public key
-	hashes to `author` and its member signatures meet the threshold. Legacy multisig and passkey
-	signatures are refused.
+	Accepts plain key signatures (Ed25519, Secp256k1, Secp256r1, ML-DSA-65), zkLogin signatures,
+	and multisig signatures whose members are plain keys, ML-DSA-65 or zkLogin. A multisig passes
+	when its public key hashes to `author` and its member signatures meet the threshold. Legacy
+	multisig and passkey signatures are refused.
 	
 	Returns a `SignatureVerifyResult` where `success` is `true` and `error` is empty if the signature is valid. If the signature is invalid, `success` is `false` and `error` contains the relevant error message.
 	

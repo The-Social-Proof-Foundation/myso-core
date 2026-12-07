@@ -20,6 +20,11 @@ myso-storage.workspace = true
 myso-protocol-config.workspace = true
 
 async-trait.workspace = true
+fastcrypto.workspace = true
+fastcrypto-pq = { workspace = true, features = ["native"] }
+fastcrypto-zkp.workspace = true
+rand.workspace = true
+shared-crypto.workspace = true
 bcs.workspace = true
 clap.workspace = true
 futures.workspace = true

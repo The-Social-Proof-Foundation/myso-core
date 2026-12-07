@@ -9,8 +9,8 @@ use async_graphql::Enum;
 use async_graphql::SimpleObject;
 use fastcrypto_zkp::bn254::zk_login::JWK;
 use fastcrypto_zkp::bn254::zk_login::JwkId;
-use im::hashmap::Entry;
-use im::hashmap::HashMap;
+use imbl::hashmap::Entry;
+use imbl::hashmap::HashMap;
 use myso_types::MYSO_AUTHENTICATOR_STATE_ADDRESS;
 use myso_types::TypeTag;
 use myso_types::authenticator_state::ActiveJwk;
@@ -77,7 +77,8 @@ pub(crate) enum Error {
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub(crate) enum Accept {
     ZkLoginOnly,
-    /// zkLogin, plain key signatures, and multisig whose members are plain keys or zkLogin.
+    /// zkLogin, plain key signatures (including ML-DSA-65), and multisig whose members are plain
+    /// keys, ML-DSA-65 or zkLogin.
     Any,
 }
 
@@ -142,7 +143,9 @@ pub(crate) async fn verify_signature(
         config.max_epoch_upper_bound_delta,
         true,
         true,
-    );
+    )
+    // Every MySocial network accepts ML-DSA-65 accounts from protocol version 114.
+    .with_mldsa65_in_multisig(true);
 
     Ok(match intent_scope {
         SignatureIntentScope::TransactionData => verify(

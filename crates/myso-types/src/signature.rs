@@ -22,15 +22,20 @@ use fastcrypto::{
     error::FastCryptoError,
     traits::{EncodeDecodeBase64, ToFromBytes},
 };
+use fastcrypto_pq::mldsa65::{MLDSA65PublicKey, MLDSA65Signature};
 use fastcrypto_zkp::bn254::zk_login::{JWK, JwkId, OIDCProvider};
 use fastcrypto_zkp::bn254::zk_login_api::ZkLoginEnv;
-use im::hashmap::HashMap as ImHashMap;
+use imbl::hashmap::HashMap as ImHashMap;
 use schemars::JsonSchema;
 use serde::Serialize;
 use shared_crypto::intent::IntentMessage;
 use std::hash::Hash;
 use std::sync::Arc;
-#[derive(Default, Debug, Clone)]
+
+#[cfg(test)]
+#[path = "unit_tests/pq_authorization_tests.rs"]
+mod pq_authorization_tests;
+#[derive(Debug, Clone)]
 pub struct VerifyParams {
     // map from JwkId (iss, kid) => JWK
     pub oidc_provider_jwks: ImHashMap<JwkId, JWK>,
@@ -39,9 +44,38 @@ pub struct VerifyParams {
     pub verify_legacy_zklogin_address: bool,
     pub accept_zklogin_in_multisig: bool,
     pub accept_passkey_in_multisig: bool,
+    pub accept_mldsa65_in_multisig: bool,
     pub zklogin_max_epoch_upper_bound_delta: Option<u64>,
     pub additional_multisig_checks: bool,
     pub validate_zklogin_public_identifier: bool,
+    /// Post-quantum-only authorization: only ML-DSA-65 signatures (standalone, or upgraded
+    /// multisigs whose every member signature is ML-DSA-65) authorize. Validators set it
+    /// from the `require_pq_authorization` protocol flag.
+    pub require_pq_authorization: bool,
+}
+
+/// For verifiers with no protocol config, like keytool. Every bool flag is on,
+/// as on mainnet, plus ML-DSA-65, so a pass means the signature is valid, not that a network accepts the scheme.
+/// A zkLogin proof still cannot verify with these alone, since the JWK map is
+/// empty. Validators take the flags from the protocol config.
+impl Default for VerifyParams {
+    fn default() -> Self {
+        Self {
+            oidc_provider_jwks: Default::default(),
+            supported_providers: Default::default(),
+            zk_login_env: Default::default(),
+            verify_legacy_zklogin_address: true,
+            accept_zklogin_in_multisig: true,
+            accept_passkey_in_multisig: true,
+            accept_mldsa65_in_multisig: true,
+            // No bound: these callers may not have the current epoch.
+            zklogin_max_epoch_upper_bound_delta: None,
+            additional_multisig_checks: true,
+            validate_zklogin_public_identifier: true,
+            // Off: a pass here means the signature is valid, not that it is post-quantum.
+            require_pq_authorization: false,
+        }
+    }
 }
 
 impl VerifyParams {
@@ -63,10 +97,26 @@ impl VerifyParams {
             verify_legacy_zklogin_address,
             accept_zklogin_in_multisig,
             accept_passkey_in_multisig,
+            accept_mldsa65_in_multisig: false,
             zklogin_max_epoch_upper_bound_delta,
             additional_multisig_checks,
             validate_zklogin_public_identifier,
+            require_pq_authorization: false,
         }
+    }
+
+    /// Whether ML-DSA-65 signatures are accepted, standalone or as a multisig
+    /// member. Validators set it from the `mldsa65_auth` protocol flag.
+    pub fn with_mldsa65_in_multisig(mut self, accept: bool) -> Self {
+        self.accept_mldsa65_in_multisig = accept;
+        self
+    }
+
+    /// Whether only post-quantum signatures authorize. Validators set it from the
+    /// `require_pq_authorization` protocol flag.
+    pub fn with_require_pq_authorization(mut self, require: bool) -> Self {
+        self.require_pq_authorization = require;
+        self
     }
 }
 
@@ -112,8 +162,46 @@ impl GenericSignature {
         matches!(self, GenericSignature::PasskeyAuthenticator(_))
     }
 
+    pub fn is_mldsa65(&self) -> bool {
+        matches!(self, GenericSignature::Signature(s) if s.scheme() == SignatureScheme::MLDSA65)
+    }
+
     pub fn is_upgraded_multisig(&self) -> bool {
         matches!(self, GenericSignature::MultiSig(_))
+    }
+
+    /// The rule applied when `require_pq_authorization` is on: the signature authorizes with
+    /// ML-DSA-65 alone. A standalone signature must be ML-DSA-65. An upgraded multisig may list
+    /// classical members in its committee, but every member signature it carries must be
+    /// ML-DSA-65, so its threshold is met by post-quantum weight only. zkLogin, passkey and the
+    /// legacy multisig format never qualify. Returns the reason a signature is refused.
+    pub fn check_pq_authorization(&self) -> Result<(), &'static str> {
+        match self {
+            GenericSignature::Signature(_) if self.is_mldsa65() => Ok(()),
+            GenericSignature::Signature(_) => {
+                Err("only ML-DSA-65 signatures authorize transactions on this network")
+            }
+            GenericSignature::MultiSig(multisig) => {
+                if multisig
+                    .get_sigs()
+                    .iter()
+                    .all(|sig| matches!(sig, CompressedSignature::MLDSA65(_)))
+                {
+                    Ok(())
+                } else {
+                    Err("multisig member signatures must all be ML-DSA-65 on this network")
+                }
+            }
+            GenericSignature::MultiSigLegacy(_) => {
+                Err("the legacy multisig format cannot authorize transactions on this network")
+            }
+            GenericSignature::ZkLoginAuthenticator(_) => {
+                Err("zkLogin cannot authorize transactions on its own on this network")
+            }
+            GenericSignature::PasskeyAuthenticator(_) => {
+                Err("passkey signatures cannot authorize transactions on this network")
+            }
+        }
     }
 
     pub fn verify_authenticator<T>(
@@ -127,6 +215,12 @@ impl GenericSignature {
     where
         T: Serialize,
     {
+        if verify_params.require_pq_authorization {
+            self.check_pq_authorization()
+                .map_err(|error| MySoErrorKind::InvalidSignature {
+                    error: error.to_string(),
+                })?;
+        }
         self.verify_user_authenticator_epoch(
             epoch,
             verify_params.zklogin_max_epoch_upper_bound_delta,
@@ -157,6 +251,14 @@ impl GenericSignature {
                         })?)
                             .into(),
                     )),
+                    SignatureScheme::MLDSA65 => Ok(CompressedSignature::MLDSA65(Box::new(
+                        (&MLDSA65Signature::from_bytes(bytes).map_err(|_| {
+                            MySoErrorKind::InvalidSignature {
+                                error: "Cannot parse mldsa65 sig".to_string(),
+                            }
+                        })?)
+                            .into(),
+                    ))),
                     SignatureScheme::Secp256r1 | SignatureScheme::PasskeyAuthenticator => {
                         Ok(CompressedSignature::Secp256r1(
                             (&Secp256r1Signature::from_bytes(bytes).map_err(|_| {
@@ -208,6 +310,12 @@ impl GenericSignature {
                         })?)
                             .into(),
                     )),
+                    SignatureScheme::MLDSA65 => Ok(PublicKey::MLDSA65(Box::new(
+                        (&MLDSA65PublicKey::from_bytes(bytes).map_err(|_| {
+                            MySoErrorKind::KeyConversionError("Cannot parse mldsa65 pk".to_string())
+                        })?)
+                            .into(),
+                    ))),
                     SignatureScheme::Secp256r1 => Ok(PublicKey::Secp256r1(
                         (&Secp256r1PublicKey::from_bytes(bytes).map_err(|_| {
                             MySoErrorKind::KeyConversionError(
@@ -245,7 +353,8 @@ impl ToFromBytes for GenericSignature {
             Ok(x) => match x {
                 SignatureScheme::ED25519
                 | SignatureScheme::Secp256k1
-                | SignatureScheme::Secp256r1 => Ok(GenericSignature::Signature(
+                | SignatureScheme::Secp256r1
+                | SignatureScheme::MLDSA65 => Ok(GenericSignature::Signature(
                     Signature::from_bytes(bytes).map_err(|_| FastCryptoError::InvalidSignature)?,
                 )),
                 SignatureScheme::MultiSig => match MultiSig::from_bytes(bytes) {
@@ -326,12 +435,20 @@ impl AuthenticatorTrait for Signature {
         &self,
         value: &IntentMessage<T>,
         author: MySoAddress,
-        _aux_verify_data: &VerifyParams,
+        verify_params: &VerifyParams,
         _zklogin_inputs_cache: Arc<VerifiedDigestCache<ZKLoginInputsDigest>>,
     ) -> MySoResult
     where
         T: Serialize,
     {
+        // Same gate as the multisig member check, so the ML-DSA verifier never runs on a
+        // network that has not enabled the scheme. Fullnodes verify before `validity_check`.
+        if self.scheme() == SignatureScheme::MLDSA65 && !verify_params.accept_mldsa65_in_multisig {
+            return Err(MySoErrorKind::InvalidSignature {
+                error: "ML-DSA-65 signatures not supported".to_string(),
+            }
+            .into());
+        }
         self.verify_secure(value, author, self.scheme())
     }
 }

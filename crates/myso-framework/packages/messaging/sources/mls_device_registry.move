@@ -1,6 +1,7 @@
 /// MLS device registry (E2EE M6: certificate renewal).
 ///
-/// Anchors each messaging device's long-lived **authority key** (ed25519) to its account on-chain,
+/// Anchors each messaging device's long-lived **authority key** (ML-DSA-65, so it still authorizes
+/// once the network requires post-quantum signatures) to its account on-chain,
 /// so device certificates can be renewed by the device alone (no new zkLogin proof), verified by
 /// anyone at any time, and revoked.
 ///
@@ -43,7 +44,9 @@ const EKeyInUse: u64 = 7;
 // === Constants ===
 
 const MLS_DEVICE_REGISTRY_DERIVATION_KEY: vector<u8> = b"mls_device_registry";
-const ED25519_KEY_LENGTH: u64 = 32;
+const MLDSA65_KEY_LENGTH: u64 = 1952;
+/// MySo signature scheme flag of ML-DSA-65; the authority key's address is `blake2b256(flag || key)`.
+const MLDSA65_FLAG: u8 = 0x07;
 const MAX_DEVICE_ID_LENGTH: u64 = 128;
 /// After `rotate`, certificates under the previous key keep verifying this long (7 days).
 const ROTATION_GRACE_MS: u64 = 604_800_000;
@@ -64,7 +67,7 @@ public struct DeviceKey has copy, drop, store {
 }
 
 public struct DeviceRecord has copy, drop, store {
-    /// Current ed25519 authority public key (32 bytes).
+    /// Current ML-DSA-65 authority public key (1952 bytes).
     authority_key: vector<u8>,
     /// Key replaced by the last rotation (empty if never rotated).
     previous_key: vector<u8>,
@@ -121,15 +124,15 @@ public(package) fun derivation_key(): String {
 
 // === Helpers ===
 
-/// The MySo address of an ed25519 public key: `blake2b256(0x00 || key)`.
+/// The MySo address of an ML-DSA-65 public key: `blake2b256(0x07 || key)`.
 public fun authority_address(key: &vector<u8>): address {
-    let mut bytes = vector[0u8];
+    let mut bytes = vector[MLDSA65_FLAG];
     bytes.append(*key);
     address::from_bytes(hash::blake2b256(&bytes))
 }
 
 fun assert_key(key: &vector<u8>) {
-    assert!(key.length() == ED25519_KEY_LENGTH, EBadKeyLength);
+    assert!(key.length() == MLDSA65_KEY_LENGTH, EBadKeyLength);
 }
 
 fun assert_device_id(device_id: &String) {

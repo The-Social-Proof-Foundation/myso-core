@@ -16,7 +16,8 @@ async fn main() {
 
     let args = Command::parse();
     run_benchmark(
-        Workload::new(args.tx_count, args.workload),
+        Workload::new(args.tx_count, args.workload)
+            .with_signatures(args.signature_scheme, args.verify_signatures),
         args.component,
         args.checkpoint_size,
         args.print_sample_tx,

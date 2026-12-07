@@ -13,6 +13,7 @@ use fastcrypto::{
     secp256k1::{Secp256k1KeyPair, Secp256k1PrivateKey},
     traits::{KeyPair, ToFromBytes},
 };
+use fastcrypto_pq::slip10::derive_mldsa65_keypair;
 use myso_types::{
     base_types::MySoAddress,
     crypto::{MySoKeyPair, SignatureScheme},
@@ -24,10 +25,31 @@ pub const DERIVATION_PATH_COIN_TYPE: u32 = 6976;
 pub const DERVIATION_PATH_PURPOSE_ED25519: u32 = 44;
 pub const DERVIATION_PATH_PURPOSE_SECP256K1: u32 = 54;
 pub const DERVIATION_PATH_PURPOSE_SECP256R1: u32 = 74;
+pub const DERVIATION_PATH_PURPOSE_MLDSA65: u32 = 94;
+
+/// Scheme for new account keys when the user doesn't pick one. ML-DSA-65 keys keep
+/// authorizing after `require_pq_authorization` is enabled; classical keys do not.
+pub const DEFAULT_ACCOUNT_KEY_SCHEME: SignatureScheme = SignatureScheme::MLDSA65;
+
+/// Warning to show when a new account key uses a classical scheme.
+pub fn classical_account_key_warning(scheme: SignatureScheme) -> Option<&'static str> {
+    match scheme {
+        SignatureScheme::ED25519 | SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => {
+            Some(
+                "Warning: this is a classical (non-post-quantum) key. Once the network enables \
+                 post-quantum-only authorization it can no longer authorize transactions. Use \
+                 mldsa65, or add an ML-DSA-65 address alias for this address before then.",
+            )
+        }
+        _ => None,
+    }
+}
 
 /// Ed25519 follows SLIP-0010 using hardened path: m/44'/6976'/0'/0'/{index}'
 /// Secp256k1 follows BIP-32/44 using path where the first 3 levels are hardened: m/54'/6976'/0'/0/{index}
 /// Secp256r1 follows BIP-32/44 using path where the first 3 levels are hardened: m/74'/6976'/0'/0/{index}
+/// ML-DSA-65 follows SLIP-0010 using hardened path: m/94'/6976'/0'/0'/{index}', with the
+/// "ML-DSA-65 seed" master key; the derived node secret is the FIPS 204 keygen seed.
 /// Note that the purpose node is used to distinguish signature schemes.
 pub fn derive_key_pair_from_path(
     seed: &[u8],
@@ -61,6 +83,12 @@ pub fn derive_key_pair_from_path(
                     .map_err(|e| MySoErrorKind::SignatureKeyGenError(e.to_string()))?,
             );
             Ok((kp.public().into(), MySoKeyPair::Secp256r1(kp)))
+        }
+        SignatureScheme::MLDSA65 => {
+            let indexes = path.into_iter().map(|i| i.into()).collect::<Vec<_>>();
+            let kp = derive_mldsa65_keypair(seed, &indexes)
+                .map_err(|e| MySoErrorKind::SignatureKeyGenError(e.to_string()))?;
+            Ok((kp.public().into(), MySoKeyPair::MLDSA65(kp)))
         }
         SignatureScheme::BLS12381
         | SignatureScheme::MultiSig
@@ -169,6 +197,39 @@ pub fn validate_path(
                 }
                 None => Ok(format!(
                     "m/{DERVIATION_PATH_PURPOSE_SECP256R1}'/{DERIVATION_PATH_COIN_TYPE}'/0'/0/0"
+                )
+                .parse()
+                .map_err(|_| {
+                    MySoErrorKind::SignatureKeyGenError("Cannot parse path".to_string())
+                })?),
+            }
+        }
+        SignatureScheme::MLDSA65 => {
+            match path {
+                Some(p) => {
+                    // The derivation path must be hardened at all levels with purpose = 94, coin_type = 6976
+                    if let &[purpose, coin_type, account, change, address] = p.as_ref() {
+                        if Some(purpose)
+                            == ChildNumber::new(DERVIATION_PATH_PURPOSE_MLDSA65, true).ok()
+                            && Some(coin_type)
+                                == ChildNumber::new(DERIVATION_PATH_COIN_TYPE, true).ok()
+                            && account.is_hardened()
+                            && change.is_hardened()
+                            && address.is_hardened()
+                        {
+                            Ok(p)
+                        } else {
+                            Err(
+                                MySoErrorKind::SignatureKeyGenError("Invalid path".to_string())
+                                    .into(),
+                            )
+                        }
+                    } else {
+                        Err(MySoErrorKind::SignatureKeyGenError("Invalid path".to_string()).into())
+                    }
+                }
+                None => Ok(format!(
+                    "m/{DERVIATION_PATH_PURPOSE_MLDSA65}'/{DERIVATION_PATH_COIN_TYPE}'/0'/0'/0'"
                 )
                 .parse()
                 .map_err(|_| {

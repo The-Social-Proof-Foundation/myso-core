@@ -21,6 +21,7 @@ use crate::schema::tx_balance_changes;
 use crate::schema::tx_calls;
 use crate::schema::tx_digests;
 use crate::schema::tx_kinds;
+use crate::schema::tx_signers;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum BalanceChange {
@@ -99,6 +100,18 @@ pub struct StoredTxDigest {
 pub enum StoredKind {
     SystemTransaction = 0,
     ProgrammableTransaction = 1,
+}
+
+/// One required signer of a user transaction and how it was authorized (see the `tx_signers`
+/// migration).
+#[derive(Insertable, Debug, Clone, FieldCount, Queryable)]
+#[diesel(table_name = tx_signers)]
+pub struct StoredTxSigner {
+    pub signer: Vec<u8>,
+    pub tx_sequence_number: i64,
+    pub authorizer: Vec<u8>,
+    pub scheme: i16,
+    pub pq_ready: bool,
 }
 
 #[derive(Insertable, Debug, Clone, FieldCount, Queryable)]

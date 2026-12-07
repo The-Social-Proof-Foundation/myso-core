@@ -98,6 +98,9 @@ fn verify_signature(
                 myso_sdk_types::SimpleSignature::Secp256r1 { public_key, .. } => {
                     [Some(public_key.derive_address()), None]
                 }
+                myso_sdk_types::SimpleSignature::MlDsa65 { public_key, .. } => {
+                    [Some(public_key.derive_address()), None]
+                }
                 _ => {
                     return Err(RpcError::new(
                         tonic::Code::Internal,

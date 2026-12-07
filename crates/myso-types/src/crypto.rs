@@ -36,6 +36,10 @@ pub use fastcrypto::traits::{
     AggregateAuthenticator, Authenticator, EncodeDecodeBase64, SigningKey, ToFromBytes,
     VerifyingKey,
 };
+use fastcrypto_pq::mldsa65::{
+    MLDSA65KeyPair, MLDSA65PublicKey, MLDSA65PublicKeyAsBytes, MLDSA65Signature,
+    MLDSA65SignatureAsBytes,
+};
 use fastcrypto_zkp::bn254::zk_login::ZkLoginInputs;
 use fastcrypto_zkp::zk_login_utils::Bn254FrElement;
 use rand::SeedableRng;
@@ -44,7 +48,7 @@ use roaring::RoaringBitmap;
 use schemars::JsonSchema;
 use serde::ser::Serializer;
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_with::{Bytes, serde_as};
+use serde_with::{Bytes, DeserializeAs, serde_as};
 use shared_crypto::intent::{Intent, IntentMessage, IntentScope};
 use std::collections::BTreeMap;
 use std::fmt::Debug;
@@ -129,7 +133,7 @@ pub fn verify_proof_of_possession(
 //
 // * The following section defines the keypairs that are used by
 // * accounts to interact with MySo.
-// * Currently we support eddsa and ecdsa on MySo.
+// * Currently we support eddsa, ecdsa and ML-DSA-65 on MySo.
 //
 
 #[allow(clippy::large_enum_variant)]
@@ -138,6 +142,7 @@ pub enum MySoKeyPair {
     Ed25519(Ed25519KeyPair),
     Secp256k1(Secp256k1KeyPair),
     Secp256r1(Secp256r1KeyPair),
+    MLDSA65(MLDSA65KeyPair),
 }
 
 impl MySoKeyPair {
@@ -146,6 +151,7 @@ impl MySoKeyPair {
             MySoKeyPair::Ed25519(kp) => PublicKey::Ed25519(kp.public().into()),
             MySoKeyPair::Secp256k1(kp) => PublicKey::Secp256k1(kp.public().into()),
             MySoKeyPair::Secp256r1(kp) => PublicKey::Secp256r1(kp.public().into()),
+            MySoKeyPair::MLDSA65(kp) => PublicKey::MLDSA65(Box::new(kp.public().into())),
         }
     }
 
@@ -154,6 +160,7 @@ impl MySoKeyPair {
             MySoKeyPair::Ed25519(kp) => kp.copy().into(),
             MySoKeyPair::Secp256k1(kp) => kp.copy().into(),
             MySoKeyPair::Secp256r1(kp) => kp.copy().into(),
+            MySoKeyPair::MLDSA65(kp) => kp.copy().into(),
         }
     }
 }
@@ -164,6 +171,7 @@ impl Signer<Signature> for MySoKeyPair {
             MySoKeyPair::Ed25519(kp) => kp.sign(msg),
             MySoKeyPair::Secp256k1(kp) => kp.sign(msg),
             MySoKeyPair::Secp256r1(kp) => kp.sign(msg),
+            MySoKeyPair::MLDSA65(kp) => kp.sign(msg),
         }
     }
 }
@@ -193,6 +201,10 @@ impl MySoKeyPair {
             MySoKeyPair::Secp256r1(kp) => {
                 bytes.extend_from_slice(kp.as_bytes());
             }
+            // as_bytes is the 32-byte FIPS 204 seed, so the blob keeps the flag || privkey shape.
+            MySoKeyPair::MLDSA65(kp) => {
+                bytes.extend_from_slice(kp.as_bytes());
+            }
         }
         bytes
     }
@@ -214,6 +226,10 @@ impl MySoKeyPair {
                         bytes.get(1..).ok_or_else(|| eyre!("Invalid length"))?,
                     )?))
                 }
+                // Only the 32-byte seed is accepted; the expanded key is re-derived from it.
+                SignatureScheme::MLDSA65 => Ok(MySoKeyPair::MLDSA65(MLDSA65KeyPair::from_bytes(
+                    bytes.get(1..).ok_or_else(|| eyre!("Invalid length"))?,
+                )?)),
                 _ => Err(eyre!("Invalid flag byte")),
             },
             _ => Err(eyre!("Invalid bytes")),
@@ -225,6 +241,7 @@ impl MySoKeyPair {
             MySoKeyPair::Ed25519(kp) => kp.as_bytes().to_vec(),
             MySoKeyPair::Secp256k1(kp) => kp.as_bytes().to_vec(),
             MySoKeyPair::Secp256r1(kp) => kp.as_bytes().to_vec(),
+            MySoKeyPair::MLDSA65(kp) => kp.as_bytes().to_vec(),
         }
     }
 
@@ -268,6 +285,11 @@ pub enum PublicKey {
     Secp256r1(Secp256r1PublicKeyAsBytes),
     ZkLogin(ZkLoginPublicIdentifier),
     Passkey(Secp256r1PublicKeyAsBytes),
+    // Boxed because the 1,952-byte pk; Box is transparent to BCS.
+    // Schema-only skip (serde unaffected): keeps the generated openrpc spec
+    // unchanged, since deprecated JSON-RPC will never serve ML-DSA.
+    #[schemars(skip)]
+    MLDSA65(Box<MLDSA65PublicKeyAsBytes>),
 }
 
 /// A wrapper struct to retrofit in [enum PublicKey] for zkLogin.
@@ -338,6 +360,7 @@ impl AsRef<[u8]> for PublicKey {
             PublicKey::Secp256r1(pk) => &pk.0,
             PublicKey::ZkLogin(z) => &z.0,
             PublicKey::Passkey(pk) => &pk.0,
+            PublicKey::MLDSA65(pk) => &pk.0,
         }
     }
 }
@@ -375,6 +398,11 @@ impl EncodeDecodeBase64 for PublicKey {
                         FastCryptoError::InputLengthWrong(Secp256r1PublicKey::LENGTH + 1),
                     )?)?;
                     Ok(PublicKey::Passkey((&pk).into()))
+                } else if x == &SignatureScheme::MLDSA65.flag() {
+                    let pk = MLDSA65PublicKey::from_bytes(bytes.get(1..).ok_or(
+                        FastCryptoError::InputLengthWrong(MLDSA65PublicKey::LENGTH + 1),
+                    )?)?;
+                    Ok(PublicKey::MLDSA65(Box::new((&pk).into())))
                 } else {
                     Err(FastCryptoError::InvalidInput)
                 }
@@ -406,6 +434,9 @@ impl PublicKey {
             SignatureScheme::PasskeyAuthenticator => Ok(PublicKey::Passkey(
                 (&Secp256r1PublicKey::from_bytes(key_bytes)?).into(),
             )),
+            SignatureScheme::MLDSA65 => Ok(PublicKey::MLDSA65(Box::new(
+                (&MLDSA65PublicKey::from_bytes(key_bytes)?).into(),
+            ))),
             _ => Err(eyre!("Unsupported curve")),
         }
     }
@@ -417,6 +448,7 @@ impl PublicKey {
             PublicKey::Secp256r1(_) => Secp256r1MySoSignature::SCHEME,
             PublicKey::ZkLogin(_) => SignatureScheme::ZkLoginAuthenticator,
             PublicKey::Passkey(_) => SignatureScheme::PasskeyAuthenticator,
+            PublicKey::MLDSA65(_) => MLDSA65MySoSignature::SCHEME,
         }
     }
 
@@ -723,6 +755,9 @@ pub enum Signature {
     Ed25519MySoSignature,
     Secp256k1MySoSignature,
     Secp256r1MySoSignature,
+    // Schema-only skip: see `PublicKey::MLDSA65`.
+    #[schemars(skip)]
+    MLDSA65MySoSignature,
 }
 
 impl Serialize for Signature {
@@ -787,6 +822,7 @@ impl AsRef<[u8]> for Signature {
             Signature::Ed25519MySoSignature(sig) => sig.as_ref(),
             Signature::Secp256k1MySoSignature(sig) => sig.as_ref(),
             Signature::Secp256r1MySoSignature(sig) => sig.as_ref(),
+            Signature::MLDSA65MySoSignature(sig) => sig.as_ref(),
         }
     }
 }
@@ -796,6 +832,7 @@ impl AsMut<[u8]> for Signature {
             Signature::Ed25519MySoSignature(sig) => sig.as_mut(),
             Signature::Secp256k1MySoSignature(sig) => sig.as_mut(),
             Signature::Secp256r1MySoSignature(sig) => sig.as_mut(),
+            Signature::MLDSA65MySoSignature(sig) => sig.as_mut(),
         }
     }
 }
@@ -810,6 +847,8 @@ impl ToFromBytes for Signature {
                     Ok(<Secp256k1MySoSignature as ToFromBytes>::from_bytes(bytes)?.into())
                 } else if x == &Secp256r1MySoSignature::SCHEME.flag() {
                     Ok(<Secp256r1MySoSignature as ToFromBytes>::from_bytes(bytes)?.into())
+                } else if x == &MLDSA65MySoSignature::SCHEME.flag() {
+                    Ok(<MLDSA65MySoSignature as ToFromBytes>::from_bytes(bytes)?.into())
                 } else {
                     Err(FastCryptoError::InvalidInput)
                 }
@@ -955,6 +994,90 @@ impl ToFromBytes for Secp256r1MySoSignature {
 impl Signer<Signature> for Secp256r1KeyPair {
     fn sign(&self, msg: &[u8]) -> Signature {
         Secp256r1MySoSignature::new(self, msg).into()
+    }
+}
+
+//
+// ML-DSA-65 MySo Signature port
+//
+/// An ML-DSA-65 (FIPS 204) user signature, encoded as `flag || signature || public key`.
+///
+/// Like the other schemes, it signs the Blake2b-256 digest of the intent message, and the FIPS 204
+/// context string is empty: the intent is what separates MySo's domains. An ML-DSA-65 key used for
+/// MySo must therefore not sign for any other protocol, since a signature it makes there could be
+/// valid on MySo.
+// Boxed: the 5,262-byte envelope would otherwise dominate every enum carrying a `Signature`.
+#[derive(Clone, Debug, JsonSchema, PartialEq, Eq, Hash)]
+pub struct MLDSA65MySoSignature(
+    #[schemars(with = "Base64")] Box<[u8; MLDSA65PublicKey::LENGTH + MLDSA65Signature::LENGTH + 1]>,
+);
+
+impl AsRef<[u8]> for MLDSA65MySoSignature {
+    fn as_ref(&self) -> &[u8] {
+        &self.0[..]
+    }
+}
+
+impl AsMut<[u8]> for MLDSA65MySoSignature {
+    fn as_mut(&mut self) -> &mut [u8] {
+        &mut self.0[..]
+    }
+}
+
+impl Serialize for MLDSA65MySoSignature {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        if serializer.is_human_readable() {
+            serializer.serialize_str(&Base64::encode(self.as_ref()))
+        } else {
+            serializer.serialize_bytes(self.as_ref())
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for MLDSA65MySoSignature {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        use serde::de::Error;
+        let bytes = if deserializer.is_human_readable() {
+            let s = String::deserialize(deserializer)?;
+            Base64::decode(&s).map_err(|e| Error::custom(e.to_string()))?
+        } else {
+            Bytes::deserialize_as(deserializer)?
+        };
+        Self::from_bytes(&bytes).map_err(|e| Error::custom(e.to_string()))
+    }
+}
+
+impl MySoSignatureInner for MLDSA65MySoSignature {
+    type Sig = MLDSA65Signature;
+    type PubKey = MLDSA65PublicKey;
+    type KeyPair = MLDSA65KeyPair;
+    const LENGTH: usize = MLDSA65PublicKey::LENGTH + MLDSA65Signature::LENGTH + 1;
+}
+
+impl MySoPublicKey for MLDSA65PublicKey {
+    const SIGNATURE_SCHEME: SignatureScheme = SignatureScheme::MLDSA65;
+}
+
+impl ToFromBytes for MLDSA65MySoSignature {
+    fn from_bytes(bytes: &[u8]) -> Result<Self, FastCryptoError> {
+        if bytes.len() != Self::LENGTH {
+            return Err(FastCryptoError::InputLengthWrong(Self::LENGTH));
+        }
+        let mut sig_bytes = Box::new([0; Self::LENGTH]);
+        sig_bytes.copy_from_slice(bytes);
+        Ok(Self(sig_bytes))
+    }
+}
+
+impl Signer<Signature> for MLDSA65KeyPair {
+    fn sign(&self, msg: &[u8]) -> Signature {
+        MLDSA65MySoSignature::new(self, msg).into()
     }
 }
 
@@ -1721,6 +1844,7 @@ pub enum SignatureScheme {
     MultiSig,
     ZkLoginAuthenticator,
     PasskeyAuthenticator,
+    MLDSA65,
 }
 
 impl SignatureScheme {
@@ -1733,6 +1857,7 @@ impl SignatureScheme {
             SignatureScheme::BLS12381 => 0x04, // This is currently not supported for user MySo Address.
             SignatureScheme::ZkLoginAuthenticator => 0x05,
             SignatureScheme::PasskeyAuthenticator => 0x06,
+            SignatureScheme::MLDSA65 => 0x07,
         }
     }
 
@@ -1752,6 +1877,7 @@ impl SignatureScheme {
             0x04 => Ok(SignatureScheme::BLS12381),
             0x05 => Ok(SignatureScheme::ZkLoginAuthenticator),
             0x06 => Ok(SignatureScheme::PasskeyAuthenticator),
+            0x07 => Ok(SignatureScheme::MLDSA65),
             _ => Err(MySoErrorKind::KeyConversionError("Invalid key scheme".to_string()).into()),
         }
     }
@@ -1764,6 +1890,9 @@ pub enum CompressedSignature {
     Secp256r1(Secp256r1SignatureAsBytes),
     ZkLogin(ZkLoginAuthenticatorAsBytes),
     Passkey(PasskeyAuthenticatorAsBytes),
+    // Boxed and schema-skipped for the same reasons as `PublicKey::MLDSA65`.
+    #[schemars(skip)]
+    MLDSA65(Box<MLDSA65SignatureAsBytes>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
@@ -1780,6 +1909,7 @@ impl AsRef<[u8]> for CompressedSignature {
             CompressedSignature::Secp256r1(sig) => &sig.0,
             CompressedSignature::ZkLogin(sig) => &sig.0,
             CompressedSignature::Passkey(sig) => &sig.0,
+            CompressedSignature::MLDSA65(sig) => &sig.0,
         }
     }
 }
@@ -1808,10 +1938,10 @@ impl FromStr for GenericSignature {
 //
 // Types for randomness generation
 //
-pub type RandomnessSignature = fastcrypto_tbls::types::Signature;
-pub type RandomnessPartialSignature = fastcrypto_tbls::tbls::PartialSignature<RandomnessSignature>;
+pub type RandomnessSignature = fastcrypto_threshold::types::Signature;
+pub type RandomnessPartialSignature = fastcrypto_threshold::tbls::PartialSignature<RandomnessSignature>;
 pub type RandomnessPrivateKey =
-    fastcrypto_tbls::ecies_v1::PrivateKey<fastcrypto::groups::bls12381::G2Element>;
+    fastcrypto_threshold::ecies_v1::PrivateKey<fastcrypto::groups::bls12381::G2Element>;
 
 /// Round number of generated randomness.
 #[derive(Clone, Copy, Hash, Serialize, Deserialize, Debug, PartialEq, Eq, PartialOrd, Ord)]
