@@ -30,6 +30,10 @@ All public entry points are in the <code><a href="../messaging/messaging.md#mess
 -  [Function `remove_metadata`](#messaging_group_manager_remove_metadata)
 -  [Function `borrow_metadata`](#messaging_group_manager_borrow_metadata)
 -  [Function `borrow_metadata_mut`](#messaging_group_manager_borrow_metadata_mut)
+-  [Function `add_field`](#messaging_group_manager_add_field)
+-  [Function `has_field`](#messaging_group_manager_has_field)
+-  [Function `borrow_field`](#messaging_group_manager_borrow_field)
+-  [Function `borrow_field_mut`](#messaging_group_manager_borrow_field_mut)
 
 
 <pre><code><b>use</b> <a href="../messaging/metadata.md#messaging_metadata">messaging::metadata</a>;
@@ -321,6 +325,123 @@ Used by messaging.move to expose field-level setters with permission checks.
 ): &<b>mut</b> Metadata {
     <b>let</b> uid = group.object_uid_mut&lt;T&gt;(&self.id);
     dynamic_field::borrow_mut(uid, <a href="../messaging/metadata.md#messaging_metadata_key">metadata::key</a>())
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_group_manager_add_field"></a>
+
+## Function `add_field`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_add_field">add_field</a>&lt;T: drop, K: <b>copy</b>, drop, store, V: store&gt;(self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">messaging::group_manager::GroupManager</a>, group: &<b>mut</b> <a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;T&gt;, key: K, value: V)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_add_field">add_field</a>&lt;T: drop, K: <b>copy</b> + drop + store, V: store&gt;(
+    self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">GroupManager</a>,
+    group: &<b>mut</b> PermissionedGroup&lt;T&gt;,
+    key: K,
+    value: V,
+) {
+    <b>let</b> uid = group.object_uid_mut&lt;T&gt;(&self.id);
+    dynamic_field::add(uid, key, value);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_group_manager_has_field"></a>
+
+## Function `has_field`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_has_field">has_field</a>&lt;T: drop, K: <b>copy</b>, drop, store&gt;(self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">messaging::group_manager::GroupManager</a>, group: &<a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;T&gt;, key: K): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_has_field">has_field</a>&lt;T: drop, K: <b>copy</b> + drop + store&gt;(
+    self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">GroupManager</a>,
+    group: &PermissionedGroup&lt;T&gt;,
+    key: K,
+): bool {
+    <b>let</b> uid = group.object_uid&lt;T&gt;(&self.id);
+    dynamic_field::exists_(uid, key)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_group_manager_borrow_field"></a>
+
+## Function `borrow_field`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_borrow_field">borrow_field</a>&lt;T: drop, K: <b>copy</b>, drop, store, V: store&gt;(self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">messaging::group_manager::GroupManager</a>, group: &<a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;T&gt;, key: K): &V
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_borrow_field">borrow_field</a>&lt;T: drop, K: <b>copy</b> + drop + store, V: store&gt;(
+    self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">GroupManager</a>,
+    group: &PermissionedGroup&lt;T&gt;,
+    key: K,
+): &V {
+    <b>let</b> uid = group.object_uid&lt;T&gt;(&self.id);
+    dynamic_field::borrow(uid, key)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_group_manager_borrow_field_mut"></a>
+
+## Function `borrow_field_mut`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_borrow_field_mut">borrow_field_mut</a>&lt;T: drop, K: <b>copy</b>, drop, store, V: store&gt;(self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">messaging::group_manager::GroupManager</a>, group: &<b>mut</b> <a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;T&gt;, key: K): &<b>mut</b> V
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_manager.md#messaging_group_manager_borrow_field_mut">borrow_field_mut</a>&lt;T: drop, K: <b>copy</b> + drop + store, V: store&gt;(
+    self: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">GroupManager</a>,
+    group: &<b>mut</b> PermissionedGroup&lt;T&gt;,
+    key: K,
+): &<b>mut</b> V {
+    <b>let</b> uid = group.object_uid_mut&lt;T&gt;(&self.id);
+    dynamic_field::borrow_mut(uid, key)
 }
 </code></pre>
 

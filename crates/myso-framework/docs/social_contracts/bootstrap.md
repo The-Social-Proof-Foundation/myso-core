@@ -256,10 +256,9 @@ Creates and transfers all admin capabilities to caller, then seals the bootstrap
     transfer::public_transfer(<a href="../social_contracts/bootstrap.md#social_contracts_bootstrap_create_messaging_admin_cap">create_messaging_admin_cap</a>(ctx), admin);
     transfer::public_transfer(coin::create_coin_creation_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
     transfer::public_transfer(package::create_package_publishing_admin_cap_for_bootstrap(bootstrap_key, ctx), admin);
-    transfer::public_transfer(
-        ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx),
-        admin,
-    );
+    <b>let</b> orderbook_admin_cap = ob_registry::create_orderbook_admin_cap_for_bootstrap(bootstrap_key, ctx);
+    ob_registry::init_balance_manager_map(registry, &orderbook_admin_cap, ctx);
+    transfer::public_transfer(orderbook_admin_cap, admin);
     // Seal the <a href="../social_contracts/bootstrap.md#social_contracts_bootstrap">bootstrap</a> key permanently (prevents any future <a href="../social_contracts/bootstrap.md#social_contracts_bootstrap">bootstrap</a> attempts)
     bootstrap_key::finalize_bootstrap(bootstrap_key);
 }

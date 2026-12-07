@@ -80,6 +80,10 @@ Messaging-specific:
 -  [Function `leave`](#messaging_messaging_leave)
     -  [Parameters](#@Parameters_11)
     -  [Aborts](#@Aborts_12)
+-  [Function `new_public_group`](#messaging_messaging_new_public_group)
+-  [Function `new_public_group_inner`](#messaging_messaging_new_public_group_inner)
+-  [Function `namespace_uid`](#messaging_messaging_namespace_uid)
+-  [Function `namespace_uid_mut`](#messaging_messaging_namespace_uid_mut)
 -  [Function `archive_group`](#messaging_messaging_archive_group)
     -  [Aborts](#@Aborts_13)
     -  [Note](#@Note_14)
@@ -771,6 +775,15 @@ The caller, task, or group does not satisfy the private task-room binding rules.
 
 
 <pre><code><b>const</b> <a href="../messaging/messaging.md#messaging_messaging_CONVERSATION_KIND_DM">CONVERSATION_KIND_DM</a>: vector&lt;u8&gt; = vector[100, 109];
+</code></pre>
+
+
+
+<a name="messaging_messaging_CONVERSATION_KIND_PUBLIC"></a>
+
+
+
+<pre><code><b>const</b> <a href="../messaging/messaging.md#messaging_messaging_CONVERSATION_KIND_PUBLIC">CONVERSATION_KIND_PUBLIC</a>: vector&lt;u8&gt; = vector[112, 117, 98, 108, 105, 99];
 </code></pre>
 
 
@@ -1832,6 +1845,146 @@ cannot distinguish human from actor-object holders.
         <a href="../messaging/messaging.md#messaging_messaging_EPermissionsAdminCannotLeave">EPermissionsAdminCannotLeave</a>,
     );
     <a href="../messaging/group_leaver.md#messaging_group_leaver_leave">group_leaver::leave</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_messaging_new_public_group"></a>
+
+## Function `new_public_group`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_new_public_group">new_public_group</a>(<a href="../messaging/version.md#messaging_version">version</a>: &<a href="../messaging/version.md#messaging_version_Version">messaging::version::Version</a>, namespace: &<b>mut</b> <a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">messaging::messaging::MessagingNamespace</a>, <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">messaging::group_manager::GroupManager</a>, creator_memory_account: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryAccount">social_contracts::memory::MemoryAccount</a>, name: <a href="../std/string.md#std_string_String">std::string::String</a>, uuid: <a href="../std/string.md#std_string_String">std::string::String</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">messaging::messaging::Messaging</a>&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_new_public_group">new_public_group</a>(
+    <a href="../messaging/version.md#messaging_version">version</a>: &Version,
+    namespace: &<b>mut</b> <a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">MessagingNamespace</a>,
+    <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>: &GroupManager,
+    creator_memory_account: &MemoryAccount,
+    name: String,
+    uuid: String,
+    ctx: &<b>mut</b> TxContext,
+): PermissionedGroup&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt; {
+    <a href="../messaging/messaging.md#messaging_messaging_assert_human_group_creator">assert_human_group_creator</a>(creator_memory_account, ctx);
+    <a href="../messaging/messaging.md#messaging_messaging_new_public_group_inner">new_public_group_inner</a>(<a href="../messaging/version.md#messaging_version">version</a>, namespace, <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, name, uuid, ctx)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_messaging_new_public_group_inner"></a>
+
+## Function `new_public_group_inner`
+
+
+
+<pre><code><b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_new_public_group_inner">new_public_group_inner</a>(<a href="../messaging/version.md#messaging_version">version</a>: &<a href="../messaging/version.md#messaging_version_Version">messaging::version::Version</a>, namespace: &<b>mut</b> <a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">messaging::messaging::MessagingNamespace</a>, <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">messaging::group_manager::GroupManager</a>, name: <a href="../std/string.md#std_string_String">std::string::String</a>, uuid: <a href="../std/string.md#std_string_String">std::string::String</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>): <a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">messaging::messaging::Messaging</a>&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_new_public_group_inner">new_public_group_inner</a>(
+    <a href="../messaging/version.md#messaging_version">version</a>: &Version,
+    namespace: &<b>mut</b> <a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">MessagingNamespace</a>,
+    <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>: &GroupManager,
+    name: String,
+    uuid: String,
+    ctx: &<b>mut</b> TxContext,
+): PermissionedGroup&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt; {
+    <a href="../messaging/version.md#messaging_version">version</a>.validate_version();
+    <b>let</b> creator = ctx.sender();
+    <b>let</b> <b>mut</b> group: PermissionedGroup&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt; = permissioned_group::new_derived&lt;
+        <a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>,
+        <a href="../messaging/encryption_history.md#messaging_encryption_history_PermissionedGroupTag">encryption_history::PermissionedGroupTag</a>,
+    &gt;(
+        <a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>(),
+        &<b>mut</b> namespace.id,
+        <a href="../messaging/encryption_history.md#messaging_encryption_history_permissions_group_tag">encryption_history::permissions_group_tag</a>(uuid),
+        ctx,
+    );
+    <a href="../messaging/messaging.md#messaging_messaging_grant_all_messaging_permissions">grant_all_messaging_permissions</a>(&<b>mut</b> group, creator, ctx);
+    <b>let</b> group_leaver_address = derived_object::derive_address(
+        object::id(namespace),
+        <a href="../messaging/group_leaver.md#messaging_group_leaver_derivation_key">group_leaver::derivation_key</a>(),
+    );
+    group.grant_permission&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>, PermissionsAdmin&gt;(group_leaver_address, ctx);
+    group.grant_permission&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>, ExtensionPermissionsAdmin&gt;(group_leaver_address, ctx);
+    group.grant_permission&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>, ObjectAdmin&gt;(
+        object::id(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>).to_address(),
+        ctx,
+    );
+    <b>let</b> <b>mut</b> m = <a href="../messaging/metadata.md#messaging_metadata_new">metadata::new</a>(name, uuid, creator);
+    m.insert_data(
+        string::utf8(<a href="../messaging/messaging.md#messaging_messaging_CONVERSATION_KIND_KEY">CONVERSATION_KIND_KEY</a>),
+        string::utf8(<a href="../messaging/messaging.md#messaging_messaging_CONVERSATION_KIND_PUBLIC">CONVERSATION_KIND_PUBLIC</a>),
+    );
+    <a href="../messaging/group_manager.md#messaging_group_manager_attach_metadata">group_manager::attach_metadata</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt;(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, &<b>mut</b> group, m);
+    group
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_messaging_namespace_uid"></a>
+
+## Function `namespace_uid`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_namespace_uid">namespace_uid</a>(namespace: &<a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">messaging::messaging::MessagingNamespace</a>): &<a href="../myso/object.md#myso_object_UID">myso::object::UID</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_namespace_uid">namespace_uid</a>(namespace: &<a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">MessagingNamespace</a>): &UID {
+    &namespace.id
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_messaging_namespace_uid_mut"></a>
+
+## Function `namespace_uid_mut`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_namespace_uid_mut">namespace_uid_mut</a>(namespace: &<b>mut</b> <a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">messaging::messaging::MessagingNamespace</a>): &<b>mut</b> <a href="../myso/object.md#myso_object_UID">myso::object::UID</a>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/messaging.md#messaging_messaging_namespace_uid_mut">namespace_uid_mut</a>(namespace: &<b>mut</b> <a href="../messaging/messaging.md#messaging_messaging_MessagingNamespace">MessagingNamespace</a>): &<b>mut</b> UID {
+    &<b>mut</b> namespace.id
 }
 </code></pre>
 

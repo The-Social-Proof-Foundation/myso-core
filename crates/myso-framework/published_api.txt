@@ -15712,6 +15712,15 @@ revoke_permissions_admin
 revoke_extension_permissions_admin
 	public(package) fun
 	0xe110::group_leaver
+grant
+	public(package) fun
+	0xe110::group_leaver
+revoke
+	public(package) fun
+	0xe110::group_leaver
+remove_member
+	public(package) fun
+	0xe110::group_leaver
 MetadataKey
 	public struct
 	0xe110::metadata
@@ -15770,6 +15779,18 @@ borrow_metadata
 	public(package) fun
 	0xe110::group_manager
 borrow_metadata_mut
+	public(package) fun
+	0xe110::group_manager
+add_field
+	public(package) fun
+	0xe110::group_manager
+has_field
+	public(package) fun
+	0xe110::group_manager
+borrow_field
+	public(package) fun
+	0xe110::group_manager
+borrow_field_mut
 	public(package) fun
 	0xe110::group_manager
 VERSION
@@ -16126,6 +16147,18 @@ rotate_encryption_key
 leave
 	public fun
 	0xe110::messaging
+new_public_group
+	public(package) fun
+	0xe110::messaging
+new_public_group_inner
+	fun
+	0xe110::messaging
+namespace_uid
+	public(package) fun
+	0xe110::messaging
+namespace_uid_mut
+	public(package) fun
+	0xe110::messaging
 archive_group
 	entry fun
 	0xe110::messaging
@@ -16246,6 +16279,162 @@ mydata_approve_reader_with_oversight
 mydata_approve_agent_reader
 	entry fun
 	0xe110::mydata_policies
+PublicGroupModerator
+	public struct
+	0xe110::public_group
+PublicGroupConfigKey
+	public struct
+	0xe110::public_group
+PublicGroupConfig
+	public struct
+	0xe110::public_group
+CreatorAllowlistKey
+	public struct
+	0xe110::public_group
+CreatorAllowlist
+	public struct
+	0xe110::public_group
+PublicGroupCreated
+	public struct
+	0xe110::public_group
+PublicGroupJoined
+	public struct
+	0xe110::public_group
+PublicGroupLeft
+	public struct
+	0xe110::public_group
+PublicGroupMemberBanned
+	public struct
+	0xe110::public_group
+PublicGroupMemberUnbanned
+	public struct
+	0xe110::public_group
+PublicGroupMemberMuted
+	public struct
+	0xe110::public_group
+PublicGroupModeratorUpdated
+	public struct
+	0xe110::public_group
+PublicGroupConfigUpdated
+	public struct
+	0xe110::public_group
+PublicGroupCreatorAllowlistUpdated
+	public struct
+	0xe110::public_group
+PublicGroupCreatorAllowlistToggled
+	public struct
+	0xe110::public_group
+create_public_group
+	public fun
+	0xe110::public_group
+create_and_share_public_group
+	entry fun
+	0xe110::public_group
+attach_config
+	fun
+	0xe110::public_group
+join_public_group
+	public fun
+	0xe110::public_group
+leave_public_group
+	public fun
+	0xe110::public_group
+ban_member
+	public fun
+	0xe110::public_group
+unban_member
+	public fun
+	0xe110::public_group
+set_member_muted
+	public fun
+	0xe110::public_group
+set_moderator
+	public fun
+	0xe110::public_group
+set_join_mode
+	public fun
+	0xe110::public_group
+set_slow_mode
+	public fun
+	0xe110::public_group
+set_posting_mode
+	public fun
+	0xe110::public_group
+set_member_cap
+	public fun
+	0xe110::public_group
+allow_public_group_creator
+	public fun
+	0xe110::public_group
+disallow_public_group_creator
+	public fun
+	0xe110::public_group
+set_public_group_allowlist_enabled
+	public fun
+	0xe110::public_group
+is_public
+	public fun
+	0xe110::public_group
+join_mode
+	public fun
+	0xe110::public_group
+slow_mode_secs
+	public fun
+	0xe110::public_group
+posting_mode
+	public fun
+	0xe110::public_group
+member_cap
+	public fun
+	0xe110::public_group
+is_banned
+	public fun
+	0xe110::public_group
+is_moderator
+	public fun
+	0xe110::public_group
+is_allowed_creator
+	public fun
+	0xe110::public_group
+join_mode_open
+	public fun
+	0xe110::public_group
+join_mode_approval
+	public fun
+	0xe110::public_group
+join_mode_closed
+	public fun
+	0xe110::public_group
+posting_all_members
+	public fun
+	0xe110::public_group
+posting_admins_only
+	public fun
+	0xe110::public_group
+permanent_ban
+	public fun
+	0xe110::public_group
+borrow_config
+	fun
+	0xe110::public_group
+borrow_config_mut
+	fun
+	0xe110::public_group
+borrow_config_for_admin
+	fun
+	0xe110::public_group
+emit_config_updated
+	fun
+	0xe110::public_group
+assert_is_staff
+	fun
+	0xe110::public_group
+assert_can_moderate
+	fun
+	0xe110::public_group
+borrow_allowlist_mut
+	fun
+	0xe110::public_group
 Encryption
 	public struct
 	0xc1fe::twisted_elgamal

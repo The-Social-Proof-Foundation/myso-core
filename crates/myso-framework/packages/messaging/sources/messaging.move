@@ -50,6 +50,7 @@ use myso::permissioned_group::{
     Self,
     PermissionedGroup,
     PermissionsAdmin,
+    ExtensionPermissionsAdmin,
     ObjectAdmin,
 };
 use myso::clock::{Self, Clock};
@@ -100,6 +101,7 @@ const E2EE_KEY: vector<u8> = b"e2ee";
 
 const CONVERSATION_KIND_KEY: vector<u8> = b"conversation_kind";
 const CONVERSATION_KIND_DM: vector<u8> = b"dm";
+const CONVERSATION_KIND_PUBLIC: vector<u8> = b"public";
 
 const AGENT_CHAT_KEY: vector<u8> = b"agent_chat";
 const AGENT_CHAT_TRUE: vector<u8> = b"true";
@@ -879,6 +881,85 @@ public fun leave(
         EPermissionsAdminCannotLeave,
     );
     group_leaver::leave<Messaging>(group_leaver, group, ctx);
+}
+
+// === Public Group Support ===
+
+public(package) fun new_public_group(
+    version: &Version,
+    namespace: &mut MessagingNamespace,
+    group_manager: &GroupManager,
+    creator_memory_account: &MemoryAccount,
+    name: String,
+    uuid: String,
+    ctx: &mut TxContext,
+): PermissionedGroup<Messaging> {
+    assert_human_group_creator(creator_memory_account, ctx);
+    new_public_group_inner(version, namespace, group_manager, name, uuid, ctx)
+}
+
+#[test_only]
+public fun new_public_group_unchecked(
+    version: &Version,
+    namespace: &mut MessagingNamespace,
+    group_manager: &GroupManager,
+    name: String,
+    uuid: String,
+    ctx: &mut TxContext,
+): PermissionedGroup<Messaging> {
+    new_public_group_inner(version, namespace, group_manager, name, uuid, ctx)
+}
+
+fun new_public_group_inner(
+    version: &Version,
+    namespace: &mut MessagingNamespace,
+    group_manager: &GroupManager,
+    name: String,
+    uuid: String,
+    ctx: &mut TxContext,
+): PermissionedGroup<Messaging> {
+    version.validate_version();
+    let creator = ctx.sender();
+
+    let mut group: PermissionedGroup<Messaging> = permissioned_group::new_derived<
+        Messaging,
+        encryption_history::PermissionedGroupTag,
+    >(
+        Messaging(),
+        &mut namespace.id,
+        encryption_history::permissions_group_tag(uuid),
+        ctx,
+    );
+
+    grant_all_messaging_permissions(&mut group, creator, ctx);
+
+    let group_leaver_address = derived_object::derive_address(
+        object::id(namespace),
+        group_leaver::derivation_key(),
+    );
+    group.grant_permission<Messaging, PermissionsAdmin>(group_leaver_address, ctx);
+    group.grant_permission<Messaging, ExtensionPermissionsAdmin>(group_leaver_address, ctx);
+    group.grant_permission<Messaging, ObjectAdmin>(
+        object::id(group_manager).to_address(),
+        ctx,
+    );
+
+    let mut m = metadata::new(name, uuid, creator);
+    m.insert_data(
+        string::utf8(CONVERSATION_KIND_KEY),
+        string::utf8(CONVERSATION_KIND_PUBLIC),
+    );
+    group_manager::attach_metadata<Messaging>(group_manager, &mut group, m);
+
+    group
+}
+
+public(package) fun namespace_uid(namespace: &MessagingNamespace): &UID {
+    &namespace.id
+}
+
+public(package) fun namespace_uid_mut(namespace: &mut MessagingNamespace): &mut UID {
+    &mut namespace.id
 }
 
 // === Archive Functions ===

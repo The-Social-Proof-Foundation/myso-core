@@ -30,6 +30,9 @@ All public entry points are in the <code><a href="../messaging/messaging.md#mess
     -  [Aborts](#@Aborts_4)
 -  [Function `revoke_permissions_admin`](#messaging_group_leaver_revoke_permissions_admin)
 -  [Function `revoke_extension_permissions_admin`](#messaging_group_leaver_revoke_extension_permissions_admin)
+-  [Function `grant`](#messaging_group_leaver_grant)
+-  [Function `revoke`](#messaging_group_leaver_revoke)
+-  [Function `remove_member`](#messaging_group_leaver_remove_member)
 
 
 <pre><code><b>use</b> <a href="../myso/accumulator.md#myso_accumulator">myso::accumulator</a>;
@@ -300,6 +303,90 @@ Revokes <code>ExtensionPermissionsAdmin</code> from <code>member</code> using th
     member: <b>address</b>,
 ) {
     group.object_revoke_permission&lt;T, ExtensionPermissionsAdmin&gt;(&self.id, member);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_group_leaver_grant"></a>
+
+## Function `grant`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_leaver.md#messaging_group_leaver_grant">grant</a>&lt;T: drop, P: drop&gt;(self: &<a href="../messaging/group_leaver.md#messaging_group_leaver_GroupLeaver">messaging::group_leaver::GroupLeaver</a>, group: &<b>mut</b> <a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;T&gt;, member: <b>address</b>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_leaver.md#messaging_group_leaver_grant">grant</a>&lt;T: drop, P: drop&gt;(
+    self: &<a href="../messaging/group_leaver.md#messaging_group_leaver_GroupLeaver">GroupLeaver</a>,
+    group: &<b>mut</b> PermissionedGroup&lt;T&gt;,
+    member: <b>address</b>,
+) {
+    group.object_grant_permission&lt;T, P&gt;(&self.id, member);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_group_leaver_revoke"></a>
+
+## Function `revoke`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_leaver.md#messaging_group_leaver_revoke">revoke</a>&lt;T: drop, P: drop&gt;(self: &<a href="../messaging/group_leaver.md#messaging_group_leaver_GroupLeaver">messaging::group_leaver::GroupLeaver</a>, group: &<b>mut</b> <a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;T&gt;, member: <b>address</b>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_leaver.md#messaging_group_leaver_revoke">revoke</a>&lt;T: drop, P: drop&gt;(
+    self: &<a href="../messaging/group_leaver.md#messaging_group_leaver_GroupLeaver">GroupLeaver</a>,
+    group: &<b>mut</b> PermissionedGroup&lt;T&gt;,
+    member: <b>address</b>,
+) {
+    group.object_revoke_permission&lt;T, P&gt;(&self.id, member);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_group_leaver_remove_member"></a>
+
+## Function `remove_member`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_leaver.md#messaging_group_leaver_remove_member">remove_member</a>&lt;T: drop&gt;(self: &<a href="../messaging/group_leaver.md#messaging_group_leaver_GroupLeaver">messaging::group_leaver::GroupLeaver</a>, group: &<b>mut</b> <a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;T&gt;, member: <b>address</b>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../messaging/group_leaver.md#messaging_group_leaver_remove_member">remove_member</a>&lt;T: drop&gt;(
+    self: &<a href="../messaging/group_leaver.md#messaging_group_leaver_GroupLeaver">GroupLeaver</a>,
+    group: &<b>mut</b> PermissionedGroup&lt;T&gt;,
+    member: <b>address</b>,
+) {
+    group.object_remove_member&lt;T&gt;(&self.id, member);
 }
 </code></pre>
 

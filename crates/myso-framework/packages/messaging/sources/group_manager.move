@@ -107,3 +107,42 @@ public(package) fun borrow_metadata_mut<T: drop>(
     let uid = group.object_uid_mut<T>(&self.id);
     dynamic_field::borrow_mut(uid, metadata::key())
 }
+
+// === Generic Dynamic Field Functions ===
+
+public(package) fun add_field<T: drop, K: copy + drop + store, V: store>(
+    self: &GroupManager,
+    group: &mut PermissionedGroup<T>,
+    key: K,
+    value: V,
+) {
+    let uid = group.object_uid_mut<T>(&self.id);
+    dynamic_field::add(uid, key, value);
+}
+
+public(package) fun has_field<T: drop, K: copy + drop + store>(
+    self: &GroupManager,
+    group: &PermissionedGroup<T>,
+    key: K,
+): bool {
+    let uid = group.object_uid<T>(&self.id);
+    dynamic_field::exists_(uid, key)
+}
+
+public(package) fun borrow_field<T: drop, K: copy + drop + store, V: store>(
+    self: &GroupManager,
+    group: &PermissionedGroup<T>,
+    key: K,
+): &V {
+    let uid = group.object_uid<T>(&self.id);
+    dynamic_field::borrow(uid, key)
+}
+
+public(package) fun borrow_field_mut<T: drop, K: copy + drop + store, V: store>(
+    self: &GroupManager,
+    group: &mut PermissionedGroup<T>,
+    key: K,
+): &mut V {
+    let uid = group.object_uid_mut<T>(&self.id);
+    dynamic_field::borrow_mut(uid, key)
+}

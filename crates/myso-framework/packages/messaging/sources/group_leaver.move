@@ -99,3 +99,27 @@ public(package) fun revoke_extension_permissions_admin<T: drop>(
 ) {
     group.object_revoke_permission<T, ExtensionPermissionsAdmin>(&self.id, member);
 }
+
+public(package) fun grant<T: drop, P: drop>(
+    self: &GroupLeaver,
+    group: &mut PermissionedGroup<T>,
+    member: address,
+) {
+    group.object_grant_permission<T, P>(&self.id, member);
+}
+
+public(package) fun revoke<T: drop, P: drop>(
+    self: &GroupLeaver,
+    group: &mut PermissionedGroup<T>,
+    member: address,
+) {
+    group.object_revoke_permission<T, P>(&self.id, member);
+}
+
+public(package) fun remove_member<T: drop>(
+    self: &GroupLeaver,
+    group: &mut PermissionedGroup<T>,
+    member: address,
+) {
+    group.object_remove_member<T>(&self.id, member);
+}
