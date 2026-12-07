@@ -10768,6 +10768,7 @@ dependencies = [
  "roaring 0.10.12",
  "serde",
  "serde_json",
+ "shared-crypto",
  "strum 0.27.2",
  "strum_macros 0.27.2",
  "sysinfo 0.35.2",

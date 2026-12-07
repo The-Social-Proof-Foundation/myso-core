@@ -37,6 +37,7 @@ myso-types.workspace = true
 myso-keys.workspace = true
 myso-protocol-config.workspace = true
 myso-test-transaction-builder.workspace = true
+shared-crypto.workspace = true
 myso-swarm-config.workspace = true
 myso-surfer.workspace = true
 telemetry-subscribers.workspace = true

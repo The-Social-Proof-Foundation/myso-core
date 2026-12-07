@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use super::{
     WorkloadBuilderInfo, WorkloadParams,
     workload::{MAX_GAS_FOR_TESTING, Workload, WorkloadBuilder},
@@ -21,7 +22,7 @@ use myso_types::{
     MYSO_CLOCK_OBJECT_ID, MYSO_CLOCK_OBJECT_SHARED_VERSION,
     base_types::{ObjectRef, random_object_ref},
 };
-use myso_types::{base_types::MySoAddress, crypto::get_key_pair, transaction::Transaction};
+use myso_types::{base_types::MySoAddress, transaction::Transaction};
 use myso_types::{base_types::ObjectID, object::Owner};
 use std::{sync::Arc, time::Duration};
 
@@ -100,7 +101,7 @@ impl SlowTestPayload {
                 .unwrap();
         }
 
-        tx_builder.build_and_sign(account.key())
+        tx_builder.sign_with(account.key())
     }
 }
 
@@ -113,7 +114,7 @@ pub struct SlowWorkloadBuilder {
 impl WorkloadBuilder<dyn Payload> for SlowWorkloadBuilder {
     async fn generate_coin_config_for_init(&self) -> Vec<GasCoinConfig> {
         // Gas coin for publishing package
-        let (address, keypair) = get_key_pair();
+        let (address, keypair) = AccountKey::generate();
         vec![GasCoinConfig {
             amount: MAX_GAS_FOR_TESTING,
             address,
@@ -125,7 +126,7 @@ impl WorkloadBuilder<dyn Payload> for SlowWorkloadBuilder {
         let mut configs = vec![];
         // Gas coins for running workload
         for _i in 0..self.num_payloads {
-            let (address, keypair) = get_key_pair();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount: MAX_GAS_FOR_TESTING,
                 address,
@@ -218,7 +219,7 @@ impl Workload<dyn Payload> for SlowWorkload {
         let transaction = TestTransactionBuilder::new(gas.1, gas.0, reference_gas_price)
             .publish_async(path)
             .await
-            .build_and_sign(gas.2.as_ref());
+            .sign_with(gas.2.as_ref());
         let (_, execution_result) = execution_proxy.execute_transaction_block(transaction).await;
         let effects = execution_result.unwrap();
         let created = effects.created();

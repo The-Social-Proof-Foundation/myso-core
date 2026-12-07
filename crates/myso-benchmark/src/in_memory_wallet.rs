@@ -2,15 +2,14 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::AccountKey;
 use std::{collections::BTreeMap, sync::Arc};
 
 use move_core_types::{identifier::Identifier, language_storage::TypeTag};
 use myso_types::{
     base_types::{MySoAddress, ObjectID, ObjectRef},
-    crypto::AccountKeyPair,
     object::Owner,
     transaction::{CallArg, Transaction, TransactionData, TransactionDataAPI},
-    utils::to_sender_signed_transaction,
 };
 
 use crate::ProgrammableTransactionBuilder;
@@ -20,7 +19,7 @@ use myso_types::transaction::Command;
 /// A MySo account and all of the objects it owns
 #[derive(Debug)]
 pub struct MySoAccount {
-    key: Arc<AccountKeyPair>,
+    key: Arc<AccountKey>,
     /// object this account uses to pay for gas
     pub gas: ObjectRef,
     /// objects owned by this account. does not include `gas`
@@ -29,7 +28,7 @@ pub struct MySoAccount {
 }
 
 impl MySoAccount {
-    pub fn new(key: Arc<AccountKeyPair>, gas: ObjectRef, objs: Vec<ObjectRef>) -> Self {
+    pub fn new(key: Arc<AccountKey>, gas: ObjectRef, objs: Vec<ObjectRef>) -> Self {
         let owned = objs.into_iter().map(|obj| (obj.0, obj)).collect();
         MySoAccount { key, gas, owned }
     }
@@ -53,7 +52,7 @@ impl MySoAccount {
     }
 
     /// Get a ref to the keypair for this account
-    pub fn key(&self) -> &AccountKeyPair {
+    pub fn key(&self) -> &AccountKey {
         self.key.as_ref()
     }
 }
@@ -82,7 +81,7 @@ impl InMemoryWallet {
     pub fn add_account(
         &mut self,
         addr: MySoAddress,
-        key: Arc<AccountKeyPair>,
+        key: Arc<AccountKey>,
         gas: ObjectRef,
         objs: Vec<ObjectRef>,
     ) {
@@ -138,7 +137,7 @@ impl InMemoryWallet {
 
     pub fn create_tx(&self, data: TransactionData) -> Transaction {
         let sender = data.sender();
-        to_sender_signed_transaction(data, self.accounts.get(&sender).unwrap().key.as_ref())
+        self.accounts.get(&sender).unwrap().key.sign_transaction(data)
     }
 
     pub fn move_call(
@@ -165,7 +164,7 @@ impl InMemoryWallet {
             gas_price,
         )
         .unwrap();
-        to_sender_signed_transaction(data, account.key.as_ref())
+        account.key.sign_transaction(data)
     }
 
     pub fn move_call_pt(
@@ -194,7 +193,7 @@ impl InMemoryWallet {
         )
     }
 
-    pub fn keypair(&self, addr: &MySoAddress) -> Option<Arc<AccountKeyPair>> {
+    pub fn keypair(&self, addr: &MySoAddress) -> Option<Arc<AccountKey>> {
         self.accounts.get(addr).map(|a| a.key.clone())
     }
 
@@ -217,7 +216,7 @@ impl InMemoryWallet {
 
 pub fn move_call_pt_impl(
     sender: MySoAddress,
-    keypair: &AccountKeyPair,
+    keypair: &AccountKey,
     package: ObjectID,
     module: &str,
     function: &str,
@@ -244,5 +243,5 @@ pub fn move_call_pt_impl(
         gas_budget,
         gas_price,
     );
-    to_sender_signed_transaction(data, keypair)
+    keypair.sign_transaction(data)
 }

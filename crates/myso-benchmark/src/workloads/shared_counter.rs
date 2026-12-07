@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use crate::drivers::Interval;
 use crate::system_state_observer::SystemStateObserver;
 use crate::util::publish_basics_package;
@@ -16,7 +17,6 @@ use crate::{ExecutionEffects, ValidatorProxy};
 use async_trait::async_trait;
 use futures::future::join_all;
 use myso_test_transaction_builder::TestTransactionBuilder;
-use myso_types::crypto::get_key_pair;
 use myso_types::{
     base_types::{ObjectDigest, ObjectID, SequenceNumber},
     transaction::Transaction,
@@ -71,7 +71,7 @@ impl Payload for SharedCounterTestPayload {
                 self.counter_id,
                 self.counter_initial_shared_version,
             )
-            .build_and_sign(self.gas.2.as_ref())
+            .sign_with(self.gas.2.as_ref())
     }
     fn get_failure_type(&self) -> Option<ExpectedFailureType> {
         None
@@ -141,7 +141,7 @@ impl WorkloadBuilder<dyn Payload> for SharedCounterWorkloadBuilder {
         let mut configs = vec![];
 
         // Gas coin for publishing package
-        let (address, keypair) = get_key_pair();
+        let (address, keypair) = AccountKey::generate();
         configs.push(GasCoinConfig {
             amount: MAX_GAS_FOR_TESTING,
             address,
@@ -150,7 +150,7 @@ impl WorkloadBuilder<dyn Payload> for SharedCounterWorkloadBuilder {
 
         // Gas coins for creating counters
         for _i in 0..self.num_counters {
-            let (address, keypair) = get_key_pair();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount: MAX_GAS_FOR_TESTING,
                 address,
@@ -166,7 +166,7 @@ impl WorkloadBuilder<dyn Payload> for SharedCounterWorkloadBuilder {
             + STORAGE_COST_PER_COUNTER * self.num_counters;
         // Gas coins for running workload
         for _i in 0..self.num_payloads {
-            let (address, keypair) = get_key_pair();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount,
                 address,
@@ -232,7 +232,7 @@ impl Workload<dyn Payload> for SharedCounterWorkload {
         for (gas, sender, keypair) in tail.iter() {
             let transaction = TestTransactionBuilder::new(*sender, *gas, gas_price)
                 .call_counter_create(self.basics_package_id.unwrap())
-                .build_and_sign(keypair.as_ref());
+                .sign_with(keypair.as_ref());
             let proxy_ref = execution_proxy.clone();
             futures.push(async move {
                 let (_, execution_result) = proxy_ref.execute_transaction_block(transaction).await;

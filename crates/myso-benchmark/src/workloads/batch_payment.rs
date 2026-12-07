@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::AccountKey;
 use crate::drivers::Interval;
 use crate::in_memory_wallet::InMemoryWallet;
 use crate::system_state_observer::SystemStateObserver;
@@ -11,14 +12,13 @@ use crate::workloads::workload::{ExpectedFailureType, STORAGE_COST_PER_COIN, Wor
 use crate::workloads::{Gas, GasCoinConfig, WorkloadBuilderInfo, WorkloadParams};
 use crate::{ExecutionEffects, ValidatorProxy};
 use async_trait::async_trait;
-use myso_core::test_utils::make_pay_myso_transaction;
+use crate::util::make_pay_myso_transaction;
 use myso_types::base_types::{ObjectID, SequenceNumber};
 use myso_types::digests::ObjectDigest;
 use myso_types::gas_coin::MIST_PER_MYSO;
 use myso_types::object::Owner;
 use myso_types::{
     base_types::{MySoAddress, ObjectRef},
-    crypto::get_key_pair,
     transaction::Transaction,
 };
 use std::collections::HashMap;
@@ -188,7 +188,7 @@ impl WorkloadBuilder<dyn Payload> for BatchPaymentWorkloadBuilder {
         );
         (0..self.num_payloads)
             .map(|_| {
-                let (address, keypair) = get_key_pair();
+                let (address, keypair) = AccountKey::generate();
                 GasCoinConfig {
                     amount,
                     address,
@@ -264,7 +264,7 @@ impl Workload<dyn Payload> for BatchPaymentWorkload {
             state.add_account(addr, key, gas_coin, objs);
             // add empty accounts for `addr` to transfer to
             for _ in 0..self.batch_size - 1 {
-                let (a, key) = get_key_pair();
+                let (a, key) = AccountKey::generate();
                 // we'll replace this after the first send
                 let gas = DUMMY_GAS;
                 state.add_account(a, Arc::new(key), gas, Vec::new());

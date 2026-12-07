@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::BenchSignatureScheme;
 use clap::*;
 
 use strum_macros::EnumString;
@@ -101,6 +102,12 @@ pub struct Opts {
     /// built at the same commit as the validators.
     #[clap(long, global = true)]
     pub protocol_version: Option<u64>,
+
+    /// How the benchmark's accounts sign: `ed25519`, `mldsa65`, or `social-mldsa65` (a social
+    /// account {zkLogin, ML-DSA-65} signed by its ML-DSA-65 member). The primary gas account
+    /// signs with whatever key the keystore holds for it.
+    #[clap(long, value_enum, default_value_t = BenchSignatureScheme::Ed25519, global = true)]
+    pub signature_scheme: BenchSignatureScheme,
 }
 
 #[derive(Debug, Clone, Parser, Eq, PartialEq, EnumString)]

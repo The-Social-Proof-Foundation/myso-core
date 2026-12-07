@@ -4,7 +4,7 @@
 
 use crate::bank::BenchmarkBank;
 use crate::options::Opts;
-use crate::util::get_ed25519_keypair_from_keystore;
+use crate::util::get_keypair_from_keystore;
 use crate::{BenchmarkProxyMetrics, FullNodeProxy, LocalValidatorAggregatorProxy, ValidatorProxy};
 use anyhow::{Context, Result, anyhow, bail};
 use myso_types::base_types::ObjectID;
@@ -129,7 +129,7 @@ impl BenchmarkSetup {
 
             let primary_gas_account = primary_gas_obj.owner.get_owner_address()?;
 
-            let keypair = Arc::new(get_ed25519_keypair_from_keystore(
+            let keypair = Arc::new(get_keypair_from_keystore(
                 keystore_path,
                 &primary_gas_account,
             )?);
@@ -160,7 +160,7 @@ impl BenchmarkSetup {
             let current_gas_object = execution_proxy.get_object(genesis_gas_obj.id()).await?;
             let current_gas_account = current_gas_object.owner.get_owner_address()?;
 
-            let keypair = Arc::new(get_ed25519_keypair_from_keystore(
+            let keypair = Arc::new(get_keypair_from_keystore(
                 keystore_path,
                 &current_gas_account,
             )?);

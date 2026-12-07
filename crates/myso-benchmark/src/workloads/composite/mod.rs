@@ -4,6 +4,7 @@
 
 mod operations;
 
+use crate::account_key::{AccountKey, SignWith};
 use derive_more::Add;
 use mysten_common::debug_fatal;
 use mysten_common::random::get_rng;
@@ -31,7 +32,6 @@ use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::MYSO_RANDOMNESS_STATE_OBJECT_ID;
 use myso_types::TypeTag;
 use myso_types::base_types::{MySoAddress, ObjectID, SequenceNumber};
-use myso_types::crypto::{AccountKeyPair, get_key_pair};
 use myso_types::gas_coin::GAS;
 use myso_types::object::Owner;
 use myso_types::transaction::{Argument, Command, ObjectArg, SharedObjectMutability, Transaction};
@@ -469,7 +469,7 @@ impl CompositePayload {
         &mut self,
         mut tx_builder: TestTransactionBuilder,
         account_state: &AccountState,
-        keypair: &AccountKeyPair,
+        keypair: &AccountKey,
     ) -> Transaction {
         let ops = self.sample_operations();
 
@@ -499,7 +499,7 @@ impl CompositePayload {
             }
         }
 
-        tx_builder.build_and_sign(keypair)
+        tx_builder.sign_with(keypair)
     }
 }
 
@@ -793,7 +793,7 @@ impl WorkloadBuilder<dyn Payload> for CompositeWorkloadBuilder {
     async fn generate_coin_config_for_init(&self) -> Vec<GasCoinConfig> {
         let mut configs = vec![];
 
-        let (address, keypair) = get_key_pair::<AccountKeyPair>();
+        let (address, keypair) = AccountKey::generate();
         configs.push(GasCoinConfig {
             amount: MAX_GAS_FOR_TESTING,
             address,
@@ -801,7 +801,7 @@ impl WorkloadBuilder<dyn Payload> for CompositeWorkloadBuilder {
         });
 
         for _ in 0..self.config.num_shared_counters {
-            let (address, keypair) = get_key_pair::<AccountKeyPair>();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount: MAX_GAS_FOR_TESTING,
                 address,
@@ -819,7 +819,7 @@ impl WorkloadBuilder<dyn Payload> for CompositeWorkloadBuilder {
             + STORAGE_COST_PER_COUNTER * self.config.num_shared_counters;
 
         for _ in 0..self.num_payloads {
-            let (address, keypair) = get_key_pair::<AccountKeyPair>();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount,
                 address,
@@ -899,9 +899,14 @@ impl Workload<dyn Payload> for CompositeWorkload {
         let transaction = TestTransactionBuilder::new(head.1, head.0, gas_price)
             .publish_async(path)
             .await
-            .build_and_sign(head.2.as_ref());
+            .sign_with(head.2.as_ref());
         let (_, execution_result) = execution_proxy.execute_transaction_block(transaction).await;
         let effects = execution_result.expect("Package publish should succeed");
+        assert!(
+            effects.is_ok(),
+            "Composite package publish failed: {}",
+            effects.status()
+        );
 
         let mut treasury_cap_ref = None;
         let mut owned_refs = vec![];
@@ -933,7 +938,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
         for (gas, sender, keypair) in tail.iter() {
             let transaction = TestTransactionBuilder::new(*sender, *gas, gas_price)
                 .call_counter_create(self.package_id.unwrap())
-                .build_and_sign(keypair.as_ref());
+                .sign_with(keypair.as_ref());
             let proxy_ref = execution_proxy.clone();
             futures.push(async move {
                 let (_, execution_result) = proxy_ref.execute_transaction_block(transaction).await;
@@ -1008,7 +1013,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                         vec![coin_balance, recipient_arg],
                     );
                 }
-                let tx = tx_builder.build_and_sign(keypair.as_ref());
+                let tx = tx_builder.sign_with(keypair.as_ref());
 
                 let proxy_ref = execution_proxy.clone();
                 futures.push(async move {
@@ -1031,7 +1036,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
             let gas = &mut multi_gas[0];
             let tx = TestTransactionBuilder::new(*sender, *gas, gas_price)
                 .move_call(self.package_id.unwrap(), "balance_pool", "create", vec![])
-                .build_and_sign(keypair.as_ref());
+                .sign_with(keypair.as_ref());
 
             let (_, execution_result) = execution_proxy.execute_transaction_block(tx).await;
             let effects = execution_result.expect("Balance pool creation should succeed");
@@ -1088,7 +1093,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                     vec![pool_arg, coin_balance],
                 );
             }
-            let tx = tx_builder.build_and_sign(keypair.as_ref());
+            let tx = tx_builder.sign_with(keypair.as_ref());
 
             let (_, execution_result) = execution_proxy.execute_transaction_block(tx).await;
             let effects = execution_result.expect("Balance pool seed should succeed");
@@ -1107,7 +1112,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                         "create_cap",
                         vec![cap_ref.into()],
                     )
-                    .build_and_sign(keypair.as_ref());
+                    .sign_with(keypair.as_ref());
 
                 let (_, execution_result) = execution_proxy.execute_transaction_block(tx).await;
                 let effects = execution_result.expect("TestCoinCap creation should succeed");
@@ -1174,7 +1179,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                             vec![balance, recipient_arg],
                         );
                     }
-                    let tx = tx_builder.build_and_sign(keypair.as_ref());
+                    let tx = tx_builder.sign_with(keypair.as_ref());
 
                     let (_, execution_result) = execution_proxy.execute_transaction_block(tx).await;
                     let effects = execution_result.expect("TEST_COIN seed deposit should succeed");
@@ -1219,7 +1224,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                         .collect();
                     builder.transfer_args(*sender, new_coin_args);
                 }
-                let tx = tx_builder.build_and_sign(keypair.as_ref());
+                let tx = tx_builder.sign_with(keypair.as_ref());
                 let proxy_ref = execution_proxy.clone();
                 futures.push(async move {
                     let (_, execution_result) = proxy_ref.execute_transaction_block(tx).await;

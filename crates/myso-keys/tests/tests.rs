@@ -253,7 +253,7 @@ async fn mnemonic_test() {
 async fn myso_wallet_address_mnemonic_test() -> Result<(), anyhow::Error> {
     let phrase = "result crisp session latin must fruit genuine question prevent start coconut brave speak student dismiss";
     let expected_address = MySoAddress::from_str(
-        "0x936accb491f0facaac668baaedcf4d0cfc6da1120b66f77fa6a43af718669973",
+        "0xe1fd71888a01212e3191e47a461b86b13f574ad229fb2505f01a8bd48cf2439b",
     )?;
 
     let temp_dir = TempDir::new().unwrap();

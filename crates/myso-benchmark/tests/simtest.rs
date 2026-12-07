@@ -5,6 +5,7 @@
 #[cfg(msim)]
 mod test {
     use myso_benchmark::BenchmarkProxyMetrics;
+    use myso_benchmark::account_key::{BenchSignatureScheme, set_signature_scheme};
     use myso_benchmark::bank::BenchmarkBank;
     use myso_benchmark::system_state_observer::SystemStateObserver;
     use myso_benchmark::workloads::adversarial::AdversarialPayloadCfg;
@@ -18,7 +19,7 @@ mod test {
     use myso_benchmark::{
         FullNodeProxy, LocalValidatorAggregatorProxy, ValidatorProxy,
         drivers::{Interval, bench_driver::BenchDriver, driver::Driver},
-        util::get_ed25519_keypair_from_keystore,
+        util::get_keypair_from_keystore,
     };
     use myso_config::ExecutionCacheConfig;
     use myso_config::node::{AuthorityOverloadConfig, ForkCrashBehavior, ForkRecoveryConfig};
@@ -177,6 +178,47 @@ mod test {
         myso_protocol_config::ProtocolConfig::poison_get_for_min_version();
         let test_cluster = build_test_cluster(7, 0, 1).await;
         test_simulated_load(test_cluster, 15).await;
+    }
+
+    /// The load with every benchmark account signing with Ed25519 (control for the runs below).
+    #[sim_test(config = "test_config()")]
+    async fn test_simulated_load_ed25519_accounts() {
+        test_simulated_load_signed_by(BenchSignatureScheme::Ed25519).await;
+    }
+
+    /// The load with every benchmark account signing with ML-DSA-65.
+    #[sim_test(config = "test_config()")]
+    async fn test_simulated_load_mldsa65_accounts() {
+        test_simulated_load_signed_by(BenchSignatureScheme::Mldsa65).await;
+    }
+
+    /// The load with every benchmark account a social account {zkLogin, ML-DSA-65} signed by its
+    /// ML-DSA-65 member.
+    #[sim_test(config = "test_config()")]
+    async fn test_simulated_load_social_mldsa65_accounts() {
+        test_simulated_load_signed_by(BenchSignatureScheme::SocialMldsa65).await;
+    }
+
+    async fn test_simulated_load_signed_by(scheme: BenchSignatureScheme) {
+        myso_protocol_config::ProtocolConfig::poison_get_for_min_version();
+        set_signature_scheme(scheme);
+        let test_cluster = build_test_cluster(4, 0, 1).await;
+        test_simulated_load_with_test_config(
+            test_cluster,
+            15,
+            SimulatedLoadConfig {
+                // The composite workload's test coin calls `coin::create_currency`, which MySo
+                // allows only at genesis.
+                composite_weight: 0,
+                ..Default::default()
+            },
+            None,
+            None,
+            None::<fn(Arc<TestCluster>) -> std::future::Ready<()>>,
+            // The surfer's own Move packages still point at Sui framework paths.
+            false,
+        )
+        .await;
     }
 
     /// Tests conflicting transfer workload which creates contention by submitting
@@ -1153,9 +1195,9 @@ mod test {
             .unwrap()
             .unwrap();
 
-        let ed25519_keypair =
-            Arc::new(get_ed25519_keypair_from_keystore(keystore_path, &sender).unwrap());
-        let primary_coin = (primary_gas, sender, ed25519_keypair.clone());
+        let primary_keypair =
+            Arc::new(get_keypair_from_keystore(keystore_path, &sender).unwrap());
+        let primary_coin = (primary_gas, sender, primary_keypair.clone());
 
         let registry = prometheus::Registry::new();
         let metrics = BenchmarkProxyMetrics::new(&registry);
@@ -1310,6 +1352,7 @@ mod test {
             // TODO: make this stricter (== 0) when we have reliable error retrying on the client.
             tracing::info!("end of test {:?}", benchmark_stats);
             assert!(benchmark_stats.num_error_txes < 100);
+            assert!(benchmark_stats.num_success_txes > 0);
         });
 
         if enable_surfer {

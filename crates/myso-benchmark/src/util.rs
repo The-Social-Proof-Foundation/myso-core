@@ -2,17 +2,16 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use crate::ValidatorProxy;
 use crate::workloads::Gas;
 use anyhow::Result;
 use myso_keys::keystore::{AccountKeystore, FileBasedKeystore};
 use myso_test_transaction_builder::TestTransactionBuilder;
-use myso_types::base_types::ObjectRef;
-use myso_types::crypto::{AccountKeyPair, KeypairTraits};
+use myso_types::base_types::{FullObjectRef, ObjectRef};
 use myso_types::object::Owner;
 use myso_types::transaction::{TEST_ONLY_GAS_UNIT_FOR_TRANSFER, Transaction, TransactionData};
-use myso_types::utils::to_sender_signed_transaction;
-use myso_types::{base_types::MySoAddress, crypto::MySoKeyPair};
+use myso_types::base_types::MySoAddress;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -21,14 +20,14 @@ use std::sync::Arc;
 
 pub type UpdatedAndNewlyMintedGasCoins = Vec<Gas>;
 
-pub fn get_ed25519_keypair_from_keystore(
+pub fn get_keypair_from_keystore(
     keystore_path: PathBuf,
     requested_address: &MySoAddress,
-) -> Result<AccountKeyPair> {
+) -> Result<AccountKey> {
     let keystore = FileBasedKeystore::load_or_create(&keystore_path)?;
     match keystore.export(requested_address) {
-        Ok(MySoKeyPair::Ed25519(kp)) => Ok(kp.copy()),
-        other => Err(anyhow::anyhow!("Invalid key type: {:?}", other)),
+        Ok(key) => Ok(AccountKey::Single(key.copy())),
+        Err(err) => Err(anyhow::anyhow!("No key for {requested_address}: {err}")),
     }
 }
 
@@ -38,7 +37,7 @@ pub fn make_pay_tx(
     addresses: Vec<MySoAddress>,
     split_amounts: Vec<u64>,
     gas: ObjectRef,
-    keypair: &AccountKeyPair,
+    keypair: &AccountKey,
     gas_price: u64,
 ) -> Result<Transaction> {
     let pay = TransactionData::new_pay(
@@ -50,14 +49,14 @@ pub fn make_pay_tx(
         TEST_ONLY_GAS_UNIT_FOR_TRANSFER * gas_price,
         gas_price,
     )?;
-    Ok(to_sender_signed_transaction(pay, keypair))
+    Ok(keypair.sign_transaction(pay))
 }
 
 pub async fn publish_basics_package(
     gas: ObjectRef,
     proxy: Arc<dyn ValidatorProxy + Sync + Send>,
     sender: MySoAddress,
-    keypair: &AccountKeyPair,
+    keypair: &AccountKey,
     gas_price: u64,
 ) -> ObjectRef {
     let mut current_gas = gas;
@@ -67,7 +66,7 @@ pub async fn publish_basics_package(
         let transaction = TestTransactionBuilder::new(sender, current_gas, gas_price)
             .publish_examples("basics")
             .await
-            .build_and_sign(keypair);
+            .sign_with(keypair);
         tracing::info!(
             "Publishing basics package with tx digest {:?} (attempt {})",
             transaction.digest(),
@@ -127,4 +126,58 @@ pub async fn publish_basics_package(
         "publish_basics_package failed to create package after {} attempts",
         max_retries
     );
+}
+
+pub fn make_transfer_myso_transaction(
+    gas_object: ObjectRef,
+    recipient: MySoAddress,
+    amount: Option<u64>,
+    sender: MySoAddress,
+    keypair: &AccountKey,
+    gas_price: u64,
+) -> Transaction {
+    keypair.sign_transaction(TransactionData::new_transfer_myso(
+        recipient,
+        sender,
+        amount,
+        gas_object,
+        gas_price * TEST_ONLY_GAS_UNIT_FOR_TRANSFER,
+        gas_price,
+    ))
+}
+
+pub fn make_pay_myso_transaction(
+    gas_object: ObjectRef,
+    coins: Vec<ObjectRef>,
+    recipients: Vec<MySoAddress>,
+    amounts: Vec<u64>,
+    sender: MySoAddress,
+    keypair: &AccountKey,
+    gas_price: u64,
+    gas_budget: u64,
+) -> Transaction {
+    keypair.sign_transaction(
+        TransactionData::new_pay_myso(
+            sender, coins, recipients, amounts, gas_object, gas_budget, gas_price,
+        )
+        .unwrap(),
+    )
+}
+
+pub fn make_transfer_object_transaction(
+    object_ref: ObjectRef,
+    gas_object: ObjectRef,
+    sender: MySoAddress,
+    keypair: &AccountKey,
+    recipient: MySoAddress,
+    gas_price: u64,
+) -> Transaction {
+    keypair.sign_transaction(TransactionData::new_transfer(
+        recipient,
+        FullObjectRef::from_fastpath_ref(object_ref),
+        sender,
+        gas_object,
+        gas_price * TEST_ONLY_GAS_UNIT_FOR_TRANSFER * 10,
+        gas_price,
+    ))
 }

@@ -20,6 +20,10 @@ of the execution engine:
 - `--num-dynamic-fields`: this specifies number of dynamic fields read by each transaction. Default to 0.
 - `--computation`: this specifies computation intensity. An increase by 1 means 100 more loop iterations in Fibonacci computation. Default to 0.
 
+### Signatures
+- `--signature-scheme`: how each transaction is signed: `ed25519` (default), `mldsa65`, or `social-mldsa65` (a social account {zkLogin, ML-DSA-65}, threshold 1, signed by its ML-DSA-65 member).
+- `--verify-signatures`: verify every transaction's user signatures inside the timed run, as a validator does on submission. Without it no component checks user signatures, so the scheme only changes transaction size.
+
 ### Publish benchmark workloads
 WIP (please refer to smoke_tests to see how its setup)
 

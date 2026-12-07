@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use crate::drivers::Interval;
 use crate::system_state_observer::SystemStateObserver;
 use crate::workloads::payload::Payload;
@@ -12,10 +13,9 @@ use crate::workloads::workload::{ExpectedFailureType, Workload, WorkloadBuilder}
 use crate::workloads::{Gas, GasCoinConfig, WorkloadBuilderInfo, WorkloadParams};
 use crate::{ExecutionEffects, ValidatorProxy};
 use async_trait::async_trait;
-use myso_core::test_utils::make_transfer_myso_transaction;
+use crate::util::make_transfer_myso_transaction;
 use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::base_types::{MySoAddress, ObjectRef};
-use myso_types::crypto::{AccountKeyPair, get_key_pair};
 use myso_types::gas_coin::MIST_PER_MYSO;
 use myso_types::transaction::Transaction;
 use rand::seq::IteratorRandom;
@@ -29,7 +29,7 @@ pub struct DelegationTestPayload {
     gas: ObjectRef,
     validator: MySoAddress,
     sender: MySoAddress,
-    keypair: Arc<AccountKeyPair>,
+    keypair: Arc<AccountKey>,
     system_state_observer: Arc<SystemStateObserver>,
 }
 
@@ -68,7 +68,7 @@ impl Payload for DelegationTestPayload {
                     .reference_gas_price,
             )
             .call_staking(coin, self.validator)
-            .build_and_sign(self.keypair.as_ref()),
+            .sign_with(self.keypair.as_ref()),
             None => make_transfer_myso_transaction(
                 self.gas,
                 self.sender,
@@ -136,7 +136,7 @@ impl WorkloadBuilder<dyn Payload> for DelegationWorkloadBuilder {
         let amount = MAX_GAS_FOR_TESTING + ESTIMATED_COMPUTATION_COST + STORAGE_COST_PER_COIN;
         (0..self.count)
             .map(|_| {
-                let (address, keypair) = get_key_pair();
+                let (address, keypair) = AccountKey::generate();
                 GasCoinConfig {
                     amount,
                     address,

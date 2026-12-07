@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use super::{
     WorkloadBuilderInfo, WorkloadParams,
     workload::{MAX_GAS_FOR_TESTING, Workload, WorkloadBuilder},
@@ -17,7 +18,7 @@ use async_trait::async_trait;
 use move_core_types::identifier::Identifier;
 use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::{base_types::FullObjectRef, object::Owner};
-use myso_types::{base_types::MySoAddress, crypto::get_key_pair, transaction::Transaction};
+use myso_types::{base_types::MySoAddress, transaction::Transaction};
 use myso_types::{
     base_types::{FullObjectID, ObjectID},
     transaction::{ObjectArg, SharedObjectMutability},
@@ -138,7 +139,7 @@ impl PartyTestPayload {
             );
         }
 
-        tx_builder.build_and_sign(account.key())
+        tx_builder.sign_with(account.key())
     }
 }
 
@@ -151,7 +152,7 @@ pub struct PartyWorkloadBuilder {
 impl WorkloadBuilder<dyn Payload> for PartyWorkloadBuilder {
     async fn generate_coin_config_for_init(&self) -> Vec<GasCoinConfig> {
         // Gas coin for publishing package
-        let (address, keypair) = get_key_pair();
+        let (address, keypair) = AccountKey::generate();
         vec![GasCoinConfig {
             amount: MAX_GAS_FOR_TESTING,
             address,
@@ -163,7 +164,7 @@ impl WorkloadBuilder<dyn Payload> for PartyWorkloadBuilder {
         let mut configs = vec![];
         // Gas coins for running workload
         for _i in 0..self.num_payloads {
-            let (address, keypair) = get_key_pair();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount: MAX_GAS_FOR_TESTING,
                 address,
@@ -253,7 +254,7 @@ impl Workload<dyn Payload> for PartyWorkload {
             TestTransactionBuilder::new(first_gas.1, first_gas.0, reference_gas_price)
                 .publish_async(path)
                 .await
-                .build_and_sign(first_gas.2.as_ref());
+                .sign_with(first_gas.2.as_ref());
         let (_, execution_result) = execution_proxy.execute_transaction_block(transaction).await;
         let effects = execution_result.unwrap();
         assert!(effects.is_ok(), "Failed to publish party package");
@@ -283,7 +284,7 @@ impl Workload<dyn Payload> for PartyWorkload {
         for (gas, sender, keypair) in &self.payload_gas[..self.payload_gas.len() / 2] {
             let transaction = TestTransactionBuilder::new(*sender, *gas, reference_gas_price)
                 .move_call(self.package_id, "party", "create_party", vec![])
-                .build_and_sign(keypair.as_ref());
+                .sign_with(keypair.as_ref());
             let state = state.clone();
             let system_state_observer = system_state_observer.clone();
             let execution_proxy = execution_proxy.clone();
@@ -329,7 +330,7 @@ impl Workload<dyn Payload> for PartyWorkload {
         for (gas, sender, keypair) in &self.payload_gas[self.payload_gas.len() / 2..] {
             let transaction = TestTransactionBuilder::new(*sender, *gas, reference_gas_price)
                 .move_call(self.package_id, "party", "create_fastpath", vec![])
-                .build_and_sign(keypair.as_ref());
+                .sign_with(keypair.as_ref());
             let state = state.clone();
             let system_state_observer = system_state_observer.clone();
             let execution_proxy = execution_proxy.clone();

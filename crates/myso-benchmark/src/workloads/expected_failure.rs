@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::AccountKey;
 use crate::ExecutionEffects;
 use crate::ValidatorProxy;
 use crate::drivers::Interval;
@@ -13,11 +14,11 @@ use crate::workloads::workload::{
 };
 use crate::workloads::{Gas, GasCoinConfig, Workload, WorkloadBuilderInfo, WorkloadParams};
 use async_trait::async_trait;
-use myso_core::test_utils::make_transfer_object_transaction;
+use crate::util::make_transfer_object_transaction;
 use myso_types::base_types::MySoAddress;
-use myso_types::crypto::{AccountKeyPair, Ed25519MySoSignature};
+use myso_types::crypto::Ed25519MySoSignature;
 use myso_types::signature::GenericSignature;
-use myso_types::{base_types::ObjectRef, crypto::get_key_pair, transaction::Transaction};
+use myso_types::{base_types::ObjectRef, transaction::Transaction};
 use rand::seq::IteratorRandom;
 use std::collections::HashMap;
 use std::fmt;
@@ -159,8 +160,8 @@ impl WorkloadBuilder<dyn Payload> for ExpectedFailureWorkloadBuilder {
         // gas for payloads
         let mut payload_configs = vec![];
         for _i in 0..self.num_transfer_accounts {
-            let (address, keypair) = get_key_pair();
-            let cloned_keypair: Arc<AccountKeyPair> = Arc::new(keypair);
+            let (address, keypair) = AccountKey::generate();
+            let cloned_keypair: Arc<AccountKey> = Arc::new(keypair);
             address_map.insert(address, cloned_keypair.clone());
             for _j in 0..self.num_payloads {
                 payload_configs.push(GasCoinConfig {

@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::AccountKey;
 use crate::ValidatorProxy;
 use crate::util::UpdatedAndNewlyMintedGasCoins;
 use crate::workloads::payload::Payload;
@@ -9,9 +10,8 @@ use crate::workloads::workload::{MAX_BUDGET, Workload, WorkloadBuilder};
 use crate::workloads::{Gas, GasCoinConfig};
 use anyhow::{Error, Result};
 use itertools::Itertools;
-use myso_core::test_utils::{make_pay_myso_transaction, make_transfer_myso_transaction};
+use crate::util::{make_pay_myso_transaction, make_transfer_myso_transaction};
 use myso_types::base_types::MySoAddress;
-use myso_types::crypto::AccountKeyPair;
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use tracing::info;
@@ -151,7 +151,7 @@ impl BenchmarkBank {
         init_coin.1 = updated_gas.1.get_owner_address()?;
         init_coin.2 = self.primary_coin.2.clone();
 
-        let address_map: HashMap<MySoAddress, Arc<AccountKeyPair>> = coin_configs
+        let address_map: HashMap<MySoAddress, Arc<AccountKey>> = coin_configs
             .iter()
             .map(|c| (c.address, c.keypair.clone()))
             .collect();

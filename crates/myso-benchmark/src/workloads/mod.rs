@@ -18,13 +18,13 @@ pub mod transfer_object;
 pub mod workload;
 pub mod workload_configuration;
 
+use crate::account_key::AccountKey;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::drivers::Interval;
 use crate::workloads::payload::Payload;
 use myso_types::base_types::{MySoAddress, ObjectRef};
-use myso_types::crypto::AccountKeyPair;
 use workload::*;
 
 pub type GroupID = u32;
@@ -50,8 +50,8 @@ pub struct WorkloadInfo {
     pub workload: Box<dyn Workload<dyn Payload>>,
 }
 
-pub type Gas = (ObjectRef, MySoAddress, Arc<AccountKeyPair>);
-pub type MultiGas = (Vec<ObjectRef>, MySoAddress, Arc<AccountKeyPair>);
+pub type Gas = (ObjectRef, MySoAddress, Arc<AccountKey>);
+pub type MultiGas = (Vec<ObjectRef>, MySoAddress, Arc<AccountKey>);
 
 pub fn gas_to_multi_gas(gas: Gas) -> MultiGas {
     (vec![gas.0], gas.1, gas.2)
@@ -64,7 +64,7 @@ pub struct GasCoinConfig {
     // recipient of this gas coin
     pub address: MySoAddress,
     // recipient account key pair (useful for signing txns)
-    pub keypair: Arc<AccountKeyPair>,
+    pub keypair: Arc<AccountKey>,
 }
 
 pub fn benchmark_move_base_dir() -> PathBuf {

@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use crate::drivers::Interval;
 use crate::system_state_observer::SystemStateObserver;
 use crate::util::publish_basics_package;
@@ -15,7 +16,6 @@ use async_trait::async_trait;
 use futures::future::join_all;
 use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::base_types::{MySoAddress, ObjectID, ObjectRef, SequenceNumber};
-use myso_types::crypto::{AccountKeyPair, get_key_pair};
 use myso_types::object::Owner;
 use myso_types::programmable_transaction_builder::ProgrammableTransactionBuilder;
 use myso_types::transaction::{CallArg, ObjectArg, SharedObjectMutability, Transaction};
@@ -333,7 +333,7 @@ impl Payload for RandomizedTransactionPayload {
                 }
             }
 
-            let signed_tx = tx_builder.build_and_sign(self.gas_objects[i].2.as_ref());
+            let signed_tx = tx_builder.sign_with(self.gas_objects[i].2.as_ref());
             transactions.push(signed_tx);
         }
 
@@ -480,7 +480,7 @@ impl WorkloadBuilder<dyn Payload> for RandomizedTransactionWorkloadBuilder {
         let mut configs = vec![];
 
         // Gas coin for publishing package
-        let (address, keypair) = get_key_pair();
+        let (address, keypair) = AccountKey::generate();
         configs.push(GasCoinConfig {
             amount: MAX_GAS_FOR_TESTING,
             address,
@@ -489,7 +489,7 @@ impl WorkloadBuilder<dyn Payload> for RandomizedTransactionWorkloadBuilder {
 
         // Gas coins for creating counters
         for _i in 0..NUM_COUNTERS {
-            let (address, keypair) = get_key_pair();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount: MAX_GAS_FOR_TESTING,
                 address,
@@ -498,7 +498,7 @@ impl WorkloadBuilder<dyn Payload> for RandomizedTransactionWorkloadBuilder {
         }
 
         // Gas coin for creating and freezing immutable object
-        let (address, keypair) = get_key_pair();
+        let (address, keypair) = AccountKey::generate();
         configs.push(GasCoinConfig {
             amount: MAX_GAS_FOR_TESTING,
             address,
@@ -517,7 +517,7 @@ impl WorkloadBuilder<dyn Payload> for RandomizedTransactionWorkloadBuilder {
         // Gas coins for running workload
         // Each payload needs `concurrency` gas objects for concurrent transactions
         for _i in 0..self.num_payloads {
-            let (address, keypair): (MySoAddress, AccountKeyPair) = get_key_pair();
+            let (address, keypair): (MySoAddress, AccountKey) = AccountKey::generate();
             let keypair = Arc::new(keypair);
             for _j in 0..self.concurrency {
                 configs.push(GasCoinConfig {
@@ -599,7 +599,7 @@ impl Workload<dyn Payload> for RandomizedTransactionWorkload {
         );
 
         // Create a transfer address
-        self.transfer_to = Some(get_key_pair::<AccountKeyPair>().0);
+        self.transfer_to = Some(AccountKey::generate().0);
 
         // Create shared objects
         {
@@ -607,7 +607,7 @@ impl Workload<dyn Payload> for RandomizedTransactionWorkload {
             for (gas, sender, keypair) in counter_gas.iter() {
                 let transaction = TestTransactionBuilder::new(*sender, *gas, gas_price)
                     .call_counter_create(self.basics_package_id.unwrap())
-                    .build_and_sign(keypair.as_ref());
+                    .sign_with(keypair.as_ref());
                 let proxy_ref = execution_proxy.clone();
                 futures.push(async move {
                     let (_, execution_result) =
@@ -634,7 +634,7 @@ impl Workload<dyn Payload> for RandomizedTransactionWorkload {
                         CallArg::Pure(bcs::to_bytes(&sender).unwrap()),
                     ],
                 )
-                .build_and_sign(keypair.as_ref());
+                .sign_with(keypair.as_ref());
             let (_, execution_result) =
                 execution_proxy.execute_transaction_block(transaction).await;
             let effects = execution_result.expect("Failed to create immutable object");
@@ -650,7 +650,7 @@ impl Workload<dyn Payload> for RandomizedTransactionWorkload {
                     "freeze_object",
                     vec![CallArg::Object(ObjectArg::ImmOrOwnedObject(created_obj))],
                 )
-                .build_and_sign(keypair.as_ref());
+                .sign_with(keypair.as_ref());
             let (_, execution_result) =
                 execution_proxy.execute_transaction_block(transaction).await;
             let effects = execution_result.expect("Failed to freeze object");
@@ -683,7 +683,7 @@ impl Workload<dyn Payload> for RandomizedTransactionWorkload {
                             CallArg::Pure(bcs::to_bytes(&sender).unwrap()),
                         ],
                     )
-                    .build_and_sign(keypair.as_ref());
+                    .sign_with(keypair.as_ref());
                 let proxy_ref = execution_proxy.clone();
                 futures.push(async move {
                     let (_, execution_result) =

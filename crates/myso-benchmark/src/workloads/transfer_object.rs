@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::AccountKey;
 use async_trait::async_trait;
 use rand::seq::IteratorRandom;
 use tracing::error;
@@ -19,10 +20,9 @@ use crate::workloads::workload::{
 };
 use crate::workloads::{Gas, GasCoinConfig, WorkloadBuilderInfo, WorkloadParams};
 use crate::{ExecutionEffects, ValidatorProxy};
-use myso_core::test_utils::make_transfer_object_transaction;
+use crate::util::make_transfer_object_transaction;
 use myso_types::{
     base_types::{MySoAddress, ObjectRef},
-    crypto::{AccountKeyPair, get_key_pair},
     transaction::Transaction,
 };
 
@@ -152,8 +152,8 @@ impl WorkloadBuilder<dyn Payload> for TransferObjectWorkloadBuilder {
         // gas for payloads
         let mut payload_configs = vec![];
         for _i in 0..self.num_transfer_accounts {
-            let (address, keypair) = get_key_pair();
-            let cloned_keypair: Arc<AccountKeyPair> = Arc::new(keypair);
+            let (address, keypair) = AccountKey::generate();
+            let cloned_keypair: Arc<AccountKey> = Arc::new(keypair);
             address_map.insert(address, cloned_keypair.clone());
             for _j in 0..self.num_payloads {
                 payload_configs.push(GasCoinConfig {

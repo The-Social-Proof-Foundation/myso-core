@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use crate::drivers::Interval;
 use crate::system_state_observer::SystemStateObserver;
 use crate::util::publish_basics_package;
@@ -14,7 +15,6 @@ use crate::workloads::{Gas, WorkloadBuilderInfo, WorkloadParams};
 use crate::{ExecutionEffects, ValidatorProxy};
 use async_trait::async_trait;
 use myso_test_transaction_builder::TestTransactionBuilder;
-use myso_types::crypto::{AccountKeyPair, get_key_pair};
 use myso_types::object::Owner;
 use myso_types::transaction::{CallArg, ObjectArg, SharedObjectMutability};
 use myso_types::{Identifier, MYSO_RANDOMNESS_STATE_OBJECT_ID};
@@ -90,7 +90,7 @@ impl Payload for RandomnessTestPayload {
                 .unwrap();
         }
 
-        tx_builder.build_and_sign(self.gas.2.as_ref())
+        tx_builder.sign_with(self.gas.2.as_ref())
     }
     fn get_failure_type(&self) -> Option<ExpectedFailureType> {
         None
@@ -144,7 +144,7 @@ impl RandomnessWorkloadBuilder {
 #[async_trait]
 impl WorkloadBuilder<dyn Payload> for RandomnessWorkloadBuilder {
     async fn generate_coin_config_for_init(&self) -> Vec<GasCoinConfig> {
-        let (address, keypair) = get_key_pair::<AccountKeyPair>();
+        let (address, keypair) = AccountKey::generate();
         let keypair = Arc::new(keypair);
         vec![
             GasCoinConfig {
@@ -164,7 +164,7 @@ impl WorkloadBuilder<dyn Payload> for RandomnessWorkloadBuilder {
         let amount = MAX_GAS_IN_UNIT * self.rgp + ESTIMATED_COMPUTATION_COST;
         // Gas coins for running workload
         for _i in 0..self.num_payloads {
-            let (address, keypair) = get_key_pair();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount,
                 address,
@@ -236,7 +236,7 @@ impl Workload<dyn Payload> for RandomnessWorkload {
         if self.counter_id.is_none() {
             let transaction = TestTransactionBuilder::new(counter_gas.1, counter_gas.0, gas_price)
                 .call_counter_create(self.basics_package_id.unwrap())
-                .build_and_sign(counter_gas.2.as_ref());
+                .sign_with(counter_gas.2.as_ref());
             let (obj_ref, owner) = execution_proxy
                 .execute_transaction_block(transaction)
                 .await

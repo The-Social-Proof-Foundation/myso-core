@@ -55,6 +55,7 @@ use tokio::sync::Barrier;
 #[tokio::main]
 async fn main() -> Result<()> {
     let opts: Opts = Opts::parse();
+    myso_benchmark::account_key::set_signature_scheme(opts.signature_scheme);
 
     // TODO: query the network for the current protocol version.
     let protocol_config = match opts.protocol_version {

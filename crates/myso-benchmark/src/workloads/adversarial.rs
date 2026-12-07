@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::account_key::{AccountKey, SignWith};
 use super::{
     WorkloadBuilderInfo, WorkloadParams,
     workload::{MAX_GAS_FOR_TESTING, Workload, WorkloadBuilder},
@@ -25,9 +26,9 @@ use myso_types::base_types::{ObjectRef, random_object_ref};
 use myso_types::effects::TransactionEffectsAPI;
 use myso_types::transaction::Command;
 use myso_types::transaction::{CallArg, ObjectArg, SharedObjectMutability};
-use myso_types::{base_types::MySoAddress, crypto::get_key_pair, transaction::Transaction};
+use myso_types::{base_types::MySoAddress, transaction::Transaction};
 use myso_types::{base_types::ObjectID, object::Owner};
-use myso_types::{transaction::TransactionData, utils::to_sender_signed_transaction};
+use myso_types::transaction::TransactionData;
 use rand::Rng;
 use rand::distributions::{Distribution, Standard};
 use regex::Regex;
@@ -244,14 +245,14 @@ impl AdversarialTestPayload {
                     gas_budget,
                     gas_price,
                 );
-                to_sender_signed_transaction(data, account.key())
+                account.key().sign_transaction(data)
             }
             AdversarialPayloadType::MaxPackagePublish => {
                 TestTransactionBuilder::new(self.sender, account.gas, gas_price)
                     .publish_with_data(PublishData::CompiledPackage(
                         self.max_package_published_compiled.clone(),
                     ))
-                    .build_and_sign(account.key())
+                    .sign_with(account.key())
             }
             _ => self.state.move_call_pt(
                 self.sender,
@@ -358,7 +359,7 @@ pub struct AdversarialWorkloadBuilder {
 impl WorkloadBuilder<dyn Payload> for AdversarialWorkloadBuilder {
     async fn generate_coin_config_for_init(&self) -> Vec<GasCoinConfig> {
         // Gas coin for publishing adversarial package
-        let (address, keypair) = get_key_pair();
+        let (address, keypair) = AccountKey::generate();
         vec![GasCoinConfig {
             amount: MAX_GAS_FOR_TESTING,
             address,
@@ -370,7 +371,7 @@ impl WorkloadBuilder<dyn Payload> for AdversarialWorkloadBuilder {
         let mut configs = vec![];
         // Gas coins for running workload
         for _i in 0..self.num_payloads {
-            let (address, keypair) = get_key_pair();
+            let (address, keypair) = AccountKey::generate();
             configs.push(GasCoinConfig {
                 amount: MAX_GAS_FOR_TESTING,
                 address,
@@ -478,7 +479,7 @@ impl Workload<dyn Payload> for AdversarialWorkload {
         let transaction = TestTransactionBuilder::new(gas.1, gas.0, reference_gas_price)
             .publish_async(path)
             .await
-            .build_and_sign(gas.2.as_ref());
+            .sign_with(gas.2.as_ref());
 
         let (_, execution_result) = execution_proxy.execute_transaction_block(transaction).await;
         let effects = execution_result.unwrap();
