@@ -908,7 +908,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
             effects.status()
         );
 
-        let mut treasury_cap_ref = None;
+        let mut test_coin_supply_ref = None;
         let mut owned_refs = vec![];
         for (obj_ref, owner) in effects.created() {
             match owner {
@@ -925,9 +925,9 @@ impl Workload<dyn Payload> for CompositeWorkload {
         for obj_ref in owned_refs {
             if let Ok(obj) = execution_proxy.get_object(obj_ref.0).await {
                 let obj_type = obj.type_().map(|t| t.to_string()).unwrap_or_default();
-                if obj_type.contains("TreasuryCap") {
-                    treasury_cap_ref = Some(obj.compute_object_reference());
-                    info!("Found TreasuryCap {:?}", treasury_cap_ref);
+                if obj_type.ends_with("::test_coin::TestCoinSupply") {
+                    test_coin_supply_ref = Some(obj.compute_object_reference());
+                    info!("Found TestCoinSupply {:?}", test_coin_supply_ref);
                     break;
                 }
             }
@@ -1102,7 +1102,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
         }
 
         if init_requirements.contains(&InitRequirement::CreateTestCoinCap) {
-            if let Some(cap_ref) = treasury_cap_ref {
+            if let Some(supply_ref) = test_coin_supply_ref {
                 info!("Creating TestCoinCap for multi-currency operations");
                 let (_, sender, keypair) = &self.init_gas[0];
                 let tx = TestTransactionBuilder::new(*sender, updated_gas, gas_price)
@@ -1110,7 +1110,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                         self.package_id.unwrap(),
                         "test_coin",
                         "create_cap",
-                        vec![cap_ref.into()],
+                        vec![supply_ref.into()],
                     )
                     .sign_with(keypair.as_ref());
 
@@ -1129,7 +1129,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                 self.test_coin_cap = Some((obj_ref.0, initial_shared_version));
                 info!("Created TestCoinCap {:?}", self.test_coin_cap);
             } else {
-                info!("TreasuryCap not found in publish effects - test_coin operations disabled");
+                info!("TestCoinSupply not found in publish effects - test_coin operations disabled");
             }
         }
 

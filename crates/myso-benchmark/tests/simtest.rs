@@ -203,22 +203,7 @@ mod test {
         myso_protocol_config::ProtocolConfig::poison_get_for_min_version();
         set_signature_scheme(scheme);
         let test_cluster = build_test_cluster(4, 0, 1).await;
-        test_simulated_load_with_test_config(
-            test_cluster,
-            15,
-            SimulatedLoadConfig {
-                // The composite workload's test coin calls `coin::create_currency`, which MySo
-                // allows only at genesis.
-                composite_weight: 0,
-                ..Default::default()
-            },
-            None,
-            None,
-            None::<fn(Arc<TestCluster>) -> std::future::Ready<()>>,
-            // The surfer's own Move packages still point at Sui framework paths.
-            false,
-        )
-        .await;
+        test_simulated_load(test_cluster, 15).await;
     }
 
     /// Tests conflicting transfer workload which creates contention by submitting

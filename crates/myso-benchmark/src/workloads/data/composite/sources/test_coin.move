@@ -3,48 +3,52 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// A test coin for multi-currency stress testing.
+///
+/// MySo only lets the coin-creation admin register a currency after genesis, so the benchmark mints
+/// from a witness-created `Supply` instead: a plain `Balance<TEST_COIN>` / `Coin<TEST_COIN>` is all
+/// the workload needs, with no registry entry or metadata.
 module basics::test_coin;
 
-use myso::coin::{Self, TreasuryCap, Coin};
-use myso::balance::Balance;
+use myso::balance::{Self, Balance, Supply};
+use myso::coin::{Self, Coin};
 
 public struct TEST_COIN has drop {}
 
+/// The supply, owned by the publisher until `create_cap` shares it.
+public struct TestCoinSupply has key, store {
+    id: UID,
+    supply: Supply<TEST_COIN>,
+}
+
 public struct TestCoinCap has key, store {
     id: UID,
-    treasury: TreasuryCap<TEST_COIN>,
+    supply: Supply<TEST_COIN>,
 }
 
-#[allow(deprecated_usage)]
 fun init(witness: TEST_COIN, ctx: &mut TxContext) {
-    let (treasury, metadata) = coin::create_currency(
-        witness,
-        9,
-        b"TEST",
-        b"Test Coin",
-        b"A test coin for stress testing",
-        option::none(),
-        ctx,
+    transfer::public_transfer(
+        TestCoinSupply { id: object::new(ctx), supply: balance::create_supply(witness) },
+        ctx.sender(),
     );
-    transfer::public_transfer(metadata, ctx.sender());
-    transfer::public_transfer(treasury, ctx.sender());
 }
 
-public fun create_cap(treasury: TreasuryCap<TEST_COIN>, ctx: &mut TxContext) {
+public fun create_cap(supply: TestCoinSupply, ctx: &mut TxContext) {
+    let TestCoinSupply { id, supply } = supply;
+    id.delete();
     transfer::share_object(TestCoinCap {
         id: object::new(ctx),
-        treasury,
+        supply,
     });
 }
 
 public fun mint(cap: &mut TestCoinCap, amount: u64, ctx: &mut TxContext): Coin<TEST_COIN> {
-    coin::mint(&mut cap.treasury, amount, ctx)
+    coin::from_balance(cap.supply.increase_supply(amount), ctx)
 }
 
 public fun mint_balance(cap: &mut TestCoinCap, amount: u64): Balance<TEST_COIN> {
-    coin::mint_balance(&mut cap.treasury, amount)
+    cap.supply.increase_supply(amount)
 }
 
 public fun burn(cap: &mut TestCoinCap, coin: Coin<TEST_COIN>) {
-    coin::burn(&mut cap.treasury, coin);
+    cap.supply.decrease_supply(coin.into_balance());
 }

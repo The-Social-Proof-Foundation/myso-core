@@ -46,7 +46,7 @@ The verify column includes the whole user-signature check (intent hashing, addre
 
 ## Still to measure (validator-class hardware)
 
-1. A 4-validator cluster (`myso-benchmark`) for end-to-end TPS and p50/p99 finality. That tool still signs only with Ed25519 and needs the same signer option.
+1. A 4-validator cluster (`myso-benchmark`) for end-to-end TPS and p50/p99 finality, once per `--signature-scheme`.
 2. Network bytes per transaction, consensus block bytes, checkpoint bytes, fullnode sync rate.
 3. Bytes per transaction in the validator DB, indexer, analytics store and checkpoint archive after N million transactions, and the 12-month projection.
 4. The same runs with `require_pq_authorization` on and an ML-DSA sponsor on every transaction.
