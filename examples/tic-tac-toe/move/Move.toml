@@ -3,7 +3,7 @@ name = "tic_tac_toe"
 edition = "2024.beta"
 
 [dependencies]
-MySo = { local = "../../../crates/myso-framework/packages/myso-framework" }
+MySo = { local = "../../../crates/myso-framework/packages/myso-framework/myso-framework" }
 
 [addresses]
 tic_tac_toe = "0x0"

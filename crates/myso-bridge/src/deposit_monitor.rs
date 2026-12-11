@@ -61,7 +61,7 @@ pub struct EvmDepositMonitor {
     supported_tokens: Vec<EthAddress>,
     poll_interval: Duration,
     confirmation_blocks: u64,
-    deposit_tx: tokio::sync::mpsc::UnboundedSender<EvmDepositEvent>,
+    deposit_tx: tokio::sync::mpsc::Sender<EvmDepositEvent>,
 }
 
 impl EvmDepositMonitor {
@@ -72,7 +72,7 @@ impl EvmDepositMonitor {
         supported_tokens: Vec<EthAddress>,
         poll_interval_secs: u64,
         confirmation_blocks: u64,
-        deposit_tx: tokio::sync::mpsc::UnboundedSender<EvmDepositEvent>,
+        deposit_tx: tokio::sync::mpsc::Sender<EvmDepositEvent>,
     ) -> Self {
         Self {
             provider,
@@ -117,7 +117,7 @@ impl EvmDepositMonitor {
             .storage
             .get_evm_deposit_monitor_cursor(self.chain_id)?
             .map(|last| last + 1)
-            .unwrap_or_else(|| safe_block.saturating_sub(1000).max(0));
+            .unwrap_or_else(|| safe_block.saturating_sub(1000));
 
         if start_block > safe_block {
             return Ok(());
@@ -228,6 +228,7 @@ impl EvmDepositMonitor {
 
         self.deposit_tx
             .send(event)
+            .await
             .map_err(|e| BridgeError::Generic(format!("Failed to send deposit event: {:?}", e)))?;
 
         Ok(())
@@ -240,7 +241,7 @@ pub struct MySoDepositMonitor {
     grpc_client: myso_rpc::Client,
     storage: Arc<BridgeOrchestratorTables>,
     myso_chain_id: u8,
-    deposit_tx: tokio::sync::mpsc::UnboundedSender<MySoDepositEvent>,
+    deposit_tx: tokio::sync::mpsc::Sender<MySoDepositEvent>,
 }
 
 impl MySoDepositMonitor {
@@ -248,7 +249,7 @@ impl MySoDepositMonitor {
         grpc_client: myso_rpc::Client,
         storage: Arc<BridgeOrchestratorTables>,
         myso_chain_id: u8,
-        deposit_tx: tokio::sync::mpsc::UnboundedSender<MySoDepositEvent>,
+        deposit_tx: tokio::sync::mpsc::Sender<MySoDepositEvent>,
     ) -> Self {
         Self {
             grpc_client,
@@ -400,7 +401,7 @@ impl MySoDepositMonitor {
                             "Detected MySo deposit, sending for processing"
                         );
 
-                        deposit_tx.send(event).map_err(|e| {
+                        deposit_tx.send(event).await.map_err(|e| {
                             BridgeError::Generic(format!("Failed to send: {:?}", e))
                         })?;
                     }

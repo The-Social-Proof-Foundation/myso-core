@@ -4,7 +4,7 @@ version = "0.0.1"
 implicit-dependencies = false
 
 [dependencies]
-MySo = { local = "$REPO_ROOT/crates/myso-framework/packages/myso-framework" }
+MySo = { local = "$REPO_ROOT/crates/myso-framework/packages/myso-framework/myso-framework" }
 
 [addresses]
 z = "$RUNTIME_ID"

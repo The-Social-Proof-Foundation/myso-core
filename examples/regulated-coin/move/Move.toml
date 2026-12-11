@@ -5,7 +5,7 @@ edition="2024"
 
 [dependencies]
 # Starting with MySo 1.45, dependencies on system packages are no longer required.
-MySo = { local = "../../../crates/myso-framework/packages/myso-framework" }
+MySo = { local = "../../../crates/myso-framework/packages/myso-framework/myso-framework" }
 
 [addresses]
 regulated_coin_example="0x0"

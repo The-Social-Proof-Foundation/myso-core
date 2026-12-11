@@ -1304,37 +1304,27 @@ impl ValidatorService {
             None
         };
 
-        loop {
-            let status = consensus_tx_status_cache
-                .notify_read_transaction_status_change(consensus_position, last_status)
-                .await;
-            match status {
-                NotifyReadConsensusTxStatusResult::Status(status) => match status {
-                    ConsensusTxStatus::Rejected => {
-                        return Ok(WaitForEffectsResponse::Rejected { error: None });
-                    }
-                    ConsensusTxStatus::Finalized => {
-                        return Ok(WaitForEffectsResponse::Executed {
-                            effects_digest: TransactionEffectsDigest::ZERO,
-                            details,
-                        });
-                    }
-                    ConsensusTxStatus::Dropped => {
-                        // Transaction was dropped post-consensus, currently only due to invalid owned object inputs..
-                        // Fetch the detailed error (e.g., ObjectLockConflict) from the rejection reason cache.
-                        return Ok(WaitForEffectsResponse::Rejected {
-                            error: epoch_store.get_rejection_vote_reason(consensus_position),
-                        });
-                    }
+        let status = consensus_tx_status_cache
+            .notify_read_transaction_status_change(consensus_position, last_status)
+            .await;
+        Ok(match status {
+            NotifyReadConsensusTxStatusResult::Status(status) => match status {
+                ConsensusTxStatus::Rejected => WaitForEffectsResponse::Rejected { error: None },
+                ConsensusTxStatus::Finalized => WaitForEffectsResponse::Executed {
+                    effects_digest: TransactionEffectsDigest::ZERO,
+                    details,
                 },
-                NotifyReadConsensusTxStatusResult::Expired(round) => {
-                    return Ok(WaitForEffectsResponse::Expired {
-                        epoch: epoch_store.epoch(),
-                        round: Some(round),
-                    });
-                }
-            }
-        }
+                // Transaction was dropped post-consensus, currently only due to invalid owned object inputs..
+                // Fetch the detailed error (e.g., ObjectLockConflict) from the rejection reason cache.
+                ConsensusTxStatus::Dropped => WaitForEffectsResponse::Rejected {
+                    error: epoch_store.get_rejection_vote_reason(consensus_position),
+                },
+            },
+            NotifyReadConsensusTxStatusResult::Expired(round) => WaitForEffectsResponse::Expired {
+                epoch: epoch_store.epoch(),
+                round: Some(round),
+            },
+        })
     }
 
     async fn complete_executed_data(

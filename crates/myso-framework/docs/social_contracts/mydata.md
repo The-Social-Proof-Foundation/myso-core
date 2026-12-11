@@ -63,6 +63,9 @@ not row-level dataset membership.
 -  [Struct `OrgGraphAudienceKey`](#social_contracts_mydata_OrgGraphAudienceKey)
 -  [Struct `OrgGraphAudienceGrant`](#social_contracts_mydata_OrgGraphAudienceGrant)
 -  [Struct `BoundedPurchaseEvent`](#social_contracts_mydata_BoundedPurchaseEvent)
+-  [Struct `GraphPublicationProofKey`](#social_contracts_mydata_GraphPublicationProofKey)
+-  [Struct `GraphPublicationProof`](#social_contracts_mydata_GraphPublicationProof)
+-  [Struct `GraphPublicationProofSetEvent`](#social_contracts_mydata_GraphPublicationProofSetEvent)
 -  [Struct `GraphPurchaseSnapshotEvent`](#social_contracts_mydata_GraphPurchaseSnapshotEvent)
 -  [Struct `OrgGraphAudienceBoundEvent`](#social_contracts_mydata_OrgGraphAudienceBoundEvent)
 -  [Enum `AccessConfiguration`](#social_contracts_mydata_AccessConfiguration)
@@ -130,6 +133,9 @@ not row-level dataset membership.
 -  [Function `create_and_share_profile_subscription_mydata`](#social_contracts_mydata_create_and_share_profile_subscription_mydata)
 -  [Function `create_and_share_marketplace_one_time_mydata`](#social_contracts_mydata_create_and_share_marketplace_one_time_mydata)
 -  [Function `create_and_share_marketplace_recurring_mydata`](#social_contracts_mydata_create_and_share_marketplace_recurring_mydata)
+-  [Function `create_and_share_marketplace_one_time_graph_mydata`](#social_contracts_mydata_create_and_share_marketplace_one_time_graph_mydata)
+-  [Function `create_and_share_marketplace_recurring_graph_mydata`](#social_contracts_mydata_create_and_share_marketplace_recurring_graph_mydata)
+-  [Function `create_and_share_graph`](#social_contracts_mydata_create_and_share_graph)
 -  [Function `purchase_one_time_no_platform`](#social_contracts_mydata_purchase_one_time_no_platform)
 -  [Function `purchase_one_time_with_platform_internal`](#social_contracts_mydata_purchase_one_time_with_platform_internal)
 -  [Function `bind_bounded_buyer`](#social_contracts_mydata_bind_bounded_buyer)
@@ -139,6 +145,13 @@ not row-level dataset membership.
 -  [Function `clear_org_graph_audience`](#social_contracts_mydata_clear_org_graph_audience)
 -  [Function `assert_org_audience_entitlement`](#social_contracts_mydata_assert_org_audience_entitlement)
 -  [Function `assert_bounded_buyer_active`](#social_contracts_mydata_assert_bounded_buyer_active)
+-  [Function `set_graph_publication_proof`](#social_contracts_mydata_set_graph_publication_proof)
+-  [Function `store_graph_publication_proof`](#social_contracts_mydata_store_graph_publication_proof)
+-  [Function `graph_publication_proof`](#social_contracts_mydata_graph_publication_proof)
+-  [Function `graph_publication_proof_manifest_hash`](#social_contracts_mydata_graph_publication_proof_manifest_hash)
+-  [Function `graph_publication_proof_public_key`](#social_contracts_mydata_graph_publication_proof_public_key)
+-  [Function `graph_publication_proof_signature`](#social_contracts_mydata_graph_publication_proof_signature)
+-  [Function `graph_publication_signature_digest`](#social_contracts_mydata_graph_publication_signature_digest)
 -  [Function `purchase_access_bounded_with_platform`](#social_contracts_mydata_purchase_access_bounded_with_platform)
 -  [Function `purchase_access_bounded_with_org_audience`](#social_contracts_mydata_purchase_access_bounded_with_org_audience)
 -  [Function `purchase_graph_access_bounded_with_platform`](#social_contracts_mydata_purchase_graph_access_bounded_with_platform)
@@ -2281,14 +2294,114 @@ purchased, not proof that the encrypted content is useful or truthful.
 
 </details>
 
-<a name="social_contracts_mydata_GraphPurchaseSnapshotEvent"></a>
+<a name="social_contracts_mydata_GraphPublicationProofKey"></a>
 
-## Struct `GraphPurchaseSnapshotEvent`
+## Struct `GraphPublicationProofKey`
 
 Additional immutable identity for a signed MySocial knowledge graph
 purchased through the bounded P2P path. The publication signature itself
 is not stored; its digest identifies the exact seller signature accepted
 by the purchase validation service.
+The seller agent's ML-DSA-65 signature over a graph listing's publication record. It is
+stored on the listing because it does not fit in the listing's public tags.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofKey">GraphPublicationProofKey</a> <b>has</b> <b>copy</b>, drop, store
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_mydata_GraphPublicationProof"></a>
+
+## Struct `GraphPublicationProof`
+
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a> <b>has</b> drop, store
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>manifest_hash: vector&lt;u8&gt;</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>public_key: vector&lt;u8&gt;</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>signature: vector&lt;u8&gt;</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_mydata_GraphPublicationProofSetEvent"></a>
+
+## Struct `GraphPublicationProofSetEvent`
+
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofSetEvent">GraphPublicationProofSetEvent</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>mydata_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>seller: <b>address</b></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>manifest_hash: vector&lt;u8&gt;</code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>publication_signature_digest: vector&lt;u8&gt;</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="social_contracts_mydata_GraphPurchaseSnapshotEvent"></a>
+
+## Struct `GraphPurchaseSnapshotEvent`
+
 
 
 <pre><code><b>public</b> <b>struct</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPurchaseSnapshotEvent">GraphPurchaseSnapshotEvent</a> <b>has</b> <b>copy</b>, drop
@@ -2849,11 +2962,30 @@ Ciphertext/encryption identity is immutable after a bounded purchase.
 
 
 
+<a name="social_contracts_mydata_EGraphProofMismatch"></a>
+
+A graph listing has no seller publication proof, or it proves a different manifest.
+
+
+<pre><code><b>const</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_EGraphProofMismatch">EGraphProofMismatch</a>: u64 = 19;
+</code></pre>
+
+
+
 <a name="social_contracts_mydata_MAX_TAGS"></a>
 
 
 
 <pre><code><b>const</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MAX_TAGS">MAX_TAGS</a>: u64 = 10;
+</code></pre>
+
+
+
+<a name="social_contracts_mydata_MLDSA65_SIGNATURE_LENGTH"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MLDSA65_SIGNATURE_LENGTH">MLDSA65_SIGNATURE_LENGTH</a>: u64 = 3309;
 </code></pre>
 
 
@@ -5581,6 +5713,148 @@ Create and share marketplace recurring subscription MyData.
 
 </details>
 
+<a name="social_contracts_mydata_create_and_share_marketplace_one_time_graph_mydata"></a>
+
+## Function `create_and_share_marketplace_one_time_graph_mydata`
+
+Create and share a one-time graph listing together with its seller publication proof, so a
+graph offer is never purchasable without it.
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_marketplace_one_time_graph_mydata">create_and_share_marketplace_one_time_graph_mydata</a>(config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">social_contracts::mydata::MyDataConfig</a>, registry: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataRegistry">social_contracts::mydata::MyDataRegistry</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>: <a href="../std/string.md#std_string_String">std::string::String</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>: vector&lt;<a href="../std/string.md#std_string_String">std::string::String</a>&gt;, <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<b>address</b>&gt;, <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>: u64, encrypted_data: vector&lt;u8&gt;, encryption_id: vector&lt;u8&gt;, price: u64, manifest_hash: vector&lt;u8&gt;, publication_public_key: vector&lt;u8&gt;, publication_signature: vector&lt;u8&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_marketplace_one_time_graph_mydata">create_and_share_marketplace_one_time_graph_mydata</a>(
+    config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">MyDataConfig</a>,
+    registry: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataRegistry">MyDataRegistry</a>,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>: String,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>: vector&lt;String&gt;,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>: Option&lt;<b>address</b>&gt;,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>: u64,
+    encrypted_data: vector&lt;u8&gt;,
+    encryption_id: vector&lt;u8&gt;,
+    price: u64,
+    manifest_hash: vector&lt;u8&gt;,
+    publication_public_key: vector&lt;u8&gt;,
+    publication_signature: vector&lt;u8&gt;,
+    clock: &Clock,
+    ctx: &<b>mut</b> TxContext,
+) {
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_validate_marketplace_price">validate_marketplace_price</a>(price);
+    <b>let</b> access = AccessConfiguration::MarketplaceOneTime { price, purchasers: table::new(ctx) };
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_graph">create_and_share_graph</a>(
+        config, registry, <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>, encrypted_data,
+        encryption_id, access, manifest_hash, publication_public_key, publication_signature, clock, ctx,
+    );
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_create_and_share_marketplace_recurring_graph_mydata"></a>
+
+## Function `create_and_share_marketplace_recurring_graph_mydata`
+
+Recurring variant of [<code><a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_marketplace_one_time_graph_mydata">create_and_share_marketplace_one_time_graph_mydata</a></code>].
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_marketplace_recurring_graph_mydata">create_and_share_marketplace_recurring_graph_mydata</a>(config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">social_contracts::mydata::MyDataConfig</a>, registry: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataRegistry">social_contracts::mydata::MyDataRegistry</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>: <a href="../std/string.md#std_string_String">std::string::String</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>: vector&lt;<a href="../std/string.md#std_string_String">std::string::String</a>&gt;, <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<b>address</b>&gt;, <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>: u64, encrypted_data: vector&lt;u8&gt;, encryption_id: vector&lt;u8&gt;, price: u64, duration_days: u64, manifest_hash: vector&lt;u8&gt;, publication_public_key: vector&lt;u8&gt;, publication_signature: vector&lt;u8&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_marketplace_recurring_graph_mydata">create_and_share_marketplace_recurring_graph_mydata</a>(
+    config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">MyDataConfig</a>,
+    registry: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataRegistry">MyDataRegistry</a>,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>: String,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>: vector&lt;String&gt;,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>: Option&lt;<b>address</b>&gt;,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>: u64,
+    encrypted_data: vector&lt;u8&gt;,
+    encryption_id: vector&lt;u8&gt;,
+    price: u64,
+    duration_days: u64,
+    manifest_hash: vector&lt;u8&gt;,
+    publication_public_key: vector&lt;u8&gt;,
+    publication_signature: vector&lt;u8&gt;,
+    clock: &Clock,
+    ctx: &<b>mut</b> TxContext,
+) {
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_validate_marketplace_price">validate_marketplace_price</a>(price);
+    <b>let</b> sub_duration = <a href="../social_contracts/mydata.md#social_contracts_mydata_validate_recurring_duration">validate_recurring_duration</a>(config, duration_days);
+    <b>let</b> access = AccessConfiguration::MarketplaceRecurring {
+        price,
+        duration_days: sub_duration,
+        subscribers: table::new(ctx),
+    };
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_graph">create_and_share_graph</a>(
+        config, registry, <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>, encrypted_data,
+        encryption_id, access, manifest_hash, publication_public_key, publication_signature, clock, ctx,
+    );
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_create_and_share_graph"></a>
+
+## Function `create_and_share_graph`
+
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_graph">create_and_share_graph</a>(config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">social_contracts::mydata::MyDataConfig</a>, registry: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataRegistry">social_contracts::mydata::MyDataRegistry</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>: <a href="../std/string.md#std_string_String">std::string::String</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>: vector&lt;<a href="../std/string.md#std_string_String">std::string::String</a>&gt;, <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<b>address</b>&gt;, <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>: u64, encrypted_data: vector&lt;u8&gt;, encryption_id: vector&lt;u8&gt;, access: <a href="../social_contracts/mydata.md#social_contracts_mydata_AccessConfiguration">social_contracts::mydata::AccessConfiguration</a>, manifest_hash: vector&lt;u8&gt;, publication_public_key: vector&lt;u8&gt;, publication_signature: vector&lt;u8&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_create_and_share_graph">create_and_share_graph</a>(
+    config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">MyDataConfig</a>,
+    registry: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataRegistry">MyDataRegistry</a>,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>: String,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>: vector&lt;String&gt;,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>: Option&lt;<b>address</b>&gt;,
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>: u64,
+    encrypted_data: vector&lt;u8&gt;,
+    encryption_id: vector&lt;u8&gt;,
+    access: <a href="../social_contracts/mydata.md#social_contracts_mydata_AccessConfiguration">AccessConfiguration</a>,
+    manifest_hash: vector&lt;u8&gt;,
+    publication_public_key: vector&lt;u8&gt;,
+    publication_signature: vector&lt;u8&gt;,
+    clock: &Clock,
+    ctx: &<b>mut</b> TxContext,
+) {
+    <b>let</b> <b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a> = <a href="../social_contracts/mydata.md#social_contracts_mydata_create">create</a>(
+        config, <a href="../social_contracts/mydata.md#social_contracts_mydata_media_type">media_type</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_tags">tags</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_platform_id">platform_id</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_timestamp_start">timestamp_start</a>, option::none(), encrypted_data,
+        encryption_id, access, option::none(), option::none(), option::none(), option::none(),
+        <b>false</b>, option::none(), clock, ctx,
+    );
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_store_graph_publication_proof">store_graph_publication_proof</a>(&<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>, manifest_hash, publication_public_key, publication_signature, ctx);
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_share_created_mydata">share_created_mydata</a>(registry, <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>);
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="social_contracts_mydata_purchase_one_time_no_platform"></a>
 
 ## Function `purchase_one_time_no_platform`
@@ -6049,6 +6323,211 @@ Create and share marketplace recurring subscription MyData.
 
 </details>
 
+<a name="social_contracts_mydata_set_graph_publication_proof"></a>
+
+## Function `set_graph_publication_proof`
+
+Attach (or replace, for a new graph version) the seller's publication proof. Only the
+listing's owner can, and the key must be that owner's ML-DSA-65 key; the signature itself
+is checked off chain against the canonical publication record.
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_set_graph_publication_proof">set_graph_publication_proof</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>, manifest_hash: vector&lt;u8&gt;, public_key: vector&lt;u8&gt;, signature: vector&lt;u8&gt;, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_set_graph_publication_proof">set_graph_publication_proof</a>(
+    <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">MyData</a>,
+    manifest_hash: vector&lt;u8&gt;,
+    public_key: vector&lt;u8&gt;,
+    signature: vector&lt;u8&gt;,
+    ctx: &TxContext,
+) {
+    <a href="../social_contracts/mydata.md#social_contracts_mydata_store_graph_publication_proof">store_graph_publication_proof</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>, manifest_hash, public_key, signature, ctx);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_store_graph_publication_proof"></a>
+
+## Function `store_graph_publication_proof`
+
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_store_graph_publication_proof">store_graph_publication_proof</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>, manifest_hash: vector&lt;u8&gt;, public_key: vector&lt;u8&gt;, signature: vector&lt;u8&gt;, ctx: &<a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_store_graph_publication_proof">store_graph_publication_proof</a>(
+    <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">MyData</a>,
+    manifest_hash: vector&lt;u8&gt;,
+    public_key: vector&lt;u8&gt;,
+    signature: vector&lt;u8&gt;,
+    ctx: &TxContext,
+) {
+    <b>let</b> seller = tx_context::sender(ctx);
+    <b>assert</b>!(seller == <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.<a href="../social_contracts/mydata.md#social_contracts_mydata_owner">owner</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_EUnauthorized">EUnauthorized</a>);
+    <b>assert</b>!(vector::length(&manifest_hash) == 32, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
+    <b>assert</b>!(vector::length(&signature) == <a href="../social_contracts/mydata.md#social_contracts_mydata_MLDSA65_SIGNATURE_LENGTH">MLDSA65_SIGNATURE_LENGTH</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
+    <b>assert</b>!(<a href="../social_contracts/memory.md#social_contracts_memory_mldsa65_address">social_contracts::memory::mldsa65_address</a>(&public_key) == seller, <a href="../social_contracts/mydata.md#social_contracts_mydata_EUnauthorized">EUnauthorized</a>);
+    <b>let</b> key = <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofKey">GraphPublicationProofKey</a> {};
+    <b>if</b> (dynamic_field::exists_(&<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.id, key)) {
+        dynamic_field::remove&lt;<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofKey">GraphPublicationProofKey</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a>&gt;(&<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.id, key);
+    };
+    event::emit(<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofSetEvent">GraphPublicationProofSetEvent</a> {
+        mydata_id: object::id(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>),
+        seller,
+        manifest_hash: <b>copy</b> manifest_hash,
+        publication_signature_digest: <a href="../std/hash.md#std_hash_sha2_256">std::hash::sha2_256</a>(<b>copy</b> signature),
+    });
+    dynamic_field::add(&<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.id, key, <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a> { manifest_hash, public_key, signature });
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_graph_publication_proof"></a>
+
+## Function `graph_publication_proof`
+
+<code>(manifest_hash, public_key, signature)</code> of the listing's publication proof, if any.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof">graph_publication_proof</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>): <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">social_contracts::mydata::GraphPublicationProof</a>&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof">graph_publication_proof</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">MyData</a>): Option&lt;<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a>&gt; {
+    <b>let</b> key = <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofKey">GraphPublicationProofKey</a> {};
+    <b>if</b> (!dynamic_field::exists_(&<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.id, key)) <b>return</b> option::none();
+    <b>let</b> proof = dynamic_field::borrow&lt;<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofKey">GraphPublicationProofKey</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a>&gt;(&<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.id, key);
+    option::some(<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a> {
+        manifest_hash: proof.manifest_hash,
+        public_key: proof.public_key,
+        signature: proof.signature,
+    })
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_graph_publication_proof_manifest_hash"></a>
+
+## Function `graph_publication_proof_manifest_hash`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof_manifest_hash">graph_publication_proof_manifest_hash</a>(proof: &<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">social_contracts::mydata::GraphPublicationProof</a>): vector&lt;u8&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof_manifest_hash">graph_publication_proof_manifest_hash</a>(proof: &<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a>): vector&lt;u8&gt; { proof.manifest_hash }
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_graph_publication_proof_public_key"></a>
+
+## Function `graph_publication_proof_public_key`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof_public_key">graph_publication_proof_public_key</a>(proof: &<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">social_contracts::mydata::GraphPublicationProof</a>): vector&lt;u8&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof_public_key">graph_publication_proof_public_key</a>(proof: &<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a>): vector&lt;u8&gt; { proof.public_key }
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_graph_publication_proof_signature"></a>
+
+## Function `graph_publication_proof_signature`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof_signature">graph_publication_proof_signature</a>(proof: &<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">social_contracts::mydata::GraphPublicationProof</a>): vector&lt;u8&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_proof_signature">graph_publication_proof_signature</a>(proof: &<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a>): vector&lt;u8&gt; { proof.signature }
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_mydata_graph_publication_signature_digest"></a>
+
+## Function `graph_publication_signature_digest`
+
+The stored proof's signature digest, after checking it proves <code>manifest_hash</code>.
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_signature_digest">graph_publication_signature_digest</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>, manifest_hash: &vector&lt;u8&gt;): vector&lt;u8&gt;
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_signature_digest">graph_publication_signature_digest</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">MyData</a>, manifest_hash: &vector&lt;u8&gt;): vector&lt;u8&gt; {
+    <b>let</b> key = <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofKey">GraphPublicationProofKey</a> {};
+    <b>assert</b>!(dynamic_field::exists_(&<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.id, key), <a href="../social_contracts/mydata.md#social_contracts_mydata_EGraphProofMismatch">EGraphProofMismatch</a>);
+    <b>let</b> proof = dynamic_field::borrow&lt;<a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProofKey">GraphPublicationProofKey</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata_GraphPublicationProof">GraphPublicationProof</a>&gt;(&<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>.id, key);
+    <b>assert</b>!(&proof.manifest_hash == manifest_hash, <a href="../social_contracts/mydata.md#social_contracts_mydata_EGraphProofMismatch">EGraphProofMismatch</a>);
+    <a href="../std/hash.md#std_hash_sha2_256">std::hash::sha2_256</a>(proof.signature)
+}
+</code></pre>
+
+
+
+</details>
+
 <a name="social_contracts_mydata_purchase_access_bounded_with_platform"></a>
 
 ## Function `purchase_access_bounded_with_platform`
@@ -6253,7 +6732,7 @@ Buy a signed graph version and emit its immutable publication identity
 beside the ordinary bounded purchase and audience events.
 
 
-<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_purchase_graph_access_bounded_with_platform">purchase_graph_access_bounded_with_platform</a>(config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">social_contracts::mydata::MyDataConfig</a>, block_list_registry: &<a href="../social_contracts/block_list.md#social_contracts_block_list_BlockListRegistry">social_contracts::block_list::BlockListRegistry</a>, memory_config: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryConfig">social_contracts::memory::MemoryConfig</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>, treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>, <a href="../social_contracts/platform.md#social_contracts_platform">platform</a>: &<b>mut</b> <a href="../social_contracts/platform.md#social_contracts_platform_Platform">social_contracts::platform::Platform</a>, payment: &<b>mut</b> <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, account: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryAccount">social_contracts::memory::MemoryAccount</a>, expected_seller: <b>address</b>, expected_access_kind: u8, expected_price: u64, expected_duration_days: u64, expected_encryption_id: vector&lt;u8&gt;, expected_data_digest: vector&lt;u8&gt;, expected_listing_platform: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<b>address</b>&gt;, graph_id: <a href="../std/string.md#std_string_String">std::string::String</a>, graph_version: u64, manifest_hash: vector&lt;u8&gt;, publication_signature: vector&lt;u8&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_purchase_graph_access_bounded_with_platform">purchase_graph_access_bounded_with_platform</a>(config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">social_contracts::mydata::MyDataConfig</a>, block_list_registry: &<a href="../social_contracts/block_list.md#social_contracts_block_list_BlockListRegistry">social_contracts::block_list::BlockListRegistry</a>, memory_config: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryConfig">social_contracts::memory::MemoryConfig</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>, treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>, <a href="../social_contracts/platform.md#social_contracts_platform">platform</a>: &<b>mut</b> <a href="../social_contracts/platform.md#social_contracts_platform_Platform">social_contracts::platform::Platform</a>, payment: &<b>mut</b> <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, account: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryAccount">social_contracts::memory::MemoryAccount</a>, expected_seller: <b>address</b>, expected_access_kind: u8, expected_price: u64, expected_duration_days: u64, expected_encryption_id: vector&lt;u8&gt;, expected_data_digest: vector&lt;u8&gt;, expected_listing_platform: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<b>address</b>&gt;, graph_id: <a href="../std/string.md#std_string_String">std::string::String</a>, graph_version: u64, manifest_hash: vector&lt;u8&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
 </code></pre>
 
 
@@ -6281,12 +6760,12 @@ beside the ordinary bounded purchase and audience events.
     graph_id: String,
     graph_version: u64,
     manifest_hash: vector&lt;u8&gt;,
-    publication_signature: vector&lt;u8&gt;,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ) {
     <b>assert</b>!(graph_version &gt; 0 && string::length(&graph_id) &gt; 0, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
-    <b>assert</b>!(vector::length(&manifest_hash) == 32 && vector::length(&publication_signature) == 64, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
+    <b>assert</b>!(vector::length(&manifest_hash) == 32, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
+    <b>let</b> publication_signature_digest = <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_signature_digest">graph_publication_signature_digest</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>, &manifest_hash);
     <a href="../social_contracts/mydata.md#social_contracts_mydata_purchase_access_bounded_with_platform">purchase_access_bounded_with_platform</a>(
         config, block_list_registry, memory_config, <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>, treasury, <a href="../social_contracts/platform.md#social_contracts_platform">platform</a>,
         payment, account, expected_seller, expected_access_kind, expected_price,
@@ -6297,7 +6776,7 @@ beside the ordinary bounded purchase and audience events.
         mydata_id: object::id(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>), buyer: tx_context::sender(ctx),
         buyer_memory_account_id: object::id(account), seller: expected_seller,
         graph_id, graph_version, manifest_hash,
-        publication_signature_digest: <a href="../std/hash.md#std_hash_sha2_256">std::hash::sha2_256</a>(publication_signature),
+        publication_signature_digest,
         organization_id: option::none(), timestamp: clock::timestamp_ms(clock),
     });
 }
@@ -6315,7 +6794,7 @@ Organization-audience graph purchase with the same immutable version
 evidence and the existing live OrgMemoryReader checks.
 
 
-<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_purchase_graph_access_bounded_with_org_audience">purchase_graph_access_bounded_with_org_audience</a>(config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">social_contracts::mydata::MyDataConfig</a>, block_list_registry: &<a href="../social_contracts/block_list.md#social_contracts_block_list_BlockListRegistry">social_contracts::block_list::BlockListRegistry</a>, memory_config: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryConfig">social_contracts::memory::MemoryConfig</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>, treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>, <a href="../social_contracts/platform.md#social_contracts_platform">platform</a>: &<b>mut</b> <a href="../social_contracts/platform.md#social_contracts_platform_Platform">social_contracts::platform::Platform</a>, payment: &<b>mut</b> <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, account: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryAccount">social_contracts::memory::MemoryAccount</a>, organization: &<a href="../social_contracts/memory.md#social_contracts_memory_AgenticOrganization">social_contracts::memory::AgenticOrganization</a>, group: &<a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;<a href="../social_contracts/memory.md#social_contracts_memory_MemorySharePackage">social_contracts::memory::MemorySharePackage</a>&gt;, expected_seller: <b>address</b>, expected_access_kind: u8, expected_price: u64, expected_duration_days: u64, expected_encryption_id: vector&lt;u8&gt;, expected_data_digest: vector&lt;u8&gt;, expected_listing_platform: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<b>address</b>&gt;, graph_id: <a href="../std/string.md#std_string_String">std::string::String</a>, graph_version: u64, manifest_hash: vector&lt;u8&gt;, publication_signature: vector&lt;u8&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
+<pre><code><b>public</b> <b>entry</b> <b>fun</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_purchase_graph_access_bounded_with_org_audience">purchase_graph_access_bounded_with_org_audience</a>(config: &<a href="../social_contracts/mydata.md#social_contracts_mydata_MyDataConfig">social_contracts::mydata::MyDataConfig</a>, block_list_registry: &<a href="../social_contracts/block_list.md#social_contracts_block_list_BlockListRegistry">social_contracts::block_list::BlockListRegistry</a>, memory_config: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryConfig">social_contracts::memory::MemoryConfig</a>, <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>: &<b>mut</b> <a href="../social_contracts/mydata.md#social_contracts_mydata_MyData">social_contracts::mydata::MyData</a>, treasury: &<a href="../social_contracts/profile.md#social_contracts_profile_EcosystemTreasury">social_contracts::profile::EcosystemTreasury</a>, <a href="../social_contracts/platform.md#social_contracts_platform">platform</a>: &<b>mut</b> <a href="../social_contracts/platform.md#social_contracts_platform_Platform">social_contracts::platform::Platform</a>, payment: &<b>mut</b> <a href="../myso/coin.md#myso_coin_Coin">myso::coin::Coin</a>&lt;<a href="../myso/myso.md#myso_myso_MYSO">myso::myso::MYSO</a>&gt;, account: &<a href="../social_contracts/memory.md#social_contracts_memory_MemoryAccount">social_contracts::memory::MemoryAccount</a>, organization: &<a href="../social_contracts/memory.md#social_contracts_memory_AgenticOrganization">social_contracts::memory::AgenticOrganization</a>, group: &<a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;<a href="../social_contracts/memory.md#social_contracts_memory_MemorySharePackage">social_contracts::memory::MemorySharePackage</a>&gt;, expected_seller: <b>address</b>, expected_access_kind: u8, expected_price: u64, expected_duration_days: u64, expected_encryption_id: vector&lt;u8&gt;, expected_data_digest: vector&lt;u8&gt;, expected_listing_platform: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<b>address</b>&gt;, graph_id: <a href="../std/string.md#std_string_String">std::string::String</a>, graph_version: u64, manifest_hash: vector&lt;u8&gt;, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
 </code></pre>
 
 
@@ -6345,12 +6824,12 @@ evidence and the existing live OrgMemoryReader checks.
     graph_id: String,
     graph_version: u64,
     manifest_hash: vector&lt;u8&gt;,
-    publication_signature: vector&lt;u8&gt;,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext,
 ) {
     <b>assert</b>!(graph_version &gt; 0 && string::length(&graph_id) &gt; 0, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
-    <b>assert</b>!(vector::length(&manifest_hash) == 32 && vector::length(&publication_signature) == 64, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
+    <b>assert</b>!(vector::length(&manifest_hash) == 32, <a href="../social_contracts/mydata.md#social_contracts_mydata_EInvalidInput">EInvalidInput</a>);
+    <b>let</b> publication_signature_digest = <a href="../social_contracts/mydata.md#social_contracts_mydata_graph_publication_signature_digest">graph_publication_signature_digest</a>(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>, &manifest_hash);
     <a href="../social_contracts/mydata.md#social_contracts_mydata_purchase_access_bounded_with_org_audience">purchase_access_bounded_with_org_audience</a>(
         config, block_list_registry, memory_config, <a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>, treasury, <a href="../social_contracts/platform.md#social_contracts_platform">platform</a>,
         payment, account, organization, group, expected_seller, expected_access_kind,
@@ -6361,7 +6840,7 @@ evidence and the existing live OrgMemoryReader checks.
         mydata_id: object::id(<a href="../social_contracts/mydata.md#social_contracts_mydata">mydata</a>), buyer: tx_context::sender(ctx),
         buyer_memory_account_id: object::id(account), seller: expected_seller,
         graph_id, graph_version, manifest_hash,
-        publication_signature_digest: <a href="../std/hash.md#std_hash_sha2_256">std::hash::sha2_256</a>(publication_signature),
+        publication_signature_digest,
         organization_id: option::some(object::id(organization)), timestamp: clock::timestamp_ms(clock),
     });
 }

@@ -3,7 +3,7 @@ name = "package_resolver_test"
 edition = "2024.beta"
 
 [dependencies]
-MySo = { local = "../../../myso-framework/packages/myso-framework" }
+MySo = { local = "../../../myso-framework/packages/myso-framework/myso-framework" }
 
 [addresses]
 package_resolver_test = "0x0"

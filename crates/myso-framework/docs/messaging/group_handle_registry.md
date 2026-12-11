@@ -9,6 +9,8 @@ string may exist as both a user username and a group handle; clients use separat
 
 
 -  [Struct `GroupHandleRegistry`](#messaging_group_handle_registry_GroupHandleRegistry)
+-  [Struct `GroupHandleSet`](#messaging_group_handle_registry_GroupHandleSet)
+-  [Struct `GroupHandleCleared`](#messaging_group_handle_registry_GroupHandleCleared)
 -  [Constants](#@Constants_0)
 -  [Function `new`](#messaging_group_handle_registry_new)
 -  [Function `share`](#messaging_group_handle_registry_share)
@@ -25,9 +27,14 @@ string may exist as both a user username and a group handle; clients use separat
 -  [Function `lookup_group_by_handle`](#messaging_group_handle_registry_lookup_group_by_handle)
 
 
-<pre><code><b>use</b> <a href="../myso/address.md#myso_address">myso::address</a>;
+<pre><code><b>use</b> <a href="../myso/accumulator.md#myso_accumulator">myso::accumulator</a>;
+<b>use</b> <a href="../myso/accumulator_settlement.md#myso_accumulator_settlement">myso::accumulator_settlement</a>;
+<b>use</b> <a href="../myso/address.md#myso_address">myso::address</a>;
+<b>use</b> <a href="../myso/bcs.md#myso_bcs">myso::bcs</a>;
 <b>use</b> <a href="../myso/derived_object.md#myso_derived_object">myso::derived_object</a>;
 <b>use</b> <a href="../myso/dynamic_field.md#myso_dynamic_field">myso::dynamic_field</a>;
+<b>use</b> <a href="../myso/event.md#myso_event">myso::event</a>;
+<b>use</b> <a href="../myso/hash.md#myso_hash">myso::hash</a>;
 <b>use</b> <a href="../myso/hex.md#myso_hex">myso::hex</a>;
 <b>use</b> <a href="../myso/object.md#myso_object">myso::object</a>;
 <b>use</b> <a href="../myso/party.md#myso_party">myso::party</a>;
@@ -35,10 +42,12 @@ string may exist as both a user username and a group handle; clients use separat
 <b>use</b> <a href="../myso/transfer.md#myso_transfer">myso::transfer</a>;
 <b>use</b> <a href="../myso/tx_context.md#myso_tx_context">myso::tx_context</a>;
 <b>use</b> <a href="../myso/vec_map.md#myso_vec_map">myso::vec_map</a>;
+<b>use</b> <a href="../std/address.md#std_address">std::address</a>;
 <b>use</b> <a href="../std/ascii.md#std_ascii">std::ascii</a>;
 <b>use</b> <a href="../std/bcs.md#std_bcs">std::bcs</a>;
 <b>use</b> <a href="../std/option.md#std_option">std::option</a>;
 <b>use</b> <a href="../std/string.md#std_string">std::string</a>;
+<b>use</b> <a href="../std/type_name.md#std_type_name">std::type_name</a>;
 <b>use</b> <a href="../std/vector.md#std_vector">std::vector</a>;
 </code></pre>
 
@@ -72,6 +81,69 @@ string may exist as both a user username and a group handle; clients use separat
 </dd>
 <dt>
 <code>group_to_handle: <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<a href="../myso/object.md#myso_object_ID">myso::object::ID</a>, <a href="../std/string.md#std_string_String">std::string::String</a>&gt;</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="messaging_group_handle_registry_GroupHandleSet"></a>
+
+## Struct `GroupHandleSet`
+
+Lets off-chain indexers resolve <code>@handle</code> links without reading the registry tables.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_GroupHandleSet">GroupHandleSet</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>group_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>handle: <a href="../std/string.md#std_string_String">std::string::String</a></code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="messaging_group_handle_registry_GroupHandleCleared"></a>
+
+## Struct `GroupHandleCleared`
+
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_GroupHandleCleared">GroupHandleCleared</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>group_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>handle: <a href="../std/string.md#std_string_String">std::string::String</a></code>
 </dt>
 <dd>
 </dd>
@@ -444,8 +516,10 @@ Matches [<code><a href="../messaging/group_handle_registry.md#messaging_group_ha
     };
     <b>assert</b>!(!table::contains(&registry.handle_to_group, h), <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_EHandleTaken">EHandleTaken</a>);
     <b>let</b> h_rev = <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_duplicate_string">duplicate_string</a>(&h);
+    <b>let</b> h_event = <a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_duplicate_string">duplicate_string</a>(&h);
     table::add(&<b>mut</b> registry.handle_to_group, h, group_id);
     table::add(&<b>mut</b> registry.group_to_handle, group_id, h_rev);
+    event::emit(<a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_GroupHandleSet">GroupHandleSet</a> { group_id, handle: h_event });
 }
 </code></pre>
 
@@ -474,6 +548,7 @@ Matches [<code><a href="../messaging/group_handle_registry.md#messaging_group_ha
     };
     <b>let</b> old_h = table::remove(&<b>mut</b> registry.group_to_handle, group_id);
     table::remove(&<b>mut</b> registry.handle_to_group, old_h);
+    event::emit(<a href="../messaging/group_handle_registry.md#messaging_group_handle_registry_GroupHandleCleared">GroupHandleCleared</a> { group_id, handle: old_h });
 }
 </code></pre>
 

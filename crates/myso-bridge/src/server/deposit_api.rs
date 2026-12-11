@@ -117,15 +117,15 @@ pub async fn generate_deposit_address(
 ) -> Result<Json<GenerateDepositResponse>, (StatusCode, Json<ErrorResponse>)> {
     info!(?req.auth_type, "Received deposit address generation request");
 
-    if req.signature.is_some() {
-        if !verify_timestamp_recent(req.message.timestamp).map_err(to_status_error_json)? {
-            return Err((
-                StatusCode::BAD_REQUEST,
-                Json(ErrorResponse {
-                    error: "Timestamp too old or invalid".to_string(),
-                }),
-            ));
-        }
+    if req.signature.is_some()
+        && !verify_timestamp_recent(req.message.timestamp).map_err(to_status_error_json)?
+    {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(ErrorResponse {
+                error: "Timestamp too old or invalid".to_string(),
+            }),
+        ));
     }
 
     let message_str = format!(
@@ -188,87 +188,92 @@ async fn generate_for_myso_user(
         .get_deposit_registrations(&DepositAddressKey::from_myso(myso_address))
         .map_err(to_status_error_json)?;
 
-    if let Some(registrations) = existing_registrations {
-        if let Some(existing_reg) = registrations.iter().find(|reg| {
+    if let Some(registrations) = existing_registrations
+        && let Some(existing_reg) = registrations.iter().find(|reg| {
             reg.deposit_chain == state.myso_chain_id && reg.destination_chain == dest_chain_id
-        }) {
-            if existing_reg.deposit_address.len() != 32 {
-                return Err((
+        })
+    {
+        if existing_reg.deposit_address.len() != 32 {
+            return Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(ErrorResponse {
+                    error: format!(
+                        "Invalid deposit address length: expected 32 bytes (MySocial address), got {} bytes",
+                        existing_reg.deposit_address.len()
+                    ),
+                }),
+            ));
+        }
+
+        let existing_deposit_addr = MySoAddress::from_bytes(&existing_reg.deposit_address)
+            .map(|addr| format!("{}", addr))
+            .map_err(|e| {
+                (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     Json(ErrorResponse {
-                        error: format!(
-                            "Invalid deposit address length: expected 32 bytes (MySocial address), got {} bytes",
-                            existing_reg.deposit_address.len()
-                        ),
+                        error: format!("Failed to parse MySocial deposit address: {:?}", e),
                     }),
-                ));
-            }
+                )
+            })?;
 
-            let existing_deposit_addr = MySoAddress::from_bytes(&existing_reg.deposit_address)
-                .map(|addr| format!("{}", addr))
-                .map_err(|e| {
-                    (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(ErrorResponse {
-                            error: format!("Failed to parse MySocial deposit address: {:?}", e),
-                        }),
-                    )
-                })?;
-
-            let stored_address = MySoAddress::from_bytes(&existing_reg.deposit_address)
-                .map_err(|e| to_status_error_json(BridgeError::Generic(e.to_string())))?;
-            if !state
-                .address_manager
-                .verify_myso_deposit_address(&stored_address, existing_reg.hd_index)
-                .map_err(to_status_error_json)?
-            {
-                return Err((StatusCode::CONFLICT, Json(ErrorResponse {
-                    error: "Legacy MySo deposit address requires migration; do not send funds to it".into(),
-                })));
-            }
-
-            info!(
-                ?myso_address,
-                ?existing_deposit_addr,
-                "Returning existing MySocial deposit address for MySocial user"
-            );
-
-            let (callback_url, callback_api_key) =
-                parse_request_callback(&req, &state.callback_host_allowlist)?;
-            if callback_url.is_some() {
-                state
-                    .storage
-                    .update_deposit_callback(
-                        &DepositAddressKey::from_myso(myso_address),
-                        &existing_reg.deposit_address,
-                        callback_url.clone(),
-                        callback_api_key.clone(),
-                    )
-                    .map_err(to_status_error_json)?;
-            }
-
-            let order_id = persist_generate_order(
-                &state,
-                BridgeOrderDirection::Out,
-                &format!("{}", myso_address),
-                &existing_deposit_addr,
-                &req.message.destination_chain,
-                &req.message.destination_address,
-                callback_url.clone(),
-                callback_api_key.clone(),
-            )?;
-            return Ok(Json(GenerateDepositResponse {
-                deposit_chain: chain_id_to_name(state.myso_chain_id),
-                deposit_address: existing_deposit_addr.clone(),
-                destination_chain: req.message.destination_chain.clone(),
-                destination_address: req.message.destination_address.clone(),
-                instructions: format!(
-                    "Send tokens to {} on MySocial chain, they will bridge to {} on {}",
-                    existing_deposit_addr, dest_eth_address, req.message.destination_chain
-                ),
-                order_id: Some(order_id),
-            }));
+        let stored_address = MySoAddress::from_bytes(&existing_reg.deposit_address)
+            .map_err(|e| to_status_error_json(BridgeError::Generic(e.to_string())))?;
+        if !state
+            .address_manager
+            .verify_myso_deposit_address(&stored_address, existing_reg.hd_index)
+            .map_err(to_status_error_json)?
+        {
+            return Err((
+                StatusCode::CONFLICT,
+                Json(ErrorResponse {
+                    error:
+                        "Legacy MySo deposit address requires migration; do not send funds to it"
+                            .into(),
+                }),
+            ));
         }
+
+        info!(
+            ?myso_address,
+            ?existing_deposit_addr,
+            "Returning existing MySocial deposit address for MySocial user"
+        );
+
+        let (callback_url, callback_api_key) =
+            parse_request_callback(&req, &state.callback_host_allowlist)?;
+        if callback_url.is_some() {
+            state
+                .storage
+                .update_deposit_callback(
+                    &DepositAddressKey::from_myso(myso_address),
+                    &existing_reg.deposit_address,
+                    callback_url.clone(),
+                    callback_api_key.clone(),
+                )
+                .map_err(to_status_error_json)?;
+        }
+
+        let order_id = persist_generate_order(
+            &state,
+            BridgeOrderDirection::Out,
+            &format!("{}", myso_address),
+            &existing_deposit_addr,
+            &req.message.destination_chain,
+            &req.message.destination_address,
+            callback_url.clone(),
+            callback_api_key.clone(),
+        )?;
+        return Ok(Json(GenerateDepositResponse {
+            deposit_chain: chain_id_to_name(state.myso_chain_id),
+            deposit_address: existing_deposit_addr.clone(),
+            destination_chain: req.message.destination_chain.clone(),
+            destination_address: req.message.destination_address.clone(),
+            instructions: format!(
+                "Send tokens to {} on MySocial chain, they will bridge to {} on {}",
+                existing_deposit_addr, dest_eth_address, req.message.destination_chain
+            ),
+            order_id: Some(order_id),
+        }));
     }
 
     let hd_index = state
@@ -382,69 +387,69 @@ async fn generate_for_eth_user(
         .get_deposit_registrations(&DepositAddressKey::from_myso(dest_myso_address))
         .map_err(to_status_error_json)?;
 
-    if let Some(registrations) = existing_registrations {
-        if let Some(existing_reg) = registrations.iter().find(|reg| {
+    if let Some(registrations) = existing_registrations
+        && let Some(existing_reg) = registrations.iter().find(|reg| {
             reg.deposit_chain == source_chain_id && reg.destination_chain == dest_chain_id
-        }) {
-            if existing_reg.deposit_address.len() != 20 {
-                return Err((
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(ErrorResponse {
-                        error: format!(
-                            "Invalid deposit address length: expected 20 bytes (EVM address), got {} bytes",
-                            existing_reg.deposit_address.len()
-                        ),
-                    }),
-                ));
-            }
-
-            let existing_deposit_addr = EthAddress::from_slice(&existing_reg.deposit_address);
-
-            info!(
-                ?dest_myso_address,
-                ?existing_deposit_addr,
-                "Returning existing EVM deposit address for MySocial user"
-            );
-
-            let (callback_url, callback_api_key) =
-                parse_request_callback(&req, &state.callback_host_allowlist)?;
-            if callback_url.is_some() {
-                state
-                    .storage
-                    .update_deposit_callback(
-                        &DepositAddressKey::from_myso(dest_myso_address),
-                        &existing_reg.deposit_address,
-                        callback_url.clone(),
-                        callback_api_key.clone(),
-                    )
-                    .map_err(to_status_error_json)?;
-            }
-
-            let deposit_address = format!("{:?}", existing_deposit_addr);
-            let order_id = persist_generate_order(
-                &state,
-                BridgeOrderDirection::In,
-                &format!("{}", dest_myso_address),
-                &deposit_address,
-                &req.message.destination_chain,
-                &req.message.destination_address,
-                callback_url.clone(),
-                callback_api_key.clone(),
-            )?;
-            return Ok(Json(GenerateDepositResponse {
-                deposit_chain: chain_id_to_name(state.eth_chain_id),
-                deposit_address,
-                destination_chain: req.message.destination_chain.clone(),
-                destination_address: req.message.destination_address.clone(),
-                instructions: format!(
-                    "Send tokens to {:?} on {} chain, they will bridge to {} on MySocial",
-                    existing_deposit_addr,
-                    chain_id_to_name(state.eth_chain_id),
-                    dest_myso_address
-                ),
-                order_id: Some(order_id),
-            }));
+        })
+    {
+        if existing_reg.deposit_address.len() != 20 {
+            return Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(ErrorResponse {
+                    error: format!(
+                        "Invalid deposit address length: expected 20 bytes (EVM address), got {} bytes",
+                        existing_reg.deposit_address.len()
+                    ),
+                }),
+            ));
         }
+
+        let existing_deposit_addr = EthAddress::from_slice(&existing_reg.deposit_address);
+
+        info!(
+            ?dest_myso_address,
+            ?existing_deposit_addr,
+            "Returning existing EVM deposit address for MySocial user"
+        );
+
+        let (callback_url, callback_api_key) =
+            parse_request_callback(&req, &state.callback_host_allowlist)?;
+        if callback_url.is_some() {
+            state
+                .storage
+                .update_deposit_callback(
+                    &DepositAddressKey::from_myso(dest_myso_address),
+                    &existing_reg.deposit_address,
+                    callback_url.clone(),
+                    callback_api_key.clone(),
+                )
+                .map_err(to_status_error_json)?;
+        }
+
+        let deposit_address = format!("{:?}", existing_deposit_addr);
+        let order_id = persist_generate_order(
+            &state,
+            BridgeOrderDirection::In,
+            &format!("{}", dest_myso_address),
+            &deposit_address,
+            &req.message.destination_chain,
+            &req.message.destination_address,
+            callback_url.clone(),
+            callback_api_key.clone(),
+        )?;
+        return Ok(Json(GenerateDepositResponse {
+            deposit_chain: chain_id_to_name(state.eth_chain_id),
+            deposit_address,
+            destination_chain: req.message.destination_chain.clone(),
+            destination_address: req.message.destination_address.clone(),
+            instructions: format!(
+                "Send tokens to {:?} on {} chain, they will bridge to {} on MySocial",
+                existing_deposit_addr,
+                chain_id_to_name(state.eth_chain_id),
+                dest_myso_address
+            ),
+            order_id: Some(order_id),
+        }));
     }
 
     let hd_index = state
@@ -741,10 +746,10 @@ fn persist_generate_order(
     callback_url: Option<String>,
     callback_api_key: Option<String>,
 ) -> Result<String, (StatusCode, Json<ErrorResponse>)> {
-    if let Some(key) = DepositAddressKey::from_formatted(deposit_address) {
-        if let Ok(Some(existing)) = state.storage.get_order_for_deposit(&key) {
-            return Ok(existing.order_id);
-        }
+    if let Some(key) = DepositAddressKey::from_formatted(deposit_address)
+        && let Ok(Some(existing)) = state.storage.get_order_for_deposit(&key)
+    {
+        return Ok(existing.order_id);
     }
 
     let now = std::time::SystemTime::now()
@@ -817,10 +822,10 @@ fn chain_id_to_name(chain_id: u8) -> String {
 }
 
 fn format_address(address_bytes: &[u8], _chain_id: u8) -> String {
-    if address_bytes.len() == 32 {
-        if let Ok(addr) = MySoAddress::from_bytes(address_bytes) {
-            return format!("{}", addr);
-        }
+    if address_bytes.len() == 32
+        && let Ok(addr) = MySoAddress::from_bytes(address_bytes)
+    {
+        return format!("{}", addr);
     }
     if address_bytes.len() == 20 {
         return format!("{:?}", EthAddress::from_slice(address_bytes));
@@ -828,10 +833,13 @@ fn format_address(address_bytes: &[u8], _chain_id: u8) -> String {
     format!("0x{}", fastcrypto::encoding::Hex::encode(address_bytes))
 }
 
+/// The validated callback URL and its API key, both absent when no callback was requested.
+type CallbackTarget = (Option<String>, Option<String>);
+
 fn parse_request_callback(
     req: &GenerateDepositRequest,
     allowlist: &[String],
-) -> Result<(Option<String>, Option<String>), (StatusCode, Json<ErrorResponse>)> {
+) -> Result<CallbackTarget, (StatusCode, Json<ErrorResponse>)> {
     let raw = req
         .callback_url
         .as_deref()

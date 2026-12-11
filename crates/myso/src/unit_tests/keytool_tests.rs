@@ -42,13 +42,9 @@ use myso_types::signature::GenericSignature;
 use myso_types::transaction::TEST_ONLY_GAS_UNIT_FOR_TRANSFER;
 use myso_types::transaction::TransactionData;
 use rand::SeedableRng;
-use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rand::rngs::StdRng;
-use shared_crypto::intent::Intent;
 use shared_crypto::intent::Intent;
 use shared_crypto::intent::IntentMessage;
-use shared_crypto::intent::IntentScope;
 use shared_crypto::intent::IntentScope;
 use tempfile::TempDir;
 use tokio::test;
@@ -678,7 +674,7 @@ async fn test_keytool_generate_mldsa65() -> Result<(), anyhow::Error> {
     let mut context = WalletContext::new_for_tests(keystore, None, None);
     for derivation_path in [None, Some("m/94'/6976'/1'/0'/0'".parse().unwrap())] {
         KeyToolCommand::Generate {
-            key_scheme: SignatureScheme::MLDSA65,
+            key_scheme: Some(SignatureScheme::MLDSA65),
             derivation_path,
             word_length: None,
         }
@@ -693,7 +689,7 @@ async fn test_keytool_bls12381() -> Result<(), anyhow::Error> {
     let keystore = Keystore::from(InMemKeystore::new_insecure_for_tests(0));
     let mut context = WalletContext::new_for_tests(keystore, None, None);
     KeyToolCommand::Generate {
-        key_scheme: SignatureScheme::BLS12381,
+        key_scheme: Some(SignatureScheme::BLS12381),
         derivation_path: None,
         word_length: None,
     }

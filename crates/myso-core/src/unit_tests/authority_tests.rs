@@ -1817,7 +1817,9 @@ async fn test_publish_non_existing_dependent_module() {
     );
 }
 
-// make sure that publishing a package above the size limit fails
+// A user publish carries its package inside the transaction, so a package larger than
+// `max_tx_size_bytes` is refused by the transaction size limit before execution. (The package
+// limit itself is larger, to fit system packages, which aren't published by user transactions.)
 #[tokio::test]
 async fn test_package_size_limit() {
     let (sender, sender_key): (_, AccountKeyPair) = get_key_pair();
@@ -1825,13 +1827,11 @@ async fn test_package_size_limit() {
     let gas_payment_object =
         Object::with_id_owner_gas_for_testing(gas_payment_object_id, sender, u64::MAX);
     let gas_payment_object_ref = gas_payment_object.compute_object_reference();
+    let config = ProtocolConfig::get_for_max_version_UNSAFE();
+    assert!(config.max_tx_size_bytes() < config.max_move_package_size());
     let mut package = Vec::new();
     let mut modules_size = 0;
-    // create a package larger than the max size; serialized modules is the largest contributor and
-    // while other metadata is also contributing to the size it's easiest to construct object that's
-    // too large by adding more module bytes
-    let max_move_package_size = ProtocolConfig::get_for_min_version().max_move_package_size();
-    while modules_size <= max_move_package_size {
+    while modules_size <= config.max_tx_size_bytes() {
         let mut module = file_format::empty_module();
         // generate unique name
         module.identifiers[0] =
@@ -1858,14 +1858,18 @@ async fn test_package_size_limit() {
         rgp,
     );
     let transaction = to_sender_signed_transaction(data, &sender_key);
-    let signed_effects = submit_and_execute(&authority, transaction).await.unwrap().1;
-    let ExecutionStatus::Failure { error, command: _ } = signed_effects.status() else {
-        panic!("expected transaction to fail")
-    };
-    assert!(matches!(
-        error,
-        ExecutionFailureStatus::MovePackageTooBig { .. }
-    ));
+    let err = submit_and_execute(&authority, transaction)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(
+            err.as_inner(),
+            MySoErrorKind::UserInputError {
+                error: UserInputError::SizeLimitExceeded { .. }
+            }
+        ),
+        "{err:?}"
+    );
 }
 
 // Test that publishing a module with "unpublishable" magic fails

@@ -42,6 +42,8 @@ title: Module `messaging::public_group`
 -  [Function `posting_mode`](#messaging_public_group_posting_mode)
 -  [Function `member_cap`](#messaging_public_group_member_cap)
 -  [Function `is_banned`](#messaging_public_group_is_banned)
+-  [Function `is_muted`](#messaging_public_group_is_muted)
+-  [Function `member_count`](#messaging_public_group_member_count)
 -  [Function `is_moderator`](#messaging_public_group_is_moderator)
 -  [Function `is_allowed_creator`](#messaging_public_group_is_allowed_creator)
 -  [Function `join_mode_open`](#messaging_public_group_join_mode_open)
@@ -242,6 +244,12 @@ title: Module `messaging::public_group`
 </dt>
 <dd>
 </dd>
+<dt>
+<code>muted: <a href="../myso/table.md#myso_table_Table">myso::table::Table</a>&lt;<b>address</b>, bool&gt;</code>
+</dt>
+<dd>
+ Survives leave and rejoin, so a muted member can't regain <code>MessagingSender</code> by rejoining.
+</dd>
 </dl>
 
 
@@ -367,7 +375,7 @@ title: Module `messaging::public_group`
 <dd>
 </dd>
 <dt>
-<code>member_count: u64</code>
+<code><a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>: u64</code>
 </dt>
 <dd>
 </dd>
@@ -403,7 +411,7 @@ title: Module `messaging::public_group`
 <dd>
 </dd>
 <dt>
-<code>member_count: u64</code>
+<code><a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>: u64</code>
 </dt>
 <dd>
 </dd>
@@ -873,6 +881,17 @@ title: Module `messaging::public_group`
 
 
 
+<a name="messaging_public_group_ACTOR_MEMBERS"></a>
+
+<code>GroupLeaver</code> and <code>GroupManager</code> hold permissions on every public group, so the permissions
+table always lists them next to the people in it.
+
+
+<pre><code><b>const</b> <a href="../messaging/public_group.md#messaging_public_group_ACTOR_MEMBERS">ACTOR_MEMBERS</a>: u64 = 2;
+</code></pre>
+
+
+
 <a name="messaging_public_group_create_public_group"></a>
 
 ## Function `create_public_group`
@@ -985,6 +1004,7 @@ title: Module `messaging::public_group`
         <a href="../messaging/public_group.md#messaging_public_group_posting_mode">posting_mode</a>: <a href="../messaging/public_group.md#messaging_public_group_POSTING_ALL_MEMBERS">POSTING_ALL_MEMBERS</a>,
         <a href="../messaging/public_group.md#messaging_public_group_member_cap">member_cap</a>: 0,
         bans: table::new(ctx),
+        muted: table::new(ctx),
     };
     <a href="../messaging/group_manager.md#messaging_group_manager_add_field">group_manager::add_field</a>&lt;Messaging, <a href="../messaging/public_group.md#messaging_public_group_PublicGroupConfigKey">PublicGroupConfigKey</a>, <a href="../messaging/public_group.md#messaging_public_group_PublicGroupConfig">PublicGroupConfig</a>&gt;(
         <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>,
@@ -1033,21 +1053,24 @@ title: Module `messaging::public_group`
     <b>assert</b>!(<a href="../messaging/public_group.md#messaging_public_group_is_public">is_public</a>(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group), <a href="../messaging/public_group.md#messaging_public_group_ENotPublic">ENotPublic</a>);
     <b>let</b> member = ctx.sender();
     <b>assert</b>!(!group.is_member(member), <a href="../messaging/public_group.md#messaging_public_group_EAlreadyMember">EAlreadyMember</a>);
-    <b>let</b> member_count = group.member_count();
+    <b>let</b> current_members = <a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>(group);
     <b>let</b> config = <a href="../messaging/public_group.md#messaging_public_group_borrow_config_mut">borrow_config_mut</a>(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group);
     <b>assert</b>!(config.<a href="../messaging/public_group.md#messaging_public_group_join_mode">join_mode</a> == <a href="../messaging/public_group.md#messaging_public_group_JOIN_MODE_OPEN">JOIN_MODE_OPEN</a>, <a href="../messaging/public_group.md#messaging_public_group_EJoinClosed">EJoinClosed</a>);
-    <b>assert</b>!(config.<a href="../messaging/public_group.md#messaging_public_group_member_cap">member_cap</a> == 0 || member_count &lt; config.<a href="../messaging/public_group.md#messaging_public_group_member_cap">member_cap</a>, <a href="../messaging/public_group.md#messaging_public_group_EMemberCapReached">EMemberCapReached</a>);
+    <b>assert</b>!(config.<a href="../messaging/public_group.md#messaging_public_group_member_cap">member_cap</a> == 0 || current_members &lt; config.<a href="../messaging/public_group.md#messaging_public_group_member_cap">member_cap</a>, <a href="../messaging/public_group.md#messaging_public_group_EMemberCapReached">EMemberCapReached</a>);
     <b>if</b> (config.bans.contains(member)) {
         <b>let</b> until = *config.bans.borrow(member);
         <b>assert</b>!(until != <a href="../messaging/public_group.md#messaging_public_group_PERMANENT_BAN">PERMANENT_BAN</a> && until &lt;= clock.timestamp_ms(), <a href="../messaging/public_group.md#messaging_public_group_EBanned">EBanned</a>);
         config.bans.remove(member);
     };
+    <b>let</b> muted = config.muted.contains(member);
     <a href="../messaging/group_leaver.md#messaging_group_leaver_grant">group_leaver::grant</a>&lt;Messaging, MessagingReader&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, member);
-    <a href="../messaging/group_leaver.md#messaging_group_leaver_grant">group_leaver::grant</a>&lt;Messaging, MessagingSender&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, member);
+    <b>if</b> (!muted) {
+        <a href="../messaging/group_leaver.md#messaging_group_leaver_grant">group_leaver::grant</a>&lt;Messaging, MessagingSender&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, member);
+    };
     event::emit(<a href="../messaging/public_group.md#messaging_public_group_PublicGroupJoined">PublicGroupJoined</a> {
         group_id: object::id(group),
         member,
-        member_count: group.member_count(),
+        <a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>: <a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>(group),
     });
 }
 </code></pre>
@@ -1084,7 +1107,7 @@ title: Module `messaging::public_group`
     event::emit(<a href="../messaging/public_group.md#messaging_public_group_PublicGroupLeft">PublicGroupLeft</a> {
         group_id: object::id(group),
         member: ctx.sender(),
-        member_count: group.member_count(),
+        <a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>: <a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>(group),
     });
 }
 </code></pre>
@@ -1210,13 +1233,22 @@ title: Module `messaging::public_group`
     ctx: &TxContext,
 ) {
     <a href="../messaging/version.md#messaging_version">version</a>.validate_version();
+    <b>assert</b>!(!group.is_paused(), <a href="../messaging/public_group.md#messaging_public_group_EGroupArchived">EGroupArchived</a>);
     <a href="../messaging/public_group.md#messaging_public_group_assert_can_moderate">assert_can_moderate</a>(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group, member, ctx);
-    <b>assert</b>!(group.has_permission&lt;Messaging, MessagingReader&gt;(member), <a href="../messaging/public_group.md#messaging_public_group_ENotMember">ENotMember</a>);
-    <b>let</b> can_send = group.has_permission&lt;Messaging, MessagingSender&gt;(member);
-    <b>if</b> (muted && can_send) {
-        <a href="../messaging/group_leaver.md#messaging_group_leaver_revoke">group_leaver::revoke</a>&lt;Messaging, MessagingSender&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, member);
-    } <b>else</b> <b>if</b> (!muted && !can_send) {
-        <a href="../messaging/group_leaver.md#messaging_group_leaver_grant">group_leaver::grant</a>&lt;Messaging, MessagingSender&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, member);
+    <b>let</b> config = <a href="../messaging/public_group.md#messaging_public_group_borrow_config_mut">borrow_config_mut</a>(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group);
+    <b>if</b> (muted && !config.muted.contains(member)) {
+        config.muted.add(member, <b>true</b>);
+    } <b>else</b> <b>if</b> (!muted && config.muted.contains(member)) {
+        config.muted.remove(member);
+    };
+    // Non-members only have their mute recorded; it applies when they join.
+    <b>if</b> (group.has_permission&lt;Messaging, MessagingReader&gt;(member)) {
+        <b>let</b> can_send = group.has_permission&lt;Messaging, MessagingSender&gt;(member);
+        <b>if</b> (muted && can_send) {
+            <a href="../messaging/group_leaver.md#messaging_group_leaver_revoke">group_leaver::revoke</a>&lt;Messaging, MessagingSender&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, member);
+        } <b>else</b> <b>if</b> (!muted && !can_send) {
+            <a href="../messaging/group_leaver.md#messaging_group_leaver_grant">group_leaver::grant</a>&lt;Messaging, MessagingSender&gt;(<a href="../messaging/group_leaver.md#messaging_group_leaver">group_leaver</a>, group, member);
+        };
     };
     event::emit(<a href="../messaging/public_group.md#messaging_public_group_PublicGroupMemberMuted">PublicGroupMemberMuted</a> {
         group_id: object::id(group),
@@ -1665,6 +1697,59 @@ title: Module `messaging::public_group`
     <b>if</b> (!config.bans.contains(member)) <b>return</b> <b>false</b>;
     <b>let</b> until = *config.bans.borrow(member);
     until == <a href="../messaging/public_group.md#messaging_public_group_PERMANENT_BAN">PERMANENT_BAN</a> || until &gt; clock.timestamp_ms()
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_public_group_is_muted"></a>
+
+## Function `is_muted`
+
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../messaging/public_group.md#messaging_public_group_is_muted">is_muted</a>(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>: &<a href="../messaging/group_manager.md#messaging_group_manager_GroupManager">messaging::group_manager::GroupManager</a>, group: &<a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">messaging::messaging::Messaging</a>&gt;, member: <b>address</b>): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../messaging/public_group.md#messaging_public_group_is_muted">is_muted</a>(
+    <a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>: &GroupManager,
+    group: &PermissionedGroup&lt;Messaging&gt;,
+    member: <b>address</b>,
+): bool {
+    <a href="../messaging/public_group.md#messaging_public_group_borrow_config">borrow_config</a>(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group).muted.contains(member)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="messaging_public_group_member_count"></a>
+
+## Function `member_count`
+
+People in the group, excluding the <code>GroupLeaver</code> and <code>GroupManager</code> actor addresses.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>(group: &<a href="../myso/permissioned_group.md#myso_permissioned_group_PermissionedGroup">myso::permissioned_group::PermissionedGroup</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">messaging::messaging::Messaging</a>&gt;): u64
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>(group: &PermissionedGroup&lt;Messaging&gt;): u64 {
+    group.<a href="../messaging/public_group.md#messaging_public_group_member_count">member_count</a>() - <a href="../messaging/public_group.md#messaging_public_group_ACTOR_MEMBERS">ACTOR_MEMBERS</a>
 }
 </code></pre>
 

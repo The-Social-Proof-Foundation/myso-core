@@ -65,8 +65,10 @@ impl StoreFileLock {
         if let Some(parent) = lock_path.parent() {
             fs::create_dir_all(parent).ok();
         }
+        // The file only carries the lock; its contents are never read, so leave them alone.
         let file = OpenOptions::new()
             .create(true)
+            .truncate(false)
             .read(true)
             .write(true)
             .open(lock_path)

@@ -5,7 +5,7 @@ edition = "2024.beta"
 
 [dependencies]
 B = { local = "../b" }
-MySo = { local = "../../../../../../myso-framework/packages/myso-framework" }
+MySo = { local = "../../../../../../myso-framework/packages/myso-framework/myso-framework" }
 
 [addresses]
 a = "_"

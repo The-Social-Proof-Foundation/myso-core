@@ -7672,6 +7672,9 @@ register_child
 register_peer
 	public fun
 	0x50c1::memory
+mldsa65_address
+	public fun
+	0x50c1::memory
 derive_sub_agent_address
 	public fun
 	0x50c1::memory
@@ -12799,6 +12802,15 @@ OrgGraphAudienceGrant
 BoundedPurchaseEvent
 	public struct
 	0x50c1::mydata
+GraphPublicationProofKey
+	public struct
+	0x50c1::mydata
+GraphPublicationProof
+	public struct
+	0x50c1::mydata
+GraphPublicationProofSetEvent
+	public struct
+	0x50c1::mydata
 GraphPurchaseSnapshotEvent
 	public struct
 	0x50c1::mydata
@@ -12997,6 +13009,15 @@ create_and_share_marketplace_one_time_mydata
 create_and_share_marketplace_recurring_mydata
 	public entry fun
 	0x50c1::mydata
+create_and_share_marketplace_one_time_graph_mydata
+	public entry fun
+	0x50c1::mydata
+create_and_share_marketplace_recurring_graph_mydata
+	public entry fun
+	0x50c1::mydata
+create_and_share_graph
+	fun
+	0x50c1::mydata
 purchase_one_time_no_platform
 	fun
 	0x50c1::mydata
@@ -13022,6 +13043,27 @@ assert_org_audience_entitlement
 	fun
 	0x50c1::mydata
 assert_bounded_buyer_active
+	fun
+	0x50c1::mydata
+set_graph_publication_proof
+	public entry fun
+	0x50c1::mydata
+store_graph_publication_proof
+	fun
+	0x50c1::mydata
+graph_publication_proof
+	public fun
+	0x50c1::mydata
+graph_publication_proof_manifest_hash
+	public fun
+	0x50c1::mydata
+graph_publication_proof_public_key
+	public fun
+	0x50c1::mydata
+graph_publication_proof_signature
+	public fun
+	0x50c1::mydata
+graph_publication_signature_digest
 	fun
 	0x50c1::mydata
 purchase_access_bounded_with_platform
@@ -15652,6 +15694,12 @@ current_encrypted_key
 GroupHandleRegistry
 	public struct
 	0xe110::group_handle_registry
+GroupHandleSet
+	public struct
+	0xe110::group_handle_registry
+GroupHandleCleared
+	public struct
+	0xe110::group_handle_registry
 new
 	public(package) fun
 	0xe110::group_handle_registry
@@ -16093,6 +16141,12 @@ MetadataAdmin
 MessagingNamespace
 	public struct
 	0xe110::messaging
+GroupNameUpdated
+	public struct
+	0xe110::messaging
+GroupDataUpdated
+	public struct
+	0xe110::messaging
 AgentGroupCreated
 	public struct
 	0xe110::messaging
@@ -16388,6 +16442,12 @@ member_cap
 	public fun
 	0xe110::public_group
 is_banned
+	public fun
+	0xe110::public_group
+is_muted
+	public fun
+	0xe110::public_group
+member_count
 	public fun
 	0xe110::public_group
 is_moderator

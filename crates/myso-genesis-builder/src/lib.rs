@@ -1337,7 +1337,7 @@ mod test {
     use myso_types::MYSO_MESSAGING_ADDRESS;
     use myso_types::MYSO_ORDERBOOK_REGISTRY_OBJECT_ID;
     use myso_types::ORDERBOOK_ADDRESS;
-    use myso_types::base_types::{MySoAddress, ObjectID};
+    use myso_types::base_types::MySoAddress;
     use myso_types::crypto::{
         AccountKeyPair, AuthorityKeyPair, NetworkKeyPair, generate_proof_of_possession,
         get_key_pair_from_rng,
@@ -1405,10 +1405,7 @@ mod test {
             1,
             "expected exactly one shared orderbook Registry"
         );
-        assert_eq!(
-            registry_objects[0].id(),
-            ObjectID::from(MYSO_ORDERBOOK_REGISTRY_OBJECT_ID),
-        );
+        assert_eq!(registry_objects[0].id(), MYSO_ORDERBOOK_REGISTRY_OBJECT_ID,);
         for (module, name) in [
             ("messaging", "MessagingNamespace"),
             ("version", "Version"),

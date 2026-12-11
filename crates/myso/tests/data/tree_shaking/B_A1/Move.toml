@@ -4,5 +4,5 @@ edition = "2024"
 implicit-dependencies = false
 
 [dependencies]
-myso = { local = "../../system-packages/myso-framework" }
+myso = { local = "../../system-packages/myso-framework/myso-framework" }
 a = { local = "../A" }

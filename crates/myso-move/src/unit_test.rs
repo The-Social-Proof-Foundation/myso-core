@@ -110,7 +110,7 @@ thread_local! {
 }
 
 thread_local! {
-    static TEST_PROTOCOL_CONFIG: RefCell<Option<ProtocolConfig>> = RefCell::new(None);
+    static TEST_PROTOCOL_CONFIG: RefCell<Option<ProtocolConfig>> = const { RefCell::new(None) };
 }
 
 static TEST_STORE: Lazy<InMemoryTestStore> = Lazy::new(|| InMemoryTestStore(&TEST_STORE_INNER));

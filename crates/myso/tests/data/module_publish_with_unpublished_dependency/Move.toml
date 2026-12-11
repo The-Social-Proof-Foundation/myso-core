@@ -3,7 +3,7 @@ name = "Examples"
 version = "0.0.1"
 
 [dependencies]
-MySo = { local = "../../../../myso-framework/packages/myso-framework" }
+MySo = { local = "../../../../myso-framework/packages/myso-framework/myso-framework" }
 Unpublished = { local = "../module_dependency_unpublished" }
 
 [addresses]

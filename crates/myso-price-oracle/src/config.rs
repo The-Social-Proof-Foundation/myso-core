@@ -227,23 +227,23 @@ where
 }
 
 fn parse_duration(s: &str) -> Result<Duration, String> {
-    if s.ends_with("ms") {
-        let num: u64 = s[..s.len() - 2]
+    if let Some(num) = s.strip_suffix("ms") {
+        let num: u64 = num
             .parse()
             .map_err(|_| format!("Invalid duration: {}", s))?;
         Ok(Duration::from_millis(num))
-    } else if s.ends_with('s') {
-        let num: u64 = s[..s.len() - 1]
+    } else if let Some(num) = s.strip_suffix('s') {
+        let num: u64 = num
             .parse()
             .map_err(|_| format!("Invalid duration: {}", s))?;
         Ok(Duration::from_secs(num))
-    } else if s.ends_with('m') {
-        let num: u64 = s[..s.len() - 1]
+    } else if let Some(num) = s.strip_suffix('m') {
+        let num: u64 = num
             .parse()
             .map_err(|_| format!("Invalid duration: {}", s))?;
         Ok(Duration::from_secs(num * 60))
-    } else if s.ends_with('h') {
-        let num: u64 = s[..s.len() - 1]
+    } else if let Some(num) = s.strip_suffix('h') {
+        let num: u64 = num
             .parse()
             .map_err(|_| format!("Invalid duration: {}", s))?;
         Ok(Duration::from_secs(num * 3600))

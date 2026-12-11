@@ -13,76 +13,46 @@ use myso_protocol_config::{Chain, ProtocolConfig, ProtocolVersion};
 use myso_test_transaction_builder::{FundSource, TestTransactionBuilder};
 use myso_types::base_types::{MySoAddress, ObjectID, ObjectRef, dbg_addr};
 use myso_types::crypto::{AccountKeyPair, get_account_key_pair};
-use myso_types::deny_list_v1::{CoinDenyCap, RegulatedCoinMetadata};
+use myso_types::deny_list_v1::RegulatedCoinMetadata;
 use myso_types::deny_list_v2::{
     DenyCapV2, check_address_denied_by_config, check_global_pause, get_per_type_coin_deny_list_v2,
 };
+use myso_types::digests::TransactionDigest;
 use myso_types::effects::{TransactionEffects, TransactionEffectsAPI};
 use myso_types::error::{MySoErrorKind, UserInputError};
-use myso_types::object::Object;
+use myso_types::execution_status::{ExecutionFailureStatus, ExecutionStatus};
+use myso_types::object::{MoveObject, OBJECT_START_VERSION, Object, Owner};
 use myso_types::programmable_transaction_builder::ProgrammableTransactionBuilder;
 use myso_types::transaction::{
     CallArg, FundsWithdrawalArg, ObjectArg, SharedObjectMutability, TEST_ONLY_GAS_UNIT_FOR_PUBLISH,
     Transaction, TransactionData,
 };
-use myso_types::{MYSO_DENY_LIST_OBJECT_ID, MYSO_FRAMEWORK_PACKAGE_ID};
+use myso_types::{MYSO_DENY_LIST_OBJECT_ID, MYSO_FRAMEWORK_ADDRESS, MYSO_FRAMEWORK_PACKAGE_ID};
 use std::sync::Arc;
 
-// Test that a regulated coin can be created and all the necessary objects are created with the right types.
-// Make sure that these types can be converted to Rust types.
+// After genesis a coin can only be created with `CoinCreationAdminCap`, and v1 regulated coins
+// (`DenyCap`) have no admin variant, so publishing a package whose `init` creates one aborts.
 #[tokio::test]
-async fn test_regulated_coin_v1_creation() {
+async fn test_regulated_coin_v1_creation_is_genesis_only() {
     let env = new_authority_and_publish("coin_deny_list_v1").await;
-
-    let mut deny_cap_object = None;
-    let mut metadata_object = None;
-    let mut regulated_metadata_object = None;
-    for (oref, _owner) in env.publish_effects.created() {
-        let object = env.authority.get_object(&oref.0).await.unwrap();
-        if object.is_package() {
-            continue;
+    match env.publish_effects.status() {
+        ExecutionStatus::Failure {
+            error: ExecutionFailureStatus::MoveAbort(location, code),
+            ..
+        } => {
+            assert_eq!(location.module.name().as_str(), "coin");
+            // coin::ENotAuthorized
+            assert_eq!(*code, 4);
         }
-        let t = object.type_().unwrap();
-        if t.is_coin_deny_cap() {
-            assert!(deny_cap_object.is_none());
-            deny_cap_object = Some(object);
-        } else if t.is_regulated_coin_metadata() {
-            assert!(regulated_metadata_object.is_none());
-            regulated_metadata_object = Some(object);
-        } else if t.is_coin_metadata() {
-            assert!(metadata_object.is_none());
-            metadata_object = Some(object);
-        }
+        other => panic!("expected coin::ENotAuthorized, got {other:?}"),
     }
-    // Check that publishing the package created
-    // the metadata, deny cap, and regulated metadata.
-    // Check that all their fields are consistent.
-    let metadata_object = metadata_object.unwrap();
-    let deny_cap_object = deny_cap_object.unwrap();
-    let deny_cap: CoinDenyCap = deny_cap_object.to_rust().unwrap();
-    assert_eq!(deny_cap.id.id.bytes, deny_cap_object.id());
-
-    let regulated_metadata_object = regulated_metadata_object.unwrap();
-    let regulated_metadata: RegulatedCoinMetadata = regulated_metadata_object.to_rust().unwrap();
-    assert_eq!(
-        regulated_metadata.id.id.bytes,
-        regulated_metadata_object.id()
-    );
-    assert_eq!(
-        regulated_metadata.deny_cap_object.bytes,
-        deny_cap_object.id()
-    );
-    assert_eq!(
-        regulated_metadata.coin_metadata_object.bytes,
-        metadata_object.id()
-    );
 }
 
 // Test that a v2 regulated coin can be created and all the necessary objects are created with the right types.
 // Also test that we could create the deny list config for the coin and all types can be loaded in Rust.
 #[tokio::test]
 async fn test_regulated_coin_v2_types() {
-    let env = new_authority_and_publish("coin_deny_list_v2").await;
+    let env = new_authority_and_create_v2_coin().await;
 
     // Step 1: Check basic regulated coin v2 types.
     let metadata = env.extract_v2_metadata().await;
@@ -217,7 +187,7 @@ async fn test_regulated_coin_v2_types() {
 #[tokio::test]
 async fn test_regulated_coin_v2_funds_withdraw_deny() {
     telemetry_subscribers::init_for_testing();
-    let env = new_authority_and_publish("coin_deny_list_v2").await;
+    let env = new_authority_and_create_v2_coin().await;
 
     let metadata = env.extract_v2_metadata().await;
     let regulated_coin_type = metadata.regulated_coin_type();
@@ -230,7 +200,7 @@ async fn test_regulated_coin_v2_funds_withdraw_deny() {
     let (denied_address, denied_keypair) = get_account_key_pair();
 
     env.authority
-        .settle_accumulator_for_testing(std::slice::from_ref(&env.publish_effects))
+        .settle_accumulator_for_testing(std::slice::from_ref(env.coin_effects.as_ref().unwrap()))
         .await;
 
     {
@@ -335,7 +305,10 @@ struct TestEnv {
     sender: MySoAddress,
     keypair: AccountKeyPair,
     gas_object_id: ObjectID,
+    admin_cap_id: ObjectID,
     publish_effects: TransactionEffects,
+    /// Effects of creating the coin with `CoinCreationAdminCap`, after publishing.
+    coin_effects: Option<TransactionEffects>,
 }
 
 struct V2Metadata {
@@ -357,7 +330,12 @@ impl TestEnv {
         let mut metadata_object = None;
         let mut regulated_metadata_object = None;
         let mut package_id = None;
-        for (oref, _owner) in self.publish_effects.created() {
+        let created = self.publish_effects.created().into_iter().chain(
+            self.coin_effects
+                .iter()
+                .flat_map(|effects| effects.created()),
+        );
+        for (oref, _owner) in created {
             let object = self.authority.get_object(&oref.0).await.unwrap();
             if object.is_package() {
                 package_id = Some(object.id());
@@ -376,7 +354,7 @@ impl TestEnv {
             }
         }
         let package_id = package_id.unwrap();
-        // Check that publishing the package created
+        // Check that creating the coin created
         // the metadata, deny cap, and regulated metadata.
         // Check that all their fields are consistent.
         let metadata_object = metadata_object.unwrap();
@@ -418,17 +396,46 @@ impl V2Metadata {
     }
 }
 
+/// A `CoinCreationAdminCap` owned by `owner`. On a network it only comes from the social
+/// bootstrap; these tests start with one so they can create coins after genesis.
+fn coin_creation_admin_cap(owner: MySoAddress) -> Object {
+    let type_ = StructTag {
+        address: MYSO_FRAMEWORK_ADDRESS,
+        module: ident_str!("coin").to_owned(),
+        name: ident_str!("CoinCreationAdminCap").to_owned(),
+        type_params: vec![],
+    };
+    // SAFETY: `CoinCreationAdminCap` has `key, store`, so it has public transfer.
+    let cap = unsafe {
+        MoveObject::new_from_execution_with_limit(
+            type_.into(),
+            true,
+            OBJECT_START_VERSION,
+            ObjectID::random().to_vec(),
+            u64::MAX,
+        )
+    }
+    .unwrap();
+    Object::new_move(
+        cap,
+        Owner::AddressOwner(owner),
+        TransactionDigest::genesis_marker(),
+    )
+}
+
 async fn new_authority_and_publish(path: &str) -> TestEnv {
     let (sender, keypair) = get_account_key_pair();
     let gas_object = Object::with_owner_for_testing(sender);
     let gas_object_id = gas_object.id();
+    let admin_cap = coin_creation_admin_cap(sender);
+    let admin_cap_id = admin_cap.id();
 
     let mut protocol_config =
         ProtocolConfig::get_for_version(ProtocolVersion::max(), Chain::Unknown);
     protocol_config.enable_accumulators_for_testing();
 
     let authority = TestAuthorityBuilder::new()
-        .with_starting_objects(&[gas_object])
+        .with_starting_objects(&[gas_object, admin_cap])
         .with_protocol_config(protocol_config)
         .build()
         .await;
@@ -449,6 +456,51 @@ async fn new_authority_and_publish(path: &str) -> TestEnv {
         sender,
         keypair,
         gas_object_id,
+        admin_cap_id,
         publish_effects: effects.into_data(),
+        coin_effects: None,
     }
+}
+
+/// Publishes `coin_deny_list_v2`, then creates its regulated coin with the admin cap.
+async fn new_authority_and_create_v2_coin() -> TestEnv {
+    let mut env = new_authority_and_publish("coin_deny_list_v2").await;
+    assert!(
+        env.publish_effects.status().is_ok(),
+        "{:?}",
+        env.publish_effects.status()
+    );
+    let mut package_id = None;
+    for (oref, _) in env.publish_effects.created() {
+        if env
+            .authority
+            .get_object(&oref.0)
+            .await
+            .unwrap()
+            .is_package()
+        {
+            package_id = Some(oref.0);
+        }
+    }
+    let package_id = package_id.expect("published package");
+    let tx = TestTransactionBuilder::new(
+        env.sender,
+        env.get_latest_object_ref(&env.gas_object_id).await,
+        env.authority.reference_gas_price_for_testing().unwrap(),
+    )
+    .move_call(
+        package_id,
+        "regulated_coin",
+        "create",
+        vec![CallArg::Object(ObjectArg::ImmOrOwnedObject(
+            env.get_latest_object_ref(&env.admin_cap_id).await,
+        ))],
+    )
+    .build_and_sign(&env.keypair);
+    let (_, effects) = submit_and_execute_with_options(&env.authority, None, tx, true)
+        .await
+        .unwrap();
+    assert!(effects.status().is_ok(), "{:?}", effects.status());
+    env.coin_effects = Some(effects.into_data());
+    env
 }

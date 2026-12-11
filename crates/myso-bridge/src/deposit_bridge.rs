@@ -208,7 +208,7 @@ impl DepositBridgeHandler {
         let approval_gas_estimate = approve_call.estimate_gas().await.map_err(|e| {
             BridgeError::Generic(format!("Failed to estimate approval gas: {:?}", e))
         })?;
-        let approval_gas_limit = (approval_gas_estimate * 120 / 100).min(u64::MAX.into()) as u64;
+        let approval_gas_limit = approval_gas_estimate.saturating_mul(120) / 100;
 
         const CONSERVATIVE_BRIDGE_GAS_LIMIT: u64 = 250_000;
 
@@ -390,10 +390,7 @@ impl DepositBridgeHandler {
                 let inner = Coin::is_coin_with_coin_type(s).ok_or_else(|| {
                     BridgeError::Generic("Coin type has no inner type".to_string())
                 })?;
-                (
-                    TypeTag::Struct(Box::new(inner.clone())),
-                    StructTag::from(s.as_ref().clone()),
-                )
+                (TypeTag::Struct(Box::new(inner.clone())), s.as_ref().clone())
             }
             _ => (coin_type_tag.clone(), Coin::type_(coin_type_tag.clone())),
         };
@@ -649,10 +646,10 @@ impl DepositBridgeHandler {
         let mut coins_checked = 0u32;
         while let Some(Ok(object)) = stream.next().await {
             coins_checked += 1;
-            if let Ok(Some((_, balance))) = Coin::extract_balance_if_coin(&object) {
-                if balance >= minimal_amount {
-                    return Ok(object.compute_object_reference());
-                }
+            if let Ok(Some((_, balance))) = Coin::extract_balance_if_coin(&object)
+                && balance >= minimal_amount
+            {
+                return Ok(object.compute_object_reference());
             }
             if coins_checked >= 100 {
                 break;
@@ -682,10 +679,10 @@ impl DepositBridgeHandler {
         let mut coins_checked = 0u32;
         while let Some(Ok(object)) = stream.next().await {
             coins_checked += 1;
-            if let Ok(Some((_, balance))) = Coin::extract_balance_if_coin(&object) {
-                if balance >= amount {
-                    return Ok(object.compute_object_reference());
-                }
+            if let Ok(Some((_, balance))) = Coin::extract_balance_if_coin(&object)
+                && balance >= amount
+            {
+                return Ok(object.compute_object_reference());
             }
             if coins_checked >= 1000 {
                 break;

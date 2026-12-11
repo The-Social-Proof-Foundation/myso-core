@@ -43,7 +43,9 @@ impl SignatureScheme {
 
     pub fn signature_length(&self) -> usize {
         match self {
-            SignatureScheme::Ed25519 | SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => 64,
+            SignatureScheme::Ed25519 | SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => {
+                64
+            }
             SignatureScheme::MLDSA65 => 3309,
         }
     }

@@ -490,7 +490,25 @@ async fn test_legacy_multisig_refused() {
     let after = Committee::funded(&test_cluster, classical(), vec![1, 1], 1).await;
     activate(&flag, &test_cluster).await;
     assert_pq_refused(after.legacy_signed_by(&[0]), &test_cluster).await;
-    assert_pq_refused(with_mldsa.legacy_signed_by(&[0]), &test_cluster).await;
+
+    // The fullnode RPC can't even decode a legacy multisig with an ML-DSA-65 member (the SDK
+    // types only support the classical schemes in that format), so it refuses at the RPC layer;
+    // the validator refuses it under the post-quantum rule.
+    let mldsa_legacy = with_mldsa.legacy_signed_by(&[0]);
+    let err = submit(mldsa_legacy.clone(), &test_cluster)
+        .await
+        .unwrap_err();
+    assert!(
+        is_pq_refusal(err.as_inner()),
+        "validator: expected the post-quantum refusal, got {err:?}"
+    );
+    assert!(
+        test_cluster
+            .wallet
+            .execute_transaction_may_fail(mldsa_legacy)
+            .await
+            .is_err()
+    );
 }
 
 /// A transfer of 1 MIST to the sponsor, from `sender`, paid with the sponsor's gas.

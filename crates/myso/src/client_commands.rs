@@ -1141,7 +1141,7 @@ impl MySoClientCommands {
                 ensure!(
                     alias_key.scheme() == SignatureScheme::MLDSA65,
                     "{alias} is a {} key; a post-quantum alias must be ML-DSA-65.",
-                    alias_key.scheme().to_string()
+                    alias_key.scheme()
                 );
 
                 let mut client = context.grpc_client()?;

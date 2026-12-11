@@ -367,7 +367,12 @@ mod tests {
         let derived = derive_myso_address(signature.public_key_bytes(), scheme).unwrap();
         assert_eq!(derived, MySoAddress::from(&keypair.public()).to_string());
 
-        let other = verify_signature(b"another message", signature.signature_bytes(), signature.public_key_bytes(), scheme);
+        let other = verify_signature(
+            b"another message",
+            signature.signature_bytes(),
+            signature.public_key_bytes(),
+            scheme,
+        );
         assert!(other.is_err());
     }
 }

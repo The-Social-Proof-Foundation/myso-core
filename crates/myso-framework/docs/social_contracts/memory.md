@@ -163,6 +163,7 @@ computed off-chain (indexer/server).
 -  [Function `role_mask_auditor`](#social_contracts_memory_role_mask_auditor)
 -  [Function `register_child`](#social_contracts_memory_register_child)
 -  [Function `register_peer`](#social_contracts_memory_register_peer)
+-  [Function `mldsa65_address`](#social_contracts_memory_mldsa65_address)
 -  [Function `derive_sub_agent_address`](#social_contracts_memory_derive_sub_agent_address)
 -  [Function `agent_object_id`](#social_contracts_memory_agent_object_id)
 -  [Function `organization_id`](#social_contracts_memory_organization_id)
@@ -5080,11 +5081,31 @@ Governance permission bits (proposer + voter).
 
 
 
-<a name="social_contracts_memory_ED25519_PUBLIC_KEY_LENGTH"></a>
+<a name="social_contracts_memory_EPublicKeyAddressMismatch"></a>
 
 
 
-<pre><code><b>const</b> <a href="../social_contracts/memory.md#social_contracts_memory_ED25519_PUBLIC_KEY_LENGTH">ED25519_PUBLIC_KEY_LENGTH</a>: u64 = 32;
+<pre><code><b>const</b> <a href="../social_contracts/memory.md#social_contracts_memory_EPublicKeyAddressMismatch">EPublicKeyAddressMismatch</a>: u64 = 115;
+</code></pre>
+
+
+
+<a name="social_contracts_memory_MLDSA65_PUBLIC_KEY_LENGTH"></a>
+
+Sub-agents sign with ML-DSA-65 so they keep authorizing once the network requires
+post-quantum signatures.
+
+
+<pre><code><b>const</b> <a href="../social_contracts/memory.md#social_contracts_memory_MLDSA65_PUBLIC_KEY_LENGTH">MLDSA65_PUBLIC_KEY_LENGTH</a>: u64 = 1952;
+</code></pre>
+
+
+
+<a name="social_contracts_memory_MLDSA65_SIGNATURE_SCHEME_FLAG"></a>
+
+
+
+<pre><code><b>const</b> <a href="../social_contracts/memory.md#social_contracts_memory_MLDSA65_SIGNATURE_SCHEME_FLAG">MLDSA65_SIGNATURE_SCHEME_FLAG</a>: u8 = 7;
 </code></pre>
 
 
@@ -6515,6 +6536,34 @@ One star in the milli-star scale used by every aggregate.
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/memory.md#social_contracts_memory_register_peer">register_peer</a>(): u8 { <a href="../social_contracts/memory.md#social_contracts_memory_REGISTER_PEER">REGISTER_PEER</a> }
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_memory_mldsa65_address"></a>
+
+## Function `mldsa65_address`
+
+The MySo address of an ML-DSA-65 public key: <code>blake2b256(0x07 || public_key)</code>.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/memory.md#social_contracts_memory_mldsa65_address">mldsa65_address</a>(public_key: &vector&lt;u8&gt;): <b>address</b>
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/memory.md#social_contracts_memory_mldsa65_address">mldsa65_address</a>(public_key: &vector&lt;u8&gt;): <b>address</b> {
+    <b>assert</b>!(vector::length(public_key) == <a href="../social_contracts/memory.md#social_contracts_memory_MLDSA65_PUBLIC_KEY_LENGTH">MLDSA65_PUBLIC_KEY_LENGTH</a>, <a href="../social_contracts/memory.md#social_contracts_memory_EInvalidPublicKeyLength">EInvalidPublicKeyLength</a>);
+    <b>let</b> <b>mut</b> preimage = vector[<a href="../social_contracts/memory.md#social_contracts_memory_MLDSA65_SIGNATURE_SCHEME_FLAG">MLDSA65_SIGNATURE_SCHEME_FLAG</a>];
+    vector::append(&<b>mut</b> preimage, *public_key);
+    address::from_bytes(hash::blake2b256(&preimage))
+}
 </code></pre>
 
 
@@ -12603,7 +12652,8 @@ Shared tail: the score must land in [1000, 5000] and confidence in [0, 10000].
     <a href="../social_contracts/memory.md#social_contracts_memory_assert_valid_identity_class">assert_valid_identity_class</a>(identity_class);
     <a href="../social_contracts/memory.md#social_contracts_memory_assert_valid_register_scope">assert_valid_register_scope</a>(register_scope);
     <b>assert</b>!(table::contains(&account.organizations, <a href="../social_contracts/memory.md#social_contracts_memory_organization_id">organization_id</a>), <a href="../social_contracts/memory.md#social_contracts_memory_EOrganizationNotFound">EOrganizationNotFound</a>);
-    <b>assert</b>!(vector::length(&public_key) == <a href="../social_contracts/memory.md#social_contracts_memory_ED25519_PUBLIC_KEY_LENGTH">ED25519_PUBLIC_KEY_LENGTH</a>, <a href="../social_contracts/memory.md#social_contracts_memory_EInvalidPublicKeyLength">EInvalidPublicKeyLength</a>);
+    // The agent signs <b>as</b> `derived_address`, so its registered key must be that <b>address</b>'s key.
+    <b>assert</b>!(<a href="../social_contracts/memory.md#social_contracts_memory_mldsa65_address">mldsa65_address</a>(&public_key) == derived_address, <a href="../social_contracts/memory.md#social_contracts_memory_EPublicKeyAddressMismatch">EPublicKeyAddressMismatch</a>);
     <b>assert</b>!(string::length(&label) &lt;= config.max_label_length, <a href="../social_contracts/memory.md#social_contracts_memory_ELabelTooLong">ELabelTooLong</a>);
     <a href="../social_contracts/memory.md#social_contracts_memory_assert_scope_allowed_for_delegate">assert_scope_allowed_for_delegate</a>(option::none(), platform_scope);
     <b>let</b> key = <a href="../social_contracts/memory.md#social_contracts_memory_SubAgentKey">SubAgentKey</a> { derived_address };

@@ -3,7 +3,7 @@ name = "emit_test_event"
 edition = "2024.beta"
 
 [dependencies]
-MySo = { local = "../../../../myso-framework/packages/myso-framework" }
+MySo = { local = "../../../../myso-framework/packages/myso-framework/myso-framework" }
 
 [addresses]
 emit_test_event = "0x0"

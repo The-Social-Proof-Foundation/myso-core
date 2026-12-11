@@ -3,7 +3,7 @@ name = "command_results"
 edition = "2024.beta"
 
 [dependencies]
-MySo = { local = "../../../myso-framework/packages/myso-framework" }
+MySo = { local = "../../../myso-framework/packages/myso-framework/myso-framework" }
 
 [addresses]
 command_results = "0x0"

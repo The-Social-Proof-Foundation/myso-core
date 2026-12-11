@@ -3,7 +3,7 @@ name = "usdc_usage"
 edition = "2024.beta"
 
 [dependencies]
-MySo = { override = true, local = "../../../crates/myso-framework/packages/myso-framework" }
+MySo = { override = true, local = "../../../crates/myso-framework/packages/myso-framework/myso-framework" }
 usdc = { git = "https://github.com/circlefin/stablecoin-myso.git", subdir = "packages/usdc", rev = "master" }
 
 

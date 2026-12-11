@@ -5,4 +5,4 @@ implicit-dependencies = false
 
 [dependencies]
 # this is relative to the temp directory where this whole tree shaking dir is copied to
-myso = { local = "../../system-packages/myso-framework", override = true }
+myso = { local = "../../system-packages/myso-framework/myso-framework", override = true }

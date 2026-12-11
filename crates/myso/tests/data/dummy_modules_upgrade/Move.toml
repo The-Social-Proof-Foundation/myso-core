@@ -5,4 +5,4 @@ edition = "2024.beta"
 implicit-dependencies = false
 
 [dependencies]
-myso = { local = "../system-packages/myso-framework" } # relative to the tempdir where the test runs and has all system pkgs
+myso = { local = "../system-packages/myso-framework/myso-framework" } # relative to the tempdir where the test runs and has all system pkgs

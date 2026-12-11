@@ -3,7 +3,7 @@ name = "MySoExtraChangeEntryFunctionSignature"
 edition = "2024.beta"
 
 [dependencies]
-MySo = { local = "../system-packages/myso-framework" }
+MySo = { local = "../system-packages/myso-framework/myso-framework" }
 MoveStdlib = { local = "../system-packages/move-stdlib" }
 
 [addresses]

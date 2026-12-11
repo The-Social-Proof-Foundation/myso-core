@@ -4610,7 +4610,9 @@ impl ProtocolConfig {
 
                     // Compute costs - 90% reduction
                     if let Some(cost) = cfg.base_tx_cost_fixed {
-                        cfg.base_tx_cost_fixed = Some(cost / 10);
+                        // Floor at 1: the base was already 1, and 1 / 10 would make the
+                        // minimum gas budget zero.
+                        cfg.base_tx_cost_fixed = Some((cost / 10).max(1));
                     }
                     if let Some(cost) = cfg.package_publish_cost_fixed {
                         cfg.package_publish_cost_fixed = Some(cost / 10);
@@ -4662,7 +4664,17 @@ impl ProtocolConfig {
 
                     cfg.feature_flags.enable_ristretto255_group_ops = true;
                     cfg.feature_flags.enable_verify_bulletproofs_ristretto255 = true;
+                    // System packages are published at genesis and upgraded at epoch change,
+                    // outside the transaction size limit; myso-social is ~476 KB, so the package
+                    // limit has to cover it. A user publish carries its package inside the
+                    // transaction, so `max_tx_size_bytes` (256 KB) is the effective cap for user
+                    // packages. 256 KB transactions also leave room for ML-DSA-65 signatures
+                    // (5.3 KB each; a 10-member multisig sender plus sponsor is ~106 KB).
                     cfg.max_move_package_size = Some(512 * 1024);
+                    cfg.max_tx_size_bytes = Some(256 * 1024);
+                    // Consensus wraps the user transaction, so its cap needs headroom above
+                    // `max_tx_size_bytes`.
+                    cfg.consensus_max_transaction_size_bytes = Some(320 * 1024);
                 }
                 113 => {}
                 114 => {

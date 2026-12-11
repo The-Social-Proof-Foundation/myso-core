@@ -143,17 +143,13 @@ impl TryFrom<&Checkpoint> for crate::full_checkpoint_content::Checkpoint {
             .map(|(_, user_signatures)| user_signatures)
             .collect();
 
-        let transactions = checkpoint
-            .transactions()
-            .iter()
-            .zip(user_signatures)
-            .map(|(tx, user_signatures)| {
-                let mut executed_tx: crate::full_checkpoint_content::ExecutedTransaction =
-                    tx.try_into()?;
-                executed_tx.signatures = user_signatures;
-                Ok(executed_tx)
-            })
-            .collect::<Result<_, TryFromProtoError>>()?;
+        let mut transactions = Vec::with_capacity(checkpoint.transactions().len());
+        for (tx, user_signatures) in checkpoint.transactions().iter().zip(user_signatures) {
+            let mut executed_tx: crate::full_checkpoint_content::ExecutedTransaction =
+                tx.try_into()?;
+            executed_tx.signatures = user_signatures;
+            transactions.push(executed_tx);
+        }
 
         let object_set = checkpoint.objects().try_into()?;
 
@@ -179,11 +175,9 @@ impl TryFrom<&ExecutedTransaction> for crate::full_checkpoint_content::ExecutedT
             signatures: value
                 .signatures()
                 .iter()
-                .map(|sig| {
-                    crate::signature::GenericSignature::from_bytes(sig.bcs().value())
-                        .map_err(|e| TryFromProtoError::invalid("signature.bcs", e))
-                })
-                .collect::<Result<_, _>>()?,
+                .map(|sig| crate::signature::GenericSignature::from_bytes(sig.bcs().value()))
+                .collect::<Result<_, _>>()
+                .map_err(|e| TryFromProtoError::invalid("signature.bcs", e))?,
             effects: value
                 .effects()
                 .bcs()
@@ -191,13 +185,9 @@ impl TryFrom<&ExecutedTransaction> for crate::full_checkpoint_content::ExecutedT
                 .map_err(|e| TryFromProtoError::invalid("effects.bcs", e))?,
             events: value
                 .events_opt()
-                .map(|events| {
-                    events
-                        .bcs()
-                        .deserialize()
-                        .map_err(|e| TryFromProtoError::invalid("effects.bcs", e))
-                })
-                .transpose()?,
+                .map(|events| events.bcs().deserialize())
+                .transpose()
+                .map_err(|e| TryFromProtoError::invalid("effects.bcs", e))?,
             unchanged_loaded_runtime_objects: value
                 .effects()
                 .unchanged_loaded_runtime_objects()
@@ -1046,13 +1036,9 @@ impl TryFrom<&SystemState>
                 .validators()
                 .at_risk_validators()
                 .iter()
-                .map(|(address, epoch)| {
-                    address
-                        .parse()
-                        .map(|address| (address, *epoch))
-                        .map_err(|e| TryFromProtoError::invalid("at_risk_validators", e))
-                })
-                .collect::<Result<_, _>>()?,
+                .map(|(address, epoch)| address.parse().map(|address| (address, *epoch)))
+                .collect::<Result<_, _>>()
+                .map_err(|e| TryFromProtoError::invalid("at_risk_validators", e))?,
             validator_report_records: s
                 .validator_report_records()
                 .iter()
@@ -1586,12 +1572,11 @@ impl TryFrom<&ValidatorCommittee> for crate::committee::Committee {
             .members()
             .iter()
             .map(|member| {
-                let public_key =
-                    crate::crypto::AuthorityPublicKeyBytes::from_bytes(member.public_key())
-                        .map_err(|e| TryFromProtoError::invalid("public_key", e))?;
-                Ok((public_key, member.weight()))
+                crate::crypto::AuthorityPublicKeyBytes::from_bytes(member.public_key())
+                    .map(|public_key| (public_key, member.weight()))
             })
-            .collect::<Result<_, _>>()?;
+            .collect::<Result<_, _>>()
+            .map_err(|e| TryFromProtoError::invalid("public_key", e))?;
         Ok(Self::new(s.epoch(), members))
     }
 }

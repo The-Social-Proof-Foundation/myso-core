@@ -428,8 +428,13 @@ async fn start_client_components(
             deposit_config.deposit_callback_api_key.clone(),
         ));
 
-        let (evm_deposit_tx, evm_deposit_rx) = tokio::sync::mpsc::unbounded_channel();
-        let (myso_deposit_tx, myso_deposit_rx) = tokio::sync::mpsc::unbounded_channel();
+        // Bounded so a stalled processor applies backpressure to the monitors instead of
+        // growing memory without limit.
+        const DEPOSIT_EVENT_CHANNEL_CAPACITY: usize = 1024;
+        let (evm_deposit_tx, evm_deposit_rx) =
+            tokio::sync::mpsc::channel(DEPOSIT_EVENT_CHANNEL_CAPACITY);
+        let (myso_deposit_tx, myso_deposit_rx) =
+            tokio::sync::mpsc::channel(DEPOSIT_EVENT_CHANNEL_CAPACITY);
 
         let evm_monitor = EvmDepositMonitor::new(
             client_config.eth_client.provider(),

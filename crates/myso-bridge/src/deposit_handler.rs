@@ -13,7 +13,7 @@ use tracing::{error, info};
 /// Runs the EVM deposit processing loop.
 /// Receives deposit events from EvmDepositMonitor and triggers bridge execution.
 pub async fn run_evm_deposit_processor(
-    mut evm_deposit_rx: tokio::sync::mpsc::UnboundedReceiver<EvmDepositEvent>,
+    mut evm_deposit_rx: tokio::sync::mpsc::Receiver<EvmDepositEvent>,
     bridge_handler: Arc<DepositBridgeHandler>,
 ) {
     info!("Starting EVM deposit processor");
@@ -59,7 +59,7 @@ pub async fn run_evm_deposit_processor(
 /// Runs the MySocial deposit processing loop.
 /// Receives deposit events from MySoDepositMonitor and triggers bridge execution (MySo→EVM).
 pub async fn run_myso_deposit_processor(
-    mut myso_deposit_rx: tokio::sync::mpsc::UnboundedReceiver<MySoDepositEvent>,
+    mut myso_deposit_rx: tokio::sync::mpsc::Receiver<MySoDepositEvent>,
     bridge_handler: Arc<DepositBridgeHandler>,
 ) {
     info!("Starting MySocial deposit processor");

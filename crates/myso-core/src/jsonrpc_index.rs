@@ -1944,7 +1944,6 @@ mod tests {
     use myso_types::object::Owner;
     use prometheus::Registry;
     use std::collections::BTreeMap;
-    use std::env::temp_dir;
 
     #[tokio::test]
     async fn test_index_cache() -> anyhow::Result<()> {
@@ -1955,8 +1954,15 @@ mod tests {
         // and verified from both db and cache.
         // This tests make sure we are invalidating entries in the cache and always reading latest
         // balance.
-        let index_store =
-            IndexStore::new_without_init(temp_dir(), &Registry::default(), Some(128), false);
+        // A fresh directory per test: the shared system temp dir would let parallel tests (and
+        // earlier runs) share one database.
+        let dir = tempfile::tempdir()?;
+        let index_store = IndexStore::new_without_init(
+            dir.path().to_path_buf(),
+            &Registry::default(),
+            Some(128),
+            false,
+        );
         let address: MySoAddress = AccountAddress::random().into();
         let mut written_objects = BTreeMap::new();
         let mut input_objects = BTreeMap::new();
@@ -2074,7 +2080,13 @@ mod tests {
         use myso_types::base_types::ObjectID;
         use typed_store::Map;
 
-        let index_store = IndexStore::new(temp_dir(), &Registry::default(), Some(128), false);
+        let dir = tempfile::tempdir().unwrap();
+        let index_store = IndexStore::new(
+            dir.path().to_path_buf(),
+            &Registry::default(),
+            Some(128),
+            false,
+        );
         let db = &index_store.tables.transactions_by_move_function;
         db.insert(
             &(

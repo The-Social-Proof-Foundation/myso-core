@@ -804,30 +804,28 @@ where
                     e.type_ == *TokenTransferClaimed.get().unwrap()
                         || e.type_ == *TokenTransferAlreadyClaimed.get().unwrap()
                 });
-                if claimed {
-                    if let Some((wallet, token_id, amount)) = eth_to_myso_in_parts(action) {
-                        match store.complete_in_bridge_order(
-                            &wallet,
-                            Some(token_id),
-                            tx_digest.to_string(),
-                            Some(amount.to_string()),
-                        ) {
-                            Ok(Some(order)) => {
-                                info!(
-                                    order_id = %order.order_id,
-                                    ?tx_digest,
-                                    "Completed in bridge order after MySo claim"
-                                );
-                            }
-                            Ok(None) => {
-                                warn!(
-                                    ?tx_digest,
-                                    "No in-flight in order to complete after MySo claim"
-                                );
-                            }
-                            Err(err) => {
-                                warn!(?err, ?tx_digest, "Failed to complete in bridge order");
-                            }
+                if claimed && let Some((wallet, token_id, amount)) = eth_to_myso_in_parts(action) {
+                    match store.complete_in_bridge_order(
+                        &wallet,
+                        Some(token_id),
+                        tx_digest.to_string(),
+                        Some(amount.to_string()),
+                    ) {
+                        Ok(Some(order)) => {
+                            info!(
+                                order_id = %order.order_id,
+                                ?tx_digest,
+                                "Completed in bridge order after MySo claim"
+                            );
+                        }
+                        Ok(None) => {
+                            warn!(
+                                ?tx_digest,
+                                "No in-flight in order to complete after MySo claim"
+                            );
+                        }
+                        Err(err) => {
+                            warn!(?err, ?tx_digest, "Failed to complete in bridge order");
                         }
                     }
                 }
@@ -835,75 +833,73 @@ where
                     e.type_ == *TokenTransferApproved.get().unwrap()
                         || e.type_ == *TokenTransferAlreadyApproved.get().unwrap()
                 });
-                if approved {
-                    if let Some((wallet, dest, token_id)) = myso_to_eth_out_parts(action) {
-                        let evm_tx_hash = match eth_vault_release {
-                            Some(release) => {
-                                match release_myso_to_eth_vault(
-                                    myso_client,
-                                    release,
-                                    action,
-                                    committee_sigs,
-                                )
-                                .await
-                                {
-                                    Ok(hash) => {
-                                        info!(
-                                            ?tx_digest,
-                                            evm_tx_hash = %hash,
-                                            "Released vault tokens on EVM"
-                                        );
-                                        Some(hash)
-                                    }
-                                    Err(err) => {
-                                        warn!(
-                                            ?err,
-                                            ?tx_digest,
-                                            "MySo approve landed but EVM vault release failed"
-                                        );
-                                        None
-                                    }
-                                }
-                            }
-                            None => {
-                                warn!(
-                                    ?tx_digest,
-                                    "Relayer ETH signer or provider missing; skipping EVM vault release"
-                                );
-                                None
-                            }
-                        };
-                        if let Some(evm_tx_hash) = evm_tx_hash {
-                            match store.complete_out_bridge_order(
-                                &wallet,
-                                &dest,
-                                Some(token_id),
-                                tx_digest.to_string(),
-                                Some(evm_tx_hash.clone()),
-                            ) {
-                                Ok(Some(order)) => {
+                if approved && let Some((wallet, dest, token_id)) = myso_to_eth_out_parts(action) {
+                    let evm_tx_hash = match eth_vault_release {
+                        Some(release) => {
+                            match release_myso_to_eth_vault(
+                                myso_client,
+                                release,
+                                action,
+                                committee_sigs,
+                            )
+                            .await
+                            {
+                                Ok(hash) => {
                                     info!(
-                                        order_id = %order.order_id,
                                         ?tx_digest,
-                                        evm_tx_hash = %evm_tx_hash,
-                                        "Completed out bridge order"
+                                        evm_tx_hash = %hash,
+                                        "Released vault tokens on EVM"
                                     );
-                                }
-                                Ok(None) => {
-                                    warn!(
-                                        ?tx_digest,
-                                        evm_tx_hash = %evm_tx_hash,
-                                        "No in-flight out order to complete"
-                                    );
+                                    Some(hash)
                                 }
                                 Err(err) => {
                                     warn!(
                                         ?err,
                                         ?tx_digest,
-                                        evm_tx_hash = %evm_tx_hash,
-                                        "Failed to complete out bridge order"
+                                        "MySo approve landed but EVM vault release failed"
                                     );
+                                    None
                                 }
+                            }
+                        }
+                        None => {
+                            warn!(
+                                ?tx_digest,
+                                "Relayer ETH signer or provider missing; skipping EVM vault release"
+                            );
+                            None
+                        }
+                    };
+                    if let Some(evm_tx_hash) = evm_tx_hash {
+                        match store.complete_out_bridge_order(
+                            &wallet,
+                            &dest,
+                            Some(token_id),
+                            tx_digest.to_string(),
+                            Some(evm_tx_hash.clone()),
+                        ) {
+                            Ok(Some(order)) => {
+                                info!(
+                                    order_id = %order.order_id,
+                                    ?tx_digest,
+                                    evm_tx_hash = %evm_tx_hash,
+                                    "Completed out bridge order"
+                                );
+                            }
+                            Ok(None) => {
+                                warn!(
+                                    ?tx_digest,
+                                    evm_tx_hash = %evm_tx_hash,
+                                    "No in-flight out order to complete"
+                                );
+                            }
+                            Err(err) => {
+                                warn!(
+                                    ?err,
+                                    ?tx_digest,
+                                    evm_tx_hash = %evm_tx_hash,
+                                    "Failed to complete out bridge order"
+                                );
                             }
                         }
                     }
@@ -968,10 +964,10 @@ async fn committee_sigs_for_eth_release<C: MySoClientInner>(
             .await
         {
             Ok(Some(record)) => {
-                if let Some(sigs) = record.verified_signatures {
-                    if !sigs.is_empty() {
-                        return Ok(sigs);
-                    }
+                if let Some(sigs) = record.verified_signatures
+                    && !sigs.is_empty()
+                {
+                    return Ok(sigs);
                 }
             }
             Ok(None) => {}

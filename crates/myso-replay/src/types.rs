@@ -167,7 +167,7 @@ pub enum ReplayEngineError {
     InvalidEpochChangeTx { epoch: u64 },
 
     #[error("Unexpected event format {:#?}", event)]
-    UnexpectedEventFormat { event: MySoEvent },
+    UnexpectedEventFormat { event: Box<MySoEvent> },
 
     #[error("Unable to find event for epoch {epoch}")]
     EventNotFound { epoch: u64 },

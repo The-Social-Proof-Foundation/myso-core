@@ -1196,7 +1196,8 @@ mod test {
         if has_env_override() {
             return;
         }
-        let chain_id = ChainIdentifier::from_chain_short_id(&String::from("4c78adac"));
+        // First 4 bytes of TESTNET_CHAIN_IDENTIFIER_BASE58 (MySo testnet genesis).
+        let chain_id = ChainIdentifier::from_chain_short_id(&String::from("4a7fb537"));
         assert_eq!(
             chain_id.unwrap().chain(),
             myso_protocol_config::Chain::Testnet

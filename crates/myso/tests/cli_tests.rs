@@ -2459,7 +2459,7 @@ async fn test_switch_command() -> Result<(), anyhow::Error> {
 
     // Create a new address
     let os = MySoClientCommands::NewAddress {
-        key_scheme: SignatureScheme::ED25519,
+        key_scheme: Some(SignatureScheme::ED25519),
         alias: None,
         derivation_path: None,
         word_length: None,
@@ -2512,7 +2512,7 @@ async fn test_new_address_command_by_flag() -> Result<(), anyhow::Error> {
     );
 
     MySoClientCommands::NewAddress {
-        key_scheme: SignatureScheme::Secp256k1,
+        key_scheme: Some(SignatureScheme::Secp256k1),
         alias: None,
         derivation_path: None,
         word_length: None,
@@ -2576,7 +2576,14 @@ async fn test_new_address_mldsa65_signs_transfer() -> Result<(), anyhow::Error> 
             panic!("TransferMySo test failed");
         };
         assert!(response.effects.status().is_ok());
-        assert_eq!(response.signatures[0].is_mldsa65(), signed_with_mldsa65);
+        // The RPC response carries no signatures, but a transfer from the ML-DSA-65 address only
+        // executes when signed with its ML-DSA-65 key.
+        let expected_sender = if signed_with_mldsa65 {
+            mldsa_address
+        } else {
+            funder
+        };
+        assert_eq!(response.transaction.sender(), expected_sender);
     }
 
     Ok(())

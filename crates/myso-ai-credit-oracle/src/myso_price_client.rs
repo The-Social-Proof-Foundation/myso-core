@@ -116,7 +116,7 @@ impl MysoPriceClient {
 
 pub fn validate_myso_usd(usd: f64) -> Result<f64> {
     anyhow::ensure!(
-        usd.is_finite() && usd >= MIN_MYSO_USD && usd <= MAX_MYSO_USD,
+        usd.is_finite() && (MIN_MYSO_USD..=MAX_MYSO_USD).contains(&usd),
         "myso_usd {usd} out of bounds [{MIN_MYSO_USD}, {MAX_MYSO_USD}]"
     );
     Ok(usd)

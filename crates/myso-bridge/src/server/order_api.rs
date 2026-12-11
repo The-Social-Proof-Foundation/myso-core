@@ -145,25 +145,25 @@ pub async fn create_bridge_order(
         )
     })?;
 
-    if let Some(amount) = req.amount.as_ref() {
-        if let Some(mut order) = state.storage.get_bridge_order(&order_id).map_err(|e| {
+    if let Some(amount) = req.amount.as_ref()
+        && let Some(mut order) = state.storage.get_bridge_order(&order_id).map_err(|e| {
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ErrorResponse {
                     error: format!("{:?}", e),
                 }),
             )
-        })? {
-            order.amount = Some(amount.clone());
-            state.storage.upsert_bridge_order(order).map_err(|e| {
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(ErrorResponse {
-                        error: format!("{:?}", e),
-                    }),
-                )
-            })?;
-        }
+        })?
+    {
+        order.amount = Some(amount.clone());
+        state.storage.upsert_bridge_order(order).map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(ErrorResponse {
+                    error: format!("{:?}", e),
+                }),
+            )
+        })?;
     }
 
     let order = state.storage.get_bridge_order(&order_id).map_err(|e| {

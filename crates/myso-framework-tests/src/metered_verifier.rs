@@ -28,7 +28,7 @@ fn test_metered_move_bytecode_verifier() {
     let tempdir = setup_examples();
     let path = tempdir
         .path()
-        .join("crates/myso-framework/packages/myso-framework");
+        .join("crates/myso-framework/packages/myso-framework/myso-framework");
     let compiled_package = build(&path).unwrap();
     let compiled_modules: Vec<_> = compiled_package.get_modules().cloned().collect();
 

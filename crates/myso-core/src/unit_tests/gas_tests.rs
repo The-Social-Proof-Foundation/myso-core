@@ -141,19 +141,17 @@ async fn publish_move_random_package(
         .0
 }
 
-async fn check_oog_transaction<F>(
+/// Sets up `coin_num` touched gas coins and the `move_random` package, then calls `function` with
+/// those coins as gas. Returns the authority, the coin ids, their total value and the effects.
+async fn execute_move_random_call(
     sender: MySoAddress,
-    sender_key: AccountKeyPair,
+    sender_key: &AccountKeyPair,
     function: &'static str,
     args: Vec<CallArg>,
     budget: u64,
     gas_price: u64,
     coin_num: u64,
-    checker: F,
-) -> MySoResult
-where
-    F: FnOnce(&GasCostSummary, u64, u64) -> MySoResult,
-{
+) -> (Arc<AuthorityState>, Vec<ObjectID>, u64, TransactionEffects) {
     // initial system with given gas coins
     let gas_amount: u64 = if budget < 10_000_000_000 {
         10_000_000_000
@@ -174,7 +172,7 @@ where
     touch_gas_coins(
         &authority_state,
         sender,
-        &sender_key,
+        sender_key,
         sender,
         &gas_coin_ids,
         gas_object_id,
@@ -182,7 +180,7 @@ where
     .await;
     // publish move module
     let package =
-        publish_move_random_package(&authority_state, &sender, &sender_key, &gas_object_id).await;
+        publish_move_random_package(&authority_state, &sender, sender_key, &gas_object_id).await;
 
     // call move entry function
     let mut gas_coin_refs = vec![];
@@ -210,12 +208,64 @@ where
     .unwrap();
 
     // sign and execute transaction
-    let tx = to_sender_signed_transaction(data, &sender_key);
+    let tx = to_sender_signed_transaction(data, sender_key);
     let effects = submit_and_execute(&authority_state, tx)
         .await
         .unwrap()
         .1
         .into_data();
+    (authority_state, gas_coin_ids, gas_amount, effects)
+}
+
+/// The gas costs of `storage_heavy(100)` when it succeeds, with the same gas coin setup as the
+/// out-of-gas tests. Their budgets are derived from it, so they follow the protocol's gas
+/// prices instead of hard-coding amounts.
+async fn storage_heavy_costs(gas_price: u64, coin_num: u64) -> GasCostSummary {
+    let (sender, sender_key): (_, AccountKeyPair) = get_key_pair();
+    let (_, _, _, effects) = execute_move_random_call(
+        sender,
+        &sender_key,
+        "storage_heavy",
+        storage_heavy_args(sender),
+        1_000_000_000,
+        gas_price,
+        coin_num,
+    )
+    .await;
+    assert!(effects.status().is_ok(), "{:?}", effects.status());
+    effects.gas_cost_summary().clone()
+}
+
+fn storage_heavy_args(sender: MySoAddress) -> Vec<CallArg> {
+    vec![
+        CallArg::Pure(bcs::to_bytes(&(100_u64)).unwrap()),
+        CallArg::Pure(bcs::to_bytes(&sender).unwrap()),
+    ]
+}
+
+async fn check_oog_transaction<F>(
+    sender: MySoAddress,
+    sender_key: AccountKeyPair,
+    function: &'static str,
+    args: Vec<CallArg>,
+    budget: u64,
+    gas_price: u64,
+    coin_num: u64,
+    checker: F,
+) -> MySoResult
+where
+    F: FnOnce(&GasCostSummary, u64, u64) -> MySoResult,
+{
+    let (authority_state, gas_coin_ids, gas_amount, effects) = execute_move_random_call(
+        sender,
+        &sender_key,
+        function,
+        args,
+        budget,
+        gas_price,
+        coin_num,
+    )
+    .await;
 
     // check effects
     assert_eq!(
@@ -392,17 +442,17 @@ async fn test_oog_computation_oog_storage_final_one_coin() -> MySoResult {
 #[tokio::test]
 async fn test_computation_ok_oog_storage_minimal_ok_one_coin() -> MySoResult {
     const GAS_PRICE: u64 = 1001;
-    const BUDGET: u64 = 1_100_000;
+    // Room for the computation and half the storage: storage runs out, while the minimal
+    // storage charge (the gas coin alone) still fits.
+    let costs = storage_heavy_costs(GAS_PRICE, 1).await;
+    let budget = costs.computation_cost + costs.storage_cost / 2;
     let (sender, sender_key) = get_key_pair();
     check_oog_transaction(
         sender,
         sender_key,
         "storage_heavy",
-        vec![
-            CallArg::Pure(bcs::to_bytes(&(100_u64)).unwrap()),
-            CallArg::Pure(bcs::to_bytes(&sender).unwrap()),
-        ],
-        BUDGET,
+        storage_heavy_args(sender),
+        budget,
         GAS_PRICE,
         1,
         |summary, initial_value, final_value| {
@@ -424,17 +474,18 @@ async fn test_computation_ok_oog_storage_minimal_ok_one_coin() -> MySoResult {
 #[tokio::test]
 async fn test_computation_ok_oog_storage_minimal_ok_multi_coins() -> MySoResult {
     const GAS_PRICE: u64 = 1001;
-    const BUDGET: u64 = 1_100_000;
+    // As above, with the same five-coin setup the transaction uses. The four merged coins are
+    // deleted and their rebates offset the new storage, so half of the net charge is the gap.
+    let costs = storage_heavy_costs(GAS_PRICE, 5).await;
+    let net_storage = costs.storage_cost.saturating_sub(costs.storage_rebate);
+    let budget = costs.computation_cost + net_storage / 2;
     let (sender, sender_key) = get_key_pair();
     check_oog_transaction(
         sender,
         sender_key,
         "storage_heavy",
-        vec![
-            CallArg::Pure(bcs::to_bytes(&(100_u64)).unwrap()),
-            CallArg::Pure(bcs::to_bytes(&sender).unwrap()),
-        ],
-        BUDGET,
+        storage_heavy_args(sender),
+        budget,
         GAS_PRICE,
         5,
         |summary, initial_value, final_value| {
@@ -456,17 +507,15 @@ async fn test_computation_ok_oog_storage_minimal_ok_multi_coins() -> MySoResult 
 #[tokio::test]
 async fn test_computation_ok_oog_storage_final_one_coin() -> MySoResult {
     const GAS_PRICE: u64 = 1001;
-    const BUDGET: u64 = 1_002_000;
+    // The computation is the entire budget, so not even the minimal storage charge fits.
+    let budget = storage_heavy_costs(GAS_PRICE, 1).await.computation_cost;
     let (sender, sender_key) = get_key_pair();
     check_oog_transaction(
         sender,
         sender_key,
         "storage_heavy",
-        vec![
-            CallArg::Pure(bcs::to_bytes(&(100_u64)).unwrap()),
-            CallArg::Pure(bcs::to_bytes(&sender).unwrap()),
-        ],
-        BUDGET,
+        storage_heavy_args(sender),
+        budget,
         GAS_PRICE,
         1,
         |summary, initial_value, final_value| {
@@ -967,8 +1016,9 @@ async fn test_tx_gas_coins_input_coins() {
             kind,
             sender,
             gas_coin_refs.clone(),
-            // use a reasonable about of gas to make the transaction succeed
-            *MIN_GAS_BUDGET_PRE_RGP * 100 * rgp,
+            // The maximum budget, so the merge succeeds. (A multiple of the minimum budget is
+            // too small when the base transaction cost is low.)
+            *MAX_GAS_BUDGET,
             rgp,
         );
         let tx = to_sender_signed_transaction(data, sender_key);

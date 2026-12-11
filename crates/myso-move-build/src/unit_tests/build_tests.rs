@@ -29,7 +29,7 @@ async fn generate_struct_layouts() {
     .unwrap();
 
     let pkg = BuildConfig::new_for_testing()
-        .build_async(&tempdir.path().join("myso-framework"))
+        .build_async(&tempdir.path().join("myso-framework").join("myso-framework"))
         .await
         .unwrap();
 

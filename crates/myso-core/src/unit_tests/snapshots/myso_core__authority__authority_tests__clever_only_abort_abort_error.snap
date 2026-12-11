@@ -4,4 +4,4 @@ expression: abort_error.unwrap()
 ---
 Module ID: 0x0000000000000000000000000000000000000000000000000000000000000000::aborts
 Function: only_abort
-Line: 6
+Line: 7

@@ -32,10 +32,10 @@ pub fn validate_deposit_callback_url(raw: &str, allowlist: &[String]) -> Result<
         return Err("callbackUrl host is not allowed".to_string());
     }
 
-    if let Ok(ip) = host.parse::<IpAddr>() {
-        if is_blocked_ip(ip) {
-            return Err("callbackUrl host is not allowed".to_string());
-        }
+    if let Ok(ip) = host.parse::<IpAddr>()
+        && is_blocked_ip(ip)
+    {
+        return Err("callbackUrl host is not allowed".to_string());
     }
 
     if !allowlist.is_empty()

@@ -1373,7 +1373,7 @@ pub async fn run_inference_core(
     let now_ms = chrono::Utc::now().timestamp_millis() as u64;
     let (max_amount_mist, myso_usd_e8, markup_bps, catalog_version) = {
         let pricing = state.pricing.read().await;
-        if price_unavailable_for_usage(&state, &pricing) {
+        if price_unavailable_for_usage(state, &pricing) {
             tracing::warn!("inference rejected: MYSO/USD price unavailable or stale");
             return Err(StatusCode::SERVICE_UNAVAILABLE);
         }
@@ -1407,7 +1407,7 @@ pub async fn run_inference_core(
     let authorized_agent = {
         let store = state.store.lock().await;
         match validate_spend_policy(
-            &state,
+            state,
             &req.owner,
             Some(&req.balance_id),
             &req.agent_object_id,
@@ -1517,7 +1517,7 @@ pub async fn run_inference_core(
     {
         return Err(StatusCode::CONFLICT);
     }
-    let reserve_result = process_outbox_action(&state, &record, "reserve", now_ms)
+    let reserve_result = process_outbox_action(state, &record, "reserve", now_ms)
         .await
         .map(|(_, digest)| digest);
     let reserve_digest = match reserve_result {
@@ -1525,7 +1525,7 @@ pub async fn run_inference_core(
         Err(error) => {
             let error_text = error.to_string();
             let _ = update_reservation_record(
-                &state,
+                state,
                 &req.balance_id,
                 &req.agent_object_id,
                 &req.idempotency_key,
@@ -1592,7 +1592,7 @@ pub async fn run_inference_core(
                     "OpenRouter rejected the request; cancelling reservation"
                 );
                 let provider_record = update_reservation_record(
-                    &state,
+                    state,
                     &req.balance_id,
                     &req.agent_object_id,
                     &req.idempotency_key,
@@ -1614,7 +1614,7 @@ pub async fn run_inference_core(
                     .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
                 {
                     if let Ok((_, digest)) = process_outbox_action(
-                        &state,
+                        state,
                         &provider_record,
                         "cancel",
                         chrono::Utc::now().timestamp_millis() as u64,
@@ -1644,7 +1644,7 @@ pub async fn run_inference_core(
             // charged. Never issue an unsafe cancellation. Hard expiry releases funds while
             // the durable record prevents duplicate inference for this key.
             let _ = update_reservation_record(
-                &state,
+                state,
                 &req.balance_id,
                 &req.agent_object_id,
                 &req.idempotency_key,
@@ -1672,7 +1672,7 @@ pub async fn run_inference_core(
     .amount_mist;
     if actual_amount > max_amount_mist {
         update_reservation_record(
-            &state,
+            state,
             &req.balance_id,
             &req.agent_object_id,
             &req.idempotency_key,
@@ -1700,7 +1700,7 @@ pub async fn run_inference_core(
     }
 
     let provider_record = update_reservation_record(
-        &state,
+        state,
         &req.balance_id,
         &req.agent_object_id,
         &req.idempotency_key,
@@ -1735,7 +1735,7 @@ pub async fn run_inference_core(
         return Err(StatusCode::CONFLICT);
     }
     let (terminal_status, finalization_digest) = match process_outbox_action(
-        &state,
+        state,
         &provider_record,
         finalization_action,
         chrono::Utc::now().timestamp_millis() as u64,
@@ -1746,7 +1746,7 @@ pub async fn run_inference_core(
         Err(error) => {
             let error_text = error.to_string();
             let _ = update_reservation_record(
-                &state,
+                state,
                 &req.balance_id,
                 &req.agent_object_id,
                 &req.idempotency_key,

@@ -854,9 +854,10 @@ impl Simulacrum {
 mod tests {
     use std::time::Duration;
 
+    use myso_protocol_config::ProtocolConfig;
     use myso_types::{
         base_types::MySoAddress,
-        crypto::{SignatureScheme, MySoKeyPair},
+        crypto::{MySoKeyPair, SignatureScheme},
         effects::TransactionEffectsAPI,
         gas_coin::GasCoin,
         transaction::TransactionDataAPI,
@@ -984,7 +985,7 @@ mod tests {
                 config
             });
             let mut sim = Simulacrum::new();
-            assert_eq!(sim.protocol_config().mldsa65_auth(), enabled);
+            assert_eq!(sim.epoch_state.protocol_config().mldsa65_auth(), enabled);
 
             let (fund, _) = sim.transfer_txn(sender);
             sim.execute_transaction(fund).unwrap();

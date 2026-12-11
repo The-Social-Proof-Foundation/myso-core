@@ -247,13 +247,22 @@ mod tests {
         let commitments: Vec<PedersenCommitment> = values
             .iter()
             .zip(&blindings)
-            .map(|(&v, b)| PedersenCommitment::from_blinding(&RistrettoScalar::from(v), b))
+            .map(|(&v, b)| PedersenCommitment::new(&RistrettoScalar::from(v), b))
             .collect();
 
-        assert!(proof.verify_batch(&commitments, &range, dst).is_ok());
         assert!(
             proof
-                .verify_batch(&commitments, &range, leak_dst(b"wrong-dst-21-byte-tag!!"))
+                .verify_batch(&commitments, &range, dst, &mut rng)
+                .is_ok()
+        );
+        assert!(
+            proof
+                .verify_batch(
+                    &commitments,
+                    &range,
+                    leak_dst(b"wrong-dst-21-byte-tag!!"),
+                    &mut rng,
+                )
                 .is_err()
         );
     }
@@ -272,9 +281,13 @@ mod tests {
         let commitments: Vec<PedersenCommitment> = values
             .iter()
             .zip(&blindings)
-            .map(|(&v, b)| PedersenCommitment::from_blinding(&RistrettoScalar::from(v), b))
+            .map(|(&v, b)| PedersenCommitment::new(&RistrettoScalar::from(v), b))
             .collect();
-        assert!(proof.verify_batch(&commitments, &range, dst).is_ok());
+        assert!(
+            proof
+                .verify_batch(&commitments, &range, dst, &mut rng)
+                .is_ok()
+        );
 
         let bits = bits_for_range(&range);
         let bp_gens = BulletproofGens::new(bits, values.len());

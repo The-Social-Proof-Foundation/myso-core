@@ -51,6 +51,8 @@ Messaging-specific:
 -  [Struct `GroupHandleAdmin`](#messaging_messaging_GroupHandleAdmin)
 -  [Struct `MetadataAdmin`](#messaging_messaging_MetadataAdmin)
 -  [Struct `MessagingNamespace`](#messaging_messaging_MessagingNamespace)
+-  [Struct `GroupNameUpdated`](#messaging_messaging_GroupNameUpdated)
+-  [Struct `GroupDataUpdated`](#messaging_messaging_GroupDataUpdated)
 -  [Struct `AgentGroupCreated`](#messaging_messaging_AgentGroupCreated)
 -  [Struct `AgentRoomBound`](#messaging_messaging_AgentRoomBound)
 -  [Struct `AgentRoomTaskBound`](#messaging_messaging_AgentRoomTaskBound)
@@ -435,12 +437,81 @@ One per package deployment.
 
 </details>
 
+<a name="messaging_messaging_GroupNameUpdated"></a>
+
+## Struct `GroupNameUpdated`
+
+Emitted when a sub-agent creates a messaging group via [<code><a href="../messaging/messaging.md#messaging_messaging_create_agent_group">create_agent_group</a></code>].
+Indexed by the messaging-stack relayer (not the social indexer) for conversation listing.
+Group name changes, for off-chain discovery indexes.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../messaging/messaging.md#messaging_messaging_GroupNameUpdated">GroupNameUpdated</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>group_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>name: <a href="../std/string.md#std_string_String">std::string::String</a></code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
+<a name="messaging_messaging_GroupDataUpdated"></a>
+
+## Struct `GroupDataUpdated`
+
+Metadata data-map changes (<code>rules</code>, avatar, pins, ...); <code>value</code> is none on removal.
+
+
+<pre><code><b>public</b> <b>struct</b> <a href="../messaging/messaging.md#messaging_messaging_GroupDataUpdated">GroupDataUpdated</a> <b>has</b> <b>copy</b>, drop
+</code></pre>
+
+
+
+<details>
+<summary>Fields</summary>
+
+
+<dl>
+<dt>
+<code>group_id: <a href="../myso/object.md#myso_object_ID">myso::object::ID</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>key: <a href="../std/string.md#std_string_String">std::string::String</a></code>
+</dt>
+<dd>
+</dd>
+<dt>
+<code>value: <a href="../std/option.md#std_option_Option">std::option::Option</a>&lt;<a href="../std/string.md#std_string_String">std::string::String</a>&gt;</code>
+</dt>
+<dd>
+</dd>
+</dl>
+
+
+</details>
+
 <a name="messaging_messaging_AgentGroupCreated"></a>
 
 ## Struct `AgentGroupCreated`
 
-Emitted when a sub-agent creates a messaging group via [<code><a href="../messaging/messaging.md#messaging_messaging_create_agent_group">create_agent_group</a></code>].
-Indexed by the messaging-stack relayer (not the social indexer) for conversation listing.
 
 
 <pre><code><b>public</b> <b>struct</b> <a href="../messaging/messaging.md#messaging_messaging_AgentGroupCreated">AgentGroupCreated</a> <b>has</b> <b>copy</b>, drop
@@ -2189,6 +2260,7 @@ Caller must have <code><a href="../messaging/messaging.md#messaging_messaging_Me
     <b>assert</b>!(group.has_permission&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>, <a href="../messaging/messaging.md#messaging_messaging_MetadataAdmin">MetadataAdmin</a>&gt;(ctx.sender()), <a href="../messaging/messaging.md#messaging_messaging_ENotPermitted">ENotPermitted</a>);
     <b>let</b> m = <a href="../messaging/group_manager.md#messaging_group_manager_borrow_metadata_mut">group_manager::borrow_metadata_mut</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt;(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group);
     m.set_name(name);
+    event::emit(<a href="../messaging/messaging.md#messaging_messaging_GroupNameUpdated">GroupNameUpdated</a> { group_id: object::id(group), name });
 }
 </code></pre>
 
@@ -2232,6 +2304,7 @@ Caller must have <code><a href="../messaging/messaging.md#messaging_messaging_Me
     <b>assert</b>!(group.has_permission&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>, <a href="../messaging/messaging.md#messaging_messaging_MetadataAdmin">MetadataAdmin</a>&gt;(ctx.sender()), <a href="../messaging/messaging.md#messaging_messaging_ENotPermitted">ENotPermitted</a>);
     <b>let</b> m = <a href="../messaging/group_manager.md#messaging_group_manager_borrow_metadata_mut">group_manager::borrow_metadata_mut</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt;(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group);
     m.insert_data(key, value);
+    event::emit(<a href="../messaging/messaging.md#messaging_messaging_GroupDataUpdated">GroupDataUpdated</a> { group_id: object::id(group), key, value: option::some(value) });
 }
 </code></pre>
 
@@ -2278,7 +2351,13 @@ The removed (key, value) tuple.
 ): (String, String) {
     <b>assert</b>!(group.has_permission&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>, <a href="../messaging/messaging.md#messaging_messaging_MetadataAdmin">MetadataAdmin</a>&gt;(ctx.sender()), <a href="../messaging/messaging.md#messaging_messaging_ENotPermitted">ENotPermitted</a>);
     <b>let</b> m = <a href="../messaging/group_manager.md#messaging_group_manager_borrow_metadata_mut">group_manager::borrow_metadata_mut</a>&lt;<a href="../messaging/messaging.md#messaging_messaging_Messaging">Messaging</a>&gt;(<a href="../messaging/group_manager.md#messaging_group_manager">group_manager</a>, group);
-    m.remove_data(key)
+    <b>let</b> (removed_key, removed_value) = m.remove_data(key);
+    event::emit(<a href="../messaging/messaging.md#messaging_messaging_GroupDataUpdated">GroupDataUpdated</a> {
+        group_id: object::id(group),
+        key: removed_key,
+        value: option::none(),
+    });
+    (removed_key, removed_value)
 }
 </code></pre>
 

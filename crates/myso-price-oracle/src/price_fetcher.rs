@@ -229,16 +229,16 @@ impl PriceFetcher for RestApiPriceFetcher {
             let response = self.client.get(&self.config.url).send().await?;
 
             if !response.status().is_success() {
-                return Err(OracleError::Network(reqwest::Error::from(
+                return Err(OracleError::Network(
                     response.error_for_status().unwrap_err(),
-                )));
+                ));
             }
 
             let json: Value = response.json().await?;
             let data = jsonpath_lib::select(&json, &self.config.json_path)
                 .map_err(|e| OracleError::DataFormat(format!("JSONPath error: {}", e)))?;
 
-            let first = data.get(0).ok_or_else(|| OracleError::NoPriceData)?;
+            let first = data.first().ok_or(OracleError::NoPriceData)?;
 
             // Try to get price as number first, then as string
             let price = if let Some(num) = first.as_f64() {

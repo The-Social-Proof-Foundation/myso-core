@@ -5,20 +5,19 @@
 /// Example coin with a trusted owner responsible for minting/burning (e.g., a stablecoin)
 module examples::trusted_coin {
     use std::option;
-    use myso::coin::{Self, TreasuryCap};
+    use myso::coin::{Self, CoinCreationAdminCap, TreasuryCap};
     use myso::transfer;
     use myso::tx_context::{Self, TxContext};
 
     /// Name of the coin
     public struct TRUSTED_COIN has drop {}
 
-    /// Register the trusted currency to acquire its `TreasuryCap`. Because
-    /// this is a module initializer, it ensures the currency only gets
-    /// registered once.
-    fun init(witness: TRUSTED_COIN, ctx: &mut TxContext) {
+    /// Register the trusted currency to acquire its `TreasuryCap`. After genesis only the
+    /// `CoinCreationAdminCap` holder can create a coin, so this is not a module initializer.
+    public fun register(admin_cap: &CoinCreationAdminCap, ctx: &mut TxContext) {
         // Get a treasury cap for the coin and give it to the transaction
         // sender
-        let (treasury_cap, metadata) = coin::create_currency<TRUSTED_COIN>(witness, 2, b"TRUSTED", b"", b"", option::none(), ctx);
+        let (treasury_cap, metadata) = coin::create_currency_with_admin<TRUSTED_COIN>(2, b"TRUSTED", b"", b"", option::none(), admin_cap, ctx);
         transfer::public_freeze_object(metadata);
         transfer::public_transfer(treasury_cap, tx_context::sender(ctx))
     }
@@ -30,11 +29,5 @@ module examples::trusted_coin {
 
     public entry fun transfer(treasury_cap: TreasuryCap<TRUSTED_COIN>, recipient: address) {
         transfer::public_transfer(treasury_cap, recipient);
-    }
-
-    #[test_only]
-    /// Wrapper of module initializer for testing
-    public fun test_init(ctx: &mut TxContext) {
-        init(TRUSTED_COIN {}, ctx)
     }
 }

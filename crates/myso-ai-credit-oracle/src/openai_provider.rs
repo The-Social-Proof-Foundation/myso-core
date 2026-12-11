@@ -199,18 +199,13 @@ pub struct ChatMessage {
     pub tool_calls: Option<Vec<Value>>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum ChatContent {
     Text(String),
     Parts(Vec<Value>),
+    #[default]
     Null,
-}
-
-impl Default for ChatContent {
-    fn default() -> Self {
-        ChatContent::Null
-    }
 }
 
 impl ChatContent {

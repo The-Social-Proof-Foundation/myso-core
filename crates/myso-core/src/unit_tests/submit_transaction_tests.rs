@@ -207,7 +207,8 @@ async fn test_submit_transaction_invalid_transaction() {
     assert!(response.is_err());
 }
 
-// test transaction submission after already executed.
+// test transaction submission after already executed. Execution here has no fast path whose
+// outputs stay uncommitted, so a resubmission returns the recorded effects.
 #[tokio::test]
 async fn test_submit_transaction_already_executed() {
     let test_context = TestContext::new().await;
@@ -223,49 +224,19 @@ async fn test_submit_transaction_already_executed() {
     );
     test_context
         .state
-        .try_execute_immediately(
-            &verified_transaction,
-            // Fastpath execution will only put outputs in a temporary cache,
-            // and the object changes in this transaction are not yet committed.
-            ExecutionEnv::new(),
-            &epoch_store,
-        )
-        .await
-        .unwrap();
-
-    // Submit the same transaction that has already been fastpath executed.
-    let response1 = test_context
-        .client
-        .submit_transaction(request.clone(), None)
-        .await
-        .unwrap();
-
-    // Verify we still got a consensus position back, because the transaction has not been committed yet,
-    // so we can still sign the same transaction.
-    assert_eq!(response1.results.len(), 1);
-    match &response1.results[0] {
-        SubmitTxResult::Submitted { consensus_position } => {
-            assert_eq!(consensus_position.index, 0);
-        }
-        _ => panic!("Expected Submitted response"),
-    };
-
-    // Execute it again through non-fastpath, which will commit the object changes.
-    test_context
-        .state
         .try_execute_immediately(&verified_transaction, ExecutionEnv::new(), &epoch_store)
         .await
         .unwrap();
 
     // Submit the same transaction again.
-    let response2 = test_context
+    let response = test_context
         .client
         .submit_transaction(request, None)
         .await
         .unwrap();
     // Verify we got the full effects back.
-    assert_eq!(response2.results.len(), 1);
-    match &response2.results[0] {
+    assert_eq!(response.results.len(), 1);
+    match &response.results[0] {
         SubmitTxResult::Executed {
             effects_digest,
             details,
@@ -277,7 +248,7 @@ async fn test_submit_transaction_already_executed() {
                 details.effects.transaction_digest()
             );
         }
-        _ => panic!("Expected Executed response"),
+        other => panic!("Expected Executed response, got {other:?}"),
     };
 }
 
@@ -613,8 +584,9 @@ async fn test_submit_oversized_transaction() {
     // Construct an oversized transaction by putting lots of commands in it
     let pt = {
         let mut builder = ProgrammableTransactionBuilder::new();
-        // Put a lot of commands in the txn so it's large
-        for _ in 0..(1024 * 16) {
+        // Put a lot of commands in the txn so it's large. Each serializes to a few bytes, so
+        // this is about twice the limit whatever it is set to.
+        for _ in 0..(max_txn_size / 4) {
             builder.transfer_object(recipient, full_object_ref).unwrap();
         }
         builder.finish()

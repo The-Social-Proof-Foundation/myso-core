@@ -4884,26 +4884,16 @@ impl AuthorityState {
         let events_map: HashMap<_, _> =
             transaction_digests.iter().zip(events.into_iter()).collect();
 
-        let stored_events = event_keys
-            .into_iter()
-            .map(|k| {
-                (
-                    k,
-                    events_map
-                        .get(&k.1)
-                        .expect("fetched digest is missing")
-                        .clone()
-                        .and_then(|e| e.data.get(k.2).cloned()),
-                )
-            })
-            .map(
-                |((_event_digest, tx_digest, event_seq, timestamp), event)| {
-                    event
-                        .map(|e| (e, tx_digest, event_seq, timestamp))
-                        .ok_or(MySoErrorKind::TransactionEventsNotFound { digest: tx_digest })
-                },
-            )
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut stored_events = Vec::with_capacity(event_keys.len());
+        for (_event_digest, tx_digest, event_seq, timestamp) in event_keys {
+            let event = events_map
+                .get(&tx_digest)
+                .expect("fetched digest is missing")
+                .clone()
+                .and_then(|e| e.data.get(event_seq).cloned())
+                .ok_or(MySoErrorKind::TransactionEventsNotFound { digest: tx_digest })?;
+            stored_events.push((event, tx_digest, event_seq, timestamp));
+        }
 
         let epoch_store = self.load_epoch_store_one_call_per_task();
         let backing_store = self.get_backing_package_store().as_ref();

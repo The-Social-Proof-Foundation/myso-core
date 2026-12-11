@@ -382,7 +382,7 @@ fn parse_usd_micros(value: &serde_json::Value) -> Result<u64> {
     };
     anyhow::ensure!(!raw.starts_with('-'), "cost must be non-negative");
 
-    let (mantissa, exponent) = match raw.split_once(|c| c == 'e' || c == 'E') {
+    let (mantissa, exponent) = match raw.split_once(['e', 'E']) {
         Some((m, e)) => (m, e.parse::<i32>().context("invalid cost exponent")?),
         None => (raw.as_str(), 0),
     };

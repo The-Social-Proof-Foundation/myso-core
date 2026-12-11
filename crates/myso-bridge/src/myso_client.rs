@@ -666,7 +666,8 @@ impl MySoClientInner for myso_rpc_api::Client {
             checkpoint: resp.checkpoint_opt(),
             timestamp_ms: resp
                 .timestamp_opt()
-                .map(|timestamp| myso_rpc::proto::proto_to_timestamp_ms(*timestamp))
+                .copied()
+                .map(myso_rpc::proto::proto_to_timestamp_ms)
                 .transpose()?,
             events: resp
                 .events()
