@@ -230,17 +230,13 @@ impl Profile {
     async fn social_proof_token(&self, ctx: &Context<'_>) -> Option<SocialProofToken> {
         if let Some(reader_opt) =
             ctx.data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()
+            && let Some(reader) = reader_opt.as_ref().as_ref()
+            && let Ok(Some(enriched)) = reader
+                .get_profile_summary_enriched(&self.inner.owner_address)
+                .await
+            && let Some(ref spt) = enriched.social_proof_token
         {
-            if let Some(reader) = reader_opt.as_ref().as_ref() {
-                if let Ok(Some(enriched)) = reader
-                    .get_profile_summary_enriched(&self.inner.owner_address)
-                    .await
-                {
-                    if let Some(ref spt) = enriched.social_proof_token {
-                        return Some(SocialProofToken::from(spt));
-                    }
-                }
-            }
+            return Some(SocialProofToken::from(spt));
         }
         self.inner
             .social_proof_token

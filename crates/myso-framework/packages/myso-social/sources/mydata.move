@@ -100,9 +100,12 @@ module social_contracts::mydata {
     const EQuoteChanged: u64 = 17;
     /// Ciphertext/encryption identity is immutable after a bounded purchase.
     const EBoundedSnapshotFrozen: u64 = 18;
+    /// A graph listing has no seller publication proof, or it proves a different manifest.
+    const EGraphProofMismatch: u64 = 19;
 
     // === Constants ===
     const MAX_TAGS: u64 = 10;
+    const MLDSA65_SIGNATURE_LENGTH: u64 = 3309;
     const MAX_SUBSCRIPTION_DAYS: u64 = 365;
     const MILLISECONDS_PER_DAY: u64 = 86_400_000;
     const MAX_FREE_ACCESS_GRANTS: u64 = 100_000; // Limit free access to 100k users
@@ -1810,6 +1813,90 @@ module social_contracts::mydata {
         );
     }
 
+    /// Create and share a one-time graph listing together with its seller publication proof, so a
+    /// graph offer is never purchasable without it.
+    #[allow(lint(share_owned))]
+    public entry fun create_and_share_marketplace_one_time_graph_mydata(
+        config: &MyDataConfig,
+        registry: &mut MyDataRegistry,
+        media_type: String,
+        tags: vector<String>,
+        platform_id: Option<address>,
+        timestamp_start: u64,
+        encrypted_data: vector<u8>,
+        encryption_id: vector<u8>,
+        price: u64,
+        manifest_hash: vector<u8>,
+        publication_public_key: vector<u8>,
+        publication_signature: vector<u8>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        validate_marketplace_price(price);
+        let access = AccessConfiguration::MarketplaceOneTime { price, purchasers: table::new(ctx) };
+        create_and_share_graph(
+            config, registry, media_type, tags, platform_id, timestamp_start, encrypted_data,
+            encryption_id, access, manifest_hash, publication_public_key, publication_signature, clock, ctx,
+        );
+    }
+
+    /// Recurring variant of [`create_and_share_marketplace_one_time_graph_mydata`].
+    #[allow(lint(share_owned))]
+    public entry fun create_and_share_marketplace_recurring_graph_mydata(
+        config: &MyDataConfig,
+        registry: &mut MyDataRegistry,
+        media_type: String,
+        tags: vector<String>,
+        platform_id: Option<address>,
+        timestamp_start: u64,
+        encrypted_data: vector<u8>,
+        encryption_id: vector<u8>,
+        price: u64,
+        duration_days: u64,
+        manifest_hash: vector<u8>,
+        publication_public_key: vector<u8>,
+        publication_signature: vector<u8>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        validate_marketplace_price(price);
+        let sub_duration = validate_recurring_duration(config, duration_days);
+        let access = AccessConfiguration::MarketplaceRecurring {
+            price,
+            duration_days: sub_duration,
+            subscribers: table::new(ctx),
+        };
+        create_and_share_graph(
+            config, registry, media_type, tags, platform_id, timestamp_start, encrypted_data,
+            encryption_id, access, manifest_hash, publication_public_key, publication_signature, clock, ctx,
+        );
+    }
+
+    fun create_and_share_graph(
+        config: &MyDataConfig,
+        registry: &mut MyDataRegistry,
+        media_type: String,
+        tags: vector<String>,
+        platform_id: Option<address>,
+        timestamp_start: u64,
+        encrypted_data: vector<u8>,
+        encryption_id: vector<u8>,
+        access: AccessConfiguration,
+        manifest_hash: vector<u8>,
+        publication_public_key: vector<u8>,
+        publication_signature: vector<u8>,
+        clock: &Clock,
+        ctx: &mut TxContext,
+    ) {
+        let mut mydata = create(
+            config, media_type, tags, platform_id, timestamp_start, option::none(), encrypted_data,
+            encryption_id, access, option::none(), option::none(), option::none(), option::none(),
+            false, option::none(), clock, ctx,
+        );
+        store_graph_publication_proof(&mut mydata, manifest_hash, publication_public_key, publication_signature, ctx);
+        share_created_mydata(registry, mydata);
+    }
+
     fun purchase_one_time_no_platform(
         config: &MyDataConfig,
         block_list_registry: &block_list::BlockListRegistry,
@@ -2112,6 +2199,11 @@ module social_contracts::mydata {
     }
 
     #[test_only]
+    public fun graph_publication_signature_digest_for_testing(mydata: &MyData, manifest_hash: vector<u8>): vector<u8> {
+        graph_publication_signature_digest(mydata, &manifest_hash)
+    }
+
+    #[test_only]
     public fun bind_bounded_buyer_for_testing(mydata: &mut MyData, buyer: address, account_id: ID, agent_id: Option<ID>) {
         bind_bounded_buyer(mydata, buyer, account_id, agent_id);
     }
@@ -2157,6 +2249,86 @@ module social_contracts::mydata {
     /// purchased through the bounded P2P path. The publication signature itself
     /// is not stored; its digest identifies the exact seller signature accepted
     /// by the purchase validation service.
+    /// The seller agent's ML-DSA-65 signature over a graph listing's publication record. It is
+    /// stored on the listing because it does not fit in the listing's public tags.
+    public struct GraphPublicationProofKey has copy, drop, store {}
+
+    public struct GraphPublicationProof has store, drop {
+        manifest_hash: vector<u8>,
+        public_key: vector<u8>,
+        signature: vector<u8>,
+    }
+
+    public struct GraphPublicationProofSetEvent has copy, drop {
+        mydata_id: ID,
+        seller: address,
+        manifest_hash: vector<u8>,
+        publication_signature_digest: vector<u8>,
+    }
+
+    /// Attach (or replace, for a new graph version) the seller's publication proof. Only the
+    /// listing's owner can, and the key must be that owner's ML-DSA-65 key; the signature itself
+    /// is checked off chain against the canonical publication record.
+    public entry fun set_graph_publication_proof(
+        mydata: &mut MyData,
+        manifest_hash: vector<u8>,
+        public_key: vector<u8>,
+        signature: vector<u8>,
+        ctx: &TxContext,
+    ) {
+        store_graph_publication_proof(mydata, manifest_hash, public_key, signature, ctx);
+    }
+
+    fun store_graph_publication_proof(
+        mydata: &mut MyData,
+        manifest_hash: vector<u8>,
+        public_key: vector<u8>,
+        signature: vector<u8>,
+        ctx: &TxContext,
+    ) {
+        let seller = tx_context::sender(ctx);
+        assert!(seller == mydata.owner, EUnauthorized);
+        assert!(vector::length(&manifest_hash) == 32, EInvalidInput);
+        assert!(vector::length(&signature) == MLDSA65_SIGNATURE_LENGTH, EInvalidInput);
+        assert!(social_contracts::memory::mldsa65_address(&public_key) == seller, EUnauthorized);
+        let key = GraphPublicationProofKey {};
+        if (dynamic_field::exists_(&mydata.id, key)) {
+            dynamic_field::remove<GraphPublicationProofKey, GraphPublicationProof>(&mut mydata.id, key);
+        };
+        event::emit(GraphPublicationProofSetEvent {
+            mydata_id: object::id(mydata),
+            seller,
+            manifest_hash: copy manifest_hash,
+            publication_signature_digest: std::hash::sha2_256(copy signature),
+        });
+        dynamic_field::add(&mut mydata.id, key, GraphPublicationProof { manifest_hash, public_key, signature });
+    }
+
+    /// `(manifest_hash, public_key, signature)` of the listing's publication proof, if any.
+    public fun graph_publication_proof(mydata: &MyData): Option<GraphPublicationProof> {
+        let key = GraphPublicationProofKey {};
+        if (!dynamic_field::exists_(&mydata.id, key)) return option::none();
+        let proof = dynamic_field::borrow<GraphPublicationProofKey, GraphPublicationProof>(&mydata.id, key);
+        option::some(GraphPublicationProof {
+            manifest_hash: proof.manifest_hash,
+            public_key: proof.public_key,
+            signature: proof.signature,
+        })
+    }
+
+    public fun graph_publication_proof_manifest_hash(proof: &GraphPublicationProof): vector<u8> { proof.manifest_hash }
+    public fun graph_publication_proof_public_key(proof: &GraphPublicationProof): vector<u8> { proof.public_key }
+    public fun graph_publication_proof_signature(proof: &GraphPublicationProof): vector<u8> { proof.signature }
+
+    /// The stored proof's signature digest, after checking it proves `manifest_hash`.
+    fun graph_publication_signature_digest(mydata: &MyData, manifest_hash: &vector<u8>): vector<u8> {
+        let key = GraphPublicationProofKey {};
+        assert!(dynamic_field::exists_(&mydata.id, key), EGraphProofMismatch);
+        let proof = dynamic_field::borrow<GraphPublicationProofKey, GraphPublicationProof>(&mydata.id, key);
+        assert!(&proof.manifest_hash == manifest_hash, EGraphProofMismatch);
+        std::hash::sha2_256(proof.signature)
+    }
+
     public struct GraphPurchaseSnapshotEvent has copy, drop {
         mydata_id: ID,
         buyer: address,
@@ -2360,12 +2532,12 @@ module social_contracts::mydata {
         graph_id: String,
         graph_version: u64,
         manifest_hash: vector<u8>,
-        publication_signature: vector<u8>,
         clock: &Clock,
         ctx: &mut TxContext,
     ) {
         assert!(graph_version > 0 && string::length(&graph_id) > 0, EInvalidInput);
-        assert!(vector::length(&manifest_hash) == 32 && vector::length(&publication_signature) == 64, EInvalidInput);
+        assert!(vector::length(&manifest_hash) == 32, EInvalidInput);
+        let publication_signature_digest = graph_publication_signature_digest(mydata, &manifest_hash);
         purchase_access_bounded_with_platform(
             config, block_list_registry, memory_config, mydata, treasury, platform,
             payment, account, expected_seller, expected_access_kind, expected_price,
@@ -2376,7 +2548,7 @@ module social_contracts::mydata {
             mydata_id: object::id(mydata), buyer: tx_context::sender(ctx),
             buyer_memory_account_id: object::id(account), seller: expected_seller,
             graph_id, graph_version, manifest_hash,
-            publication_signature_digest: std::hash::sha2_256(publication_signature),
+            publication_signature_digest,
             organization_id: option::none(), timestamp: clock::timestamp_ms(clock),
         });
     }
@@ -2404,12 +2576,12 @@ module social_contracts::mydata {
         graph_id: String,
         graph_version: u64,
         manifest_hash: vector<u8>,
-        publication_signature: vector<u8>,
         clock: &Clock,
         ctx: &mut TxContext,
     ) {
         assert!(graph_version > 0 && string::length(&graph_id) > 0, EInvalidInput);
-        assert!(vector::length(&manifest_hash) == 32 && vector::length(&publication_signature) == 64, EInvalidInput);
+        assert!(vector::length(&manifest_hash) == 32, EInvalidInput);
+        let publication_signature_digest = graph_publication_signature_digest(mydata, &manifest_hash);
         purchase_access_bounded_with_org_audience(
             config, block_list_registry, memory_config, mydata, treasury, platform,
             payment, account, organization, group, expected_seller, expected_access_kind,
@@ -2420,7 +2592,7 @@ module social_contracts::mydata {
             mydata_id: object::id(mydata), buyer: tx_context::sender(ctx),
             buyer_memory_account_id: object::id(account), seller: expected_seller,
             graph_id, graph_version, manifest_hash,
-            publication_signature_digest: std::hash::sha2_256(publication_signature),
+            publication_signature_digest,
             organization_id: option::some(object::id(organization)), timestamp: clock::timestamp_ms(clock),
         });
     }

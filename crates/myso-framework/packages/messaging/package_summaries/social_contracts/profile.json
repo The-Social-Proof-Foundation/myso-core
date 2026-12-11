@@ -7,7 +7,7 @@
   "immediate_dependencies": [
     {
       "address": "myso",
-      "name": "address"
+      "name": "bag"
     },
     {
       "address": "myso",
@@ -50,6 +50,10 @@
       "name": "url"
     },
     {
+      "address": "orderbook",
+      "name": "registry"
+    },
+    {
       "address": "social_contracts",
       "name": "ai_credit"
     },
@@ -76,6 +80,10 @@
     {
       "address": "std",
       "name": "string"
+    },
+    {
+      "address": "std",
+      "name": "type_name"
     },
     {
       "address": "std",
@@ -115,6 +123,10 @@
       "type_parameters": [],
       "parameters": [
         {
+          "name": "treasury_address",
+          "type_": "address"
+        },
+        {
           "name": "clock",
           "type_": {
             "Reference": [
@@ -151,7 +163,18 @@
           }
         }
       ],
-      "return_": []
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "object"
+            },
+            "name": "ID",
+            "type_arguments": []
+          }
+        }
+      ]
     },
     "is_reserved_name": {
       "source_index": 1,
@@ -378,114 +401,9 @@
         }
       ]
     },
-    "is_ecosystem_badge_id": {
+    "canonical_registry_username_from_bytes": {
       "source_index": 8,
       "index": 8,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "badge_id",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "std",
-                    "name": "string"
-                  },
-                  "name": "String",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "bool"
-      ]
-    },
-    "is_ecosystem_badge": {
-      "source_index": 9,
-      "index": 9,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Private",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "badge_id",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "std",
-                    "name": "string"
-                  },
-                  "name": "String",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "bool"
-      ]
-    },
-    "copy_string": {
-      "source_index": 10,
-      "index": 10,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Private",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "s",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "std",
-                    "name": "string"
-                  },
-                  "name": "String",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "string"
-            },
-            "name": "String",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "canonical_registry_username_from_bytes": {
-      "source_index": 11,
-      "index": 11,
       "doc": " Canonical username for [`UsernameRegistry`] keys (package helper for PoC beneficiary flows).\n Lowercases ASCII `A–Z` then validates charset (`a-z`, `0-9`, `_`, `.`).",
       "attributes": [],
       "visibility": "Package",
@@ -513,8 +431,8 @@
       ]
     },
     "lock_username_internal": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 9,
+      "index": 9,
       "doc": " Lock a username string in [`UsernameRegistry::username_locks`] with `reason`.\n Aborts with [`EUsernameLocked`] if already reserved (mutual exclusion: PoC vs marketplace).",
       "attributes": [],
       "visibility": "Private",
@@ -560,8 +478,8 @@
       "return_": []
     },
     "unlock_username_internal": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 10,
+      "index": 10,
       "doc": " Release a username reservation if present (idempotent).",
       "attributes": [],
       "visibility": "Private",
@@ -603,8 +521,8 @@
       "return_": []
     },
     "lock_username": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 11,
+      "index": 11,
       "doc": " Reserve a username with `reason` and emit [`UsernameReservedEvent`].",
       "attributes": [],
       "visibility": "Package",
@@ -654,8 +572,8 @@
       "return_": []
     },
     "unlock_username": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 12,
+      "index": 12,
       "doc": " Release a username reservation and emit [`UsernameReleasedEvent`].",
       "attributes": [],
       "visibility": "Package",
@@ -705,8 +623,8 @@
       "return_": []
     },
     "is_username_locked": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 13,
+      "index": 13,
       "doc": " True when the canonical username is currently reserved in escrow.",
       "attributes": [],
       "visibility": "Public",
@@ -750,8 +668,8 @@
       ]
     },
     "username_lock_reason": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 14,
+      "index": 14,
       "doc": " Active lock reason for a canonical username, if any.",
       "attributes": [],
       "visibility": "Public",
@@ -809,8 +727,8 @@
       ]
     },
     "lock_username_for_beneficiary": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 15,
+      "index": 15,
       "doc": " Lock a username while an ACTIVE PoC username beneficiary provision exists.",
       "attributes": [],
       "visibility": "Package",
@@ -852,8 +770,8 @@
       "return_": []
     },
     "unlock_username_for_beneficiary": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 16,
+      "index": 16,
       "doc": " Release a username beneficiary lock after claim or admin end.",
       "attributes": [],
       "visibility": "Package",
@@ -895,8 +813,8 @@
       "return_": []
     },
     "assign_username": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 17,
+      "index": 17,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -942,8 +860,8 @@
       "return_": []
     },
     "claim_username": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 18,
+      "index": 18,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -989,8 +907,8 @@
       "return_": []
     },
     "claim_username_internal": {
-      "source_index": 22,
-      "index": 22,
+      "source_index": 19,
+      "index": 19,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1036,8 +954,8 @@
       "return_": []
     },
     "revoke_username": {
-      "source_index": 23,
-      "index": 23,
+      "source_index": 20,
+      "index": 20,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1081,8 +999,8 @@
       ]
     },
     "move_username": {
-      "source_index": 24,
-      "index": 24,
+      "source_index": 21,
+      "index": 21,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1130,8 +1048,8 @@
       ]
     },
     "profile_picture_event_string": {
-      "source_index": 25,
-      "index": 25,
+      "source_index": 22,
+      "index": 22,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1185,8 +1103,8 @@
       ]
     },
     "cover_photo_event_string": {
-      "source_index": 26,
-      "index": 26,
+      "source_index": 23,
+      "index": 23,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1240,8 +1158,8 @@
       ]
     },
     "apply_optional_string_update": {
-      "source_index": 27,
-      "index": 27,
+      "source_index": 24,
+      "index": 24,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1311,8 +1229,8 @@
       "return_": []
     },
     "emit_profile_updated_event": {
-      "source_index": 28,
-      "index": 28,
+      "source_index": 25,
+      "index": 25,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1377,8 +1295,8 @@
       "return_": []
     },
     "create_profile": {
-      "source_index": 29,
-      "index": 29,
+      "source_index": 26,
+      "index": 26,
       "doc": " Create a new profile with a required username\n Main entry: also creates a linked [`memory::MemoryAccount`] shared object.",
       "attributes": [],
       "visibility": "Public",
@@ -1548,8 +1466,8 @@
       "return_": []
     },
     "create_profile_from_beneficiary_claim": {
-      "source_index": 30,
-      "index": 30,
+      "source_index": 27,
+      "index": 27,
       "doc": " Create a profile from an oracle-verified PoC username beneficiary claim.",
       "attributes": [],
       "visibility": "Package",
@@ -1711,8 +1629,8 @@
       ]
     },
     "ensure_memory_account": {
-      "source_index": 31,
-      "index": 31,
+      "source_index": 28,
+      "index": 28,
       "doc": " Backfill a Memory account for profiles created before Memory integration, or test-only paths.\n Transfers the same `Profile` back to the caller.",
       "attributes": [],
       "visibility": "Public",
@@ -1789,9 +1707,296 @@
       ],
       "return_": []
     },
+    "propose_owner_rotation": {
+      "source_index": 29,
+      "index": 29,
+      "doc": " The current profile owner proposes a full account-key migration. The recipient wallet\n must update every manifest-bound agent/org reference before accepting the profile.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "account",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "Profile",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "new_owner",
+          "type_": "address"
+        },
+        {
+          "name": "agent_ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "organization_ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "complete_owner_rotation": {
+      "source_index": 30,
+      "index": 30,
+      "doc": " The old owner completes the account-key migration after the recipient wallet updated every\n manifest reference and called `memory::accept_owner_rotation`. Because profiles are owned\n objects, only the current owner can hand the `Profile` over; it is passed by value.\n\n Atomically: MemoryAccount owner + `MemoryRegistry.accounts`, `AiCreditBalance.principal_owner`,\n `UsernameRegistry.address_profiles`, `Profile.owner`, then the object moves to the new wallet.\n The ecosystem badge selection is cleared — soulbound badges stay with the old wallet.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "account",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ai_credit_balance",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "ai_credit"
+                  },
+                  "name": "AiCreditBalance",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "profile"
+              },
+              "name": "Profile",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "update_profile": {
-      "source_index": 32,
-      "index": 32,
+      "source_index": 31,
+      "index": 31,
       "doc": " Only the profile owner can update profile information",
       "attributes": [],
       "visibility": "Public",
@@ -1933,6 +2138,90 @@
                 }
               ]
             }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "delete_profile": {
+      "source_index": 32,
+      "index": 32,
+      "doc": " Owner-only deletion. Frees the claimed username and clears personal fields.\n The profile object, owner, and `address_profiles` row stay, so this wallet cannot create another profile.\n Aborts with [`EUsernameLocked`] when the name is reserved for a marketplace listing or PoC beneficiary.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "Profile",
+                  "type_arguments": []
+                }
+              }
+            ]
           }
         },
         {
@@ -4113,9 +4402,283 @@
         "address"
       ]
     },
-    "update_treasury_address": {
+    "orderbook_fee_recipient": {
       "source_index": 67,
       "index": 67,
+      "doc": " Authenticates the live payout wallet for orderbook calls in this transaction.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "orderbook",
+              "name": "registry"
+            },
+            "name": "FeeRecipient",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "ecosystem_treasury_balance": {
+      "source_index": 68,
+      "index": 68,
+      "doc": " Balance explicitly funded into the treasury; direct wallet fee payments are separate.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "fund_ecosystem_treasury": {
+      "source_index": 69,
+      "index": 69,
+      "doc": " Anyone may donate their own coins; this grants no spending authority.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "coin",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "coin"
+              },
+              "name": "Coin",
+              "type_arguments": [
+                {
+                  "phantom": true,
+                  "argument": {
+                    "NamedTypeParameter": "T"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "withdraw_from_ecosystem_treasury": {
+      "source_index": 70,
+      "index": 70,
+      "doc": " Withdraw independently specified amounts; unspent funds stay in the treasury.\n The capability may be held by a wallet or multisig, as with other ecosystem admin actions.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "_",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasuryAdminCap",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipients",
+          "type_": {
+            "vector": "address"
+          }
+        },
+        {
+          "name": "amounts",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "reason_code",
+          "type_": "u8"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "update_treasury_address": {
+      "source_index": 71,
+      "index": 71,
       "doc": " Update Ecosystem Treasury address (admin only)",
       "attributes": [],
       "visibility": "Public",
@@ -4202,8 +4765,8 @@
       "return_": []
     },
     "update_ecosystem_treasury_config": {
-      "source_index": 68,
-      "index": 68,
+      "source_index": 72,
+      "index": 72,
       "doc": " Update Ecosystem Treasury address (admin only).",
       "attributes": [],
       "visibility": "Public",
@@ -4290,8 +4853,8 @@
       "return_": []
     },
     "username_sale_fee_bps": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 73,
+      "index": 73,
       "doc": " Read the configured username marketplace sale fee (bps).",
       "attributes": [],
       "visibility": "Public",
@@ -4322,8 +4885,8 @@
       ]
     },
     "treasury_version": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 74,
+      "index": 74,
       "doc": " Get the version of the EcosystemTreasury",
       "attributes": [],
       "visibility": "Public",
@@ -4354,8 +4917,8 @@
       ]
     },
     "migrate_ecosystem_treasury": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 75,
+      "index": 75,
       "doc": " Migration function for EcosystemTreasury",
       "attributes": [],
       "visibility": "Public",
@@ -4420,8 +4983,8 @@
       "return_": []
     },
     "create_profile_admin_cap": {
-      "source_index": 72,
-      "index": 72,
+      "source_index": 76,
+      "index": 76,
       "doc": " Create a ProfileAdminCap for bootstrap (package visibility only)",
       "attributes": [],
       "visibility": "Package",
@@ -4461,8 +5024,8 @@
       ]
     },
     "update_profile_config": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 77,
+      "index": 77,
       "doc": " Update profile configuration (admin only)",
       "attributes": [],
       "visibility": "Public",
@@ -4577,8 +5140,8 @@
       "return_": []
     },
     "migrate_profile_config": {
-      "source_index": 74,
-      "index": 74,
+      "source_index": 78,
+      "index": 78,
       "doc": " Migration function for ProfileConfig — copies the username sale fee from the pre-upgrade value.",
       "attributes": [],
       "visibility": "Public",
@@ -4665,8 +5228,8 @@
       "return_": []
     },
     "migrate_profile": {
-      "source_index": 75,
-      "index": 75,
+      "source_index": 79,
+      "index": 79,
       "doc": " Migration function for Profile — initializes on-chain website/birthdate/location fields.",
       "attributes": [],
       "visibility": "Public",
@@ -4731,8 +5294,8 @@
       "return_": []
     },
     "create_ecosystem_treasury_admin_cap": {
-      "source_index": 76,
-      "index": 76,
+      "source_index": 80,
+      "index": 80,
       "doc": " Create an EcosystemTreasuryAdminCap for bootstrap (package visibility only)\n This function is only callable by other modules in the same package",
       "attributes": [],
       "visibility": "Package",
@@ -4772,8 +5335,8 @@
       ]
     },
     "create_ecosystem_badge_admin_cap": {
-      "source_index": 77,
-      "index": 77,
+      "source_index": 81,
+      "index": 81,
       "doc": " Create an EcosystemBadgeAdminCap for bootstrap (package visibility only)",
       "attributes": [],
       "visibility": "Package",
@@ -4813,8 +5376,8 @@
       ]
     },
     "create_username_admin_cap": {
-      "source_index": 78,
-      "index": 78,
+      "source_index": 82,
+      "index": 82,
       "doc": " Create a UsernameAdminCap for bootstrap (package visibility only)",
       "attributes": [],
       "visibility": "Package",
@@ -4853,357 +5416,9 @@
         }
       ]
     },
-    "assign_ecosystem_badge": {
-      "source_index": 79,
-      "index": 79,
-      "doc": " Assign an ecosystem badge to a profile - called by EcosystemBadgeAdminCap holder",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": true,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "_",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "EcosystemBadgeAdminCap",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_name",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_description",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_media_url",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_icon_url",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_type",
-          "type_": "u8"
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "admin_set_profile_x_username": {
-      "source_index": 80,
-      "index": 80,
-      "doc": " Set or clear a profile X username — only callable by an EcosystemBadgeAdminCap holder.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": true,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "_",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "EcosystemBadgeAdminCap",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "new_x_username",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "option"
-              },
-              "name": "Option",
-              "type_arguments": [
-                {
-                  "phantom": false,
-                  "argument": {
-                    "Datatype": {
-                      "module": {
-                        "address": "std",
-                        "name": "string"
-                      },
-                      "name": "String",
-                      "type_arguments": []
-                    }
-                  }
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "revoke_ecosystem_badge": {
-      "source_index": 81,
-      "index": 81,
-      "doc": " Revoke an ecosystem badge from a profile - called by EcosystemBadgeAdminCap holder",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": true,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "_",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "EcosystemBadgeAdminCap",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
     "admin_reassign_username": {
-      "source_index": 82,
-      "index": 82,
+      "source_index": 83,
+      "index": 83,
       "doc": " Assign an unclaimed username to one profile. If that profile already owns a username,\n it is freed for reuse and reported via `UsernameReassignedEvent.prior_username`.\n No other profile is modified.",
       "attributes": [],
       "visibility": "Public",
@@ -5288,9 +5503,121 @@
       ],
       "return_": []
     },
+    "reassign_username_for_beneficiary": {
+      "source_index": 84,
+      "index": 84,
+      "doc": " PoC: move a reserved beneficiary username onto `profile_id` (owner-signed adopt flow).\n Frees the profile's current username (if any), releases the beneficiary lock and assigns.\n Registry-only — the owned `Profile` object is not needed.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile_id",
+          "type_": "address"
+        },
+        {
+          "name": "username",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "adopted_by",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "std",
+                      "name": "string"
+                    },
+                    "name": "String",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "profile_id_for_owner": {
+      "source_index": 85,
+      "index": 85,
+      "doc": " Profile id registered for `owner`, aborting when the wallet has no profile.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
     "version": {
-      "source_index": 83,
-      "index": 83,
+      "source_index": 86,
+      "index": 86,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -5321,8 +5648,8 @@
       ]
     },
     "borrow_version_mut": {
-      "source_index": 84,
-      "index": 84,
+      "source_index": 87,
+      "index": 87,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -5358,8 +5685,8 @@
       ]
     },
     "migrate_registry": {
-      "source_index": 85,
-      "index": 85,
+      "source_index": 88,
+      "index": 88,
       "doc": " Migration function for the registry",
       "attributes": [],
       "visibility": "Public",
@@ -5424,8 +5751,8 @@
       "return_": []
     },
     "migrate_username_marketplace": {
-      "source_index": 86,
-      "index": 86,
+      "source_index": 89,
+      "index": 89,
       "doc": " Migration function for UsernameMarketplace",
       "attributes": [],
       "visibility": "Public",
@@ -5490,8 +5817,8 @@
       "return_": []
     },
     "linked_memory_account_id": {
-      "source_index": 87,
-      "index": 87,
+      "source_index": 90,
+      "index": 90,
       "doc": " Linked [`social_contracts::memory::MemoryAccount`] object id (`None` for legacy/shared test profiles).",
       "attributes": [],
       "visibility": "Public",
@@ -5550,8 +5877,8 @@
       ]
     },
     "linked_ai_credit_balance_id": {
-      "source_index": 88,
-      "index": 88,
+      "source_index": 91,
+      "index": 91,
       "doc": " Linked [`social_contracts::ai_credit::AiCreditBalance`] object id (always set for greenfield profiles).",
       "attributes": [],
       "visibility": "Public",
@@ -5609,244 +5936,13 @@
         }
       ]
     },
-    "x_username": {
-      "source_index": 89,
-      "index": 89,
-      "doc": " X/Twitter username on the profile (set or cleared only via admin entry).",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Reference": [
-            false,
-            {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "option"
-                },
-                "name": "Option",
-                "type_arguments": [
-                  {
-                    "phantom": false,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "std",
-                          "name": "string"
-                        },
-                        "name": "String",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    "add_badge_to_profile": {
-      "source_index": 90,
-      "index": 90,
-      "doc": " Adds a badge to a profile - called by platform module\n This function trusts the caller has done authorization checks",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_name",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_description",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_media_url",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "badge_icon_url",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "platform_id",
-          "type_": "address"
-        },
-        {
-          "name": "timestamp",
-          "type_": "u64"
-        },
-        {
-          "name": "issuer",
-          "type_": "address"
-        },
-        {
-          "name": "badge_type",
-          "type_": "u8"
-        }
-      ],
-      "return_": []
-    },
-    "remove_badge_from_profile": {
-      "source_index": 91,
-      "index": 91,
-      "doc": " Removes a badge from a profile - called by platform module\n This function trusts the caller has done authorization checks",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_id",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "std",
-                    "name": "string"
-                  },
-                  "name": "String",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "platform_id",
-          "type_": "address"
-        },
-        {
-          "name": "revoker",
-          "type_": "address"
-        },
-        {
-          "name": "timestamp",
-          "type_": "u64"
-        }
-      ],
-      "return_": []
-    },
-    "remove_own_badge": {
+    "set_selected_ecosystem_badge_id": {
       "source_index": 92,
       "index": 92,
-      "doc": " Remove a badge from a profile - can be called by profile owner\n Users can delete badges they don't want to display\n Note: Badges are tied to profile identity and cannot be transferred separately",
+      "doc": " Record the selected ecosystem badge. Package-only: `ecosystem_badge::select_on_profile`\n checks the caller owns the profile and passes the soulbound badge object as proof.",
       "attributes": [],
-      "visibility": "Public",
-      "entry": true,
+      "visibility": "Package",
+      "entry": false,
       "type_parameters": [],
       "parameters": [
         {
@@ -5881,1000 +5977,19 @@
           }
         },
         {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "get_profile_badges": {
-      "source_index": 93,
-      "index": 93,
-      "doc": " Get all badges associated with a profile\n Returns vector of BadgeData for querying badge information\n Note: Badges are tied to this profile and cannot be transferred to other profiles",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "vector": {
-            "Datatype": {
-              "module": {
-                "address": "social_contracts",
-                "name": "profile"
-              },
-              "name": "BadgeData",
-              "type_arguments": []
-            }
-          }
-        }
-      ]
-    },
-    "has_badge": {
-      "source_index": 94,
-      "index": 94,
-      "doc": " Check if a profile has a specific badge",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_id",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "std",
-                    "name": "string"
-                  },
-                  "name": "String",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "bool"
-      ]
-    },
-    "get_badge": {
-      "source_index": 95,
-      "index": 95,
-      "doc": " Get a specific badge from a profile by badge ID\n Returns BadgeData for querying badge information",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_id",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "std",
-                    "name": "string"
-                  },
-                  "name": "String",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "social_contracts",
-                      "name": "profile"
-                    },
-                    "name": "BadgeData",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "get_platform_badges": {
-      "source_index": 96,
-      "index": 96,
-      "doc": " Get badges issued by a specific platform\n Returns vector of BadgeData for querying badge information",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "platform_id",
+          "name": "selected_by",
           "type_": "address"
-        }
-      ],
-      "return_": [
-        {
-          "vector": {
-            "Datatype": {
-              "module": {
-                "address": "social_contracts",
-                "name": "profile"
-              },
-              "name": "BadgeData",
-              "type_arguments": []
-            }
-          }
-        }
-      ]
-    },
-    "badge_id": {
-      "source_index": 97,
-      "index": 97,
-      "doc": " Count the number of badges a profile has\n Get the badge ID from a ProfileBadge",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "badge",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "ProfileBadge",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "string"
-            },
-            "name": "String",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "badge_data_id": {
-      "source_index": 98,
-      "index": 98,
-      "doc": " Get badge_id from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "string"
-            },
-            "name": "String",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "badge_data_name": {
-      "source_index": 99,
-      "index": 99,
-      "doc": " Get name from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "string"
-            },
-            "name": "String",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "badge_data_description": {
-      "source_index": 100,
-      "index": 100,
-      "doc": " Get description from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "string"
-            },
-            "name": "String",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "badge_data_media_url": {
-      "source_index": 101,
-      "index": 101,
-      "doc": " Get media_url from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "string"
-            },
-            "name": "String",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "badge_data_icon_url": {
-      "source_index": 102,
-      "index": 102,
-      "doc": " Get icon_url from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "string"
-            },
-            "name": "String",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "badge_data_platform_id": {
-      "source_index": 103,
-      "index": 103,
-      "doc": " Get platform_id from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "address"
-      ]
-    },
-    "badge_data_issued_at": {
-      "source_index": 104,
-      "index": 104,
-      "doc": " Get issued_at from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64"
-      ]
-    },
-    "badge_data_issued_by": {
-      "source_index": 105,
-      "index": 105,
-      "doc": " Get issued_by from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "address"
-      ]
-    },
-    "badge_data_badge_type": {
-      "source_index": 106,
-      "index": 106,
-      "doc": " Get badge_type from BadgeData",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "data",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "BadgeData",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u8"
-      ]
-    },
-    "badge_count": {
-      "source_index": 107,
-      "index": 107,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64"
-      ]
-    },
-    "set_selected_badge": {
-      "source_index": 108,
-      "index": 108,
-      "doc": " Set the selected badge to display for a profile (owner only)\n The badge must exist in the profile's badges collection",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": true,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
         },
         {
-          "name": "badge_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "get_selected_badge_id": {
-      "source_index": 109,
-      "index": 109,
-      "doc": " Get the selected badge ID for a profile",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "std",
-                      "name": "string"
-                    },
-                    "name": "String",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "get_display_badge": {
-      "source_index": 110,
-      "index": 110,
-      "doc": " Get the badge that should be displayed for a profile\n Returns the selected badge if one is set, otherwise returns the first badge\n Returns None if the profile has no badges\n Returns BadgeData for querying badge information",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "social_contracts",
-                      "name": "profile"
-                    },
-                    "name": "BadgeData",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "clear_selected_badge": {
-      "source_index": 111,
-      "index": 111,
-      "doc": " Clear the selected badge (owner only). Clears both platform and ecosystem selection overrides;\n display falls back to first badge per [`get_display_badge`] / [`get_display_ecosystem_badge`].",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": true,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "set_selected_ecosystem_badge": {
-      "source_index": 112,
-      "index": 112,
-      "doc": " Set the selected ecosystem badge to display for a profile (owner only)\n The badge must exist and have the ecosystem_badge_ prefix",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
+          "name": "selected_at",
+          "type_": "u64"
         }
       ],
       "return_": []
     },
     "get_selected_ecosystem_badge_id": {
-      "source_index": 113,
-      "index": 113,
+      "source_index": 93,
+      "index": 93,
       "doc": " Get the selected ecosystem badge ID for a profile",
       "attributes": [],
       "visibility": "Public",
@@ -6927,64 +6042,9 @@
         }
       ]
     },
-    "get_display_ecosystem_badge": {
-      "source_index": 114,
-      "index": 114,
-      "doc": " Get the ecosystem badge that should be displayed for a profile\n Returns the selected ecosystem badge if one is set, otherwise the first ecosystem badge\n Returns None if the profile has no ecosystem badges",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "profile",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "social_contracts",
-                      "name": "profile"
-                    },
-                    "name": "BadgeData",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
     "clear_selected_ecosystem_badge": {
-      "source_index": 115,
-      "index": 115,
+      "source_index": 94,
+      "index": 94,
       "doc": " Clear the selected ecosystem badge (owner only)",
       "attributes": [],
       "visibility": "Public",
@@ -7049,8 +6109,8 @@
       "return_": []
     },
     "normalize_curve_factor": {
-      "source_index": 116,
-      "index": 116,
+      "source_index": 95,
+      "index": 95,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7085,8 +6145,8 @@
       ]
     },
     "piece_amount": {
-      "source_index": 117,
-      "index": 117,
+      "source_index": 96,
+      "index": 96,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7107,8 +6167,8 @@
       ]
     },
     "validate_piece": {
-      "source_index": 118,
-      "index": 118,
+      "source_index": 97,
+      "index": 97,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7159,8 +6219,8 @@
       "return_": []
     },
     "validate_schedule": {
-      "source_index": 119,
-      "index": 119,
+      "source_index": 98,
+      "index": 98,
       "doc": " Validate schedule pieces and return `schedule_end` (absolute ms timestamp).",
       "attributes": [],
       "visibility": "Private",
@@ -7219,8 +6279,8 @@
       ]
     },
     "apply_curve": {
-      "source_index": 120,
-      "index": 120,
+      "source_index": 99,
+      "index": 99,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7259,8 +6319,8 @@
       ]
     },
     "vested_amount_for_piece": {
-      "source_index": 121,
-      "index": 121,
+      "source_index": 100,
+      "index": 100,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7321,13 +6381,18 @@
       ]
     },
     "calculate_total_vested": {
-      "source_index": 122,
-      "index": 122,
+      "source_index": 101,
+      "index": 101,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "config",
@@ -7359,7 +6424,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -7375,8 +6447,8 @@
       ]
     },
     "finalize_claimable": {
-      "source_index": 123,
-      "index": 123,
+      "source_index": 102,
+      "index": 102,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7427,8 +6499,8 @@
       ]
     },
     "continuous_vesting_piece": {
-      "source_index": 124,
-      "index": 124,
+      "source_index": 103,
+      "index": 103,
       "doc": " Build a continuous vesting piece (linear when curve_factor is 0 or 1000).",
       "attributes": [],
       "visibility": "Public",
@@ -7466,8 +6538,8 @@
       ]
     },
     "cliff_lump_piece": {
-      "source_index": 125,
-      "index": 125,
+      "source_index": 104,
+      "index": 104,
       "doc": " Build a cliff lump unlock piece.",
       "attributes": [],
       "visibility": "Public",
@@ -7497,8 +6569,8 @@
       ]
     },
     "pieces_from_vectors": {
-      "source_index": 126,
-      "index": 126,
+      "source_index": 105,
+      "index": 105,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7551,14 +6623,19 @@
         }
       ]
     },
-    "vest_myso": {
-      "source_index": 127,
-      "index": 127,
-      "doc": " Create a vesting wallet from parallel piece vectors (entry-compatible).\n Cliff lumps unlock instantly at `time_offset`; continuous pieces vest over `duration`.",
+    "vest_tokens": {
+      "source_index": 106,
+      "index": 106,
+      "doc": " Create a vesting wallet for any coin type `T` from parallel piece vectors (entry-compatible).\n Cliff lumps unlock instantly at `time_offset`; continuous pieces vest over `duration`.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "config",
@@ -7591,14 +6668,7 @@
                 {
                   "phantom": true,
                   "argument": {
-                    "Datatype": {
-                      "module": {
-                        "address": "myso",
-                        "name": "myso"
-                      },
-                      "name": "MYSO",
-                      "type_arguments": []
-                    }
+                    "NamedTypeParameter": "T"
                   }
                 }
               ]
@@ -7682,14 +6752,19 @@
       ],
       "return_": []
     },
-    "vest_myso_internal": {
-      "source_index": 128,
-      "index": 128,
+    "vest_tokens_internal": {
+      "source_index": 107,
+      "index": 107,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "config",
@@ -7722,14 +6797,7 @@
                 {
                   "phantom": true,
                   "argument": {
-                    "Datatype": {
-                      "module": {
-                        "address": "myso",
-                        "name": "myso"
-                      },
-                      "name": "MYSO",
-                      "type_arguments": []
-                    }
+                    "NamedTypeParameter": "T"
                   }
                 }
               ]
@@ -7799,13 +6867,18 @@
       "return_": []
     },
     "claim_vested_tokens": {
-      "source_index": 129,
-      "index": 129,
+      "source_index": 108,
+      "index": 108,
       "doc": " Claim vested tokens. Sub-threshold amounts during active vesting are no-ops.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "config",
@@ -7837,7 +6910,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -7883,13 +6963,18 @@
       "return_": []
     },
     "claimable": {
-      "source_index": 130,
-      "index": 130,
+      "source_index": 109,
+      "index": 109,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "config",
@@ -7921,7 +7006,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -7951,13 +7043,18 @@
       ]
     },
     "calculate_claimable": {
-      "source_index": 131,
-      "index": 131,
+      "source_index": 110,
+      "index": 110,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "config",
@@ -7989,7 +7086,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8019,8 +7123,8 @@
       ]
     },
     "sqrt_approximation": {
-      "source_index": 132,
-      "index": 132,
+      "source_index": 111,
+      "index": 111,
       "doc": " Simple square root approximation using Newton's method",
       "attributes": [],
       "visibility": "Private",
@@ -8037,8 +7141,8 @@
       ]
     },
     "destroy_vesting_pieces": {
-      "source_index": 133,
-      "index": 133,
+      "source_index": 112,
+      "index": 112,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8064,13 +7168,18 @@
       "return_": []
     },
     "delete_vesting_wallet": {
-      "source_index": 134,
-      "index": 134,
+      "source_index": 113,
+      "index": 113,
       "doc": " Delete an empty vesting wallet",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8081,7 +7190,14 @@
                 "name": "profile"
               },
               "name": "VestingWallet",
-              "type_arguments": []
+              "type_arguments": [
+                {
+                  "phantom": true,
+                  "argument": {
+                    "NamedTypeParameter": "T"
+                  }
+                }
+              ]
             }
           }
         },
@@ -8125,13 +7241,18 @@
       "return_": []
     },
     "vesting_balance": {
-      "source_index": 135,
-      "index": 135,
+      "source_index": 114,
+      "index": 114,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8145,7 +7266,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8157,13 +7285,18 @@
       ]
     },
     "vesting_owner": {
-      "source_index": 136,
-      "index": 136,
+      "source_index": 115,
+      "index": 115,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8177,7 +7310,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8189,13 +7329,18 @@
       ]
     },
     "vesting_start_time": {
-      "source_index": 137,
-      "index": 137,
+      "source_index": 116,
+      "index": 116,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8209,7 +7354,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8221,13 +7373,18 @@
       ]
     },
     "vesting_schedule_end": {
-      "source_index": 138,
-      "index": 138,
+      "source_index": 117,
+      "index": 117,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8241,7 +7398,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8253,13 +7417,18 @@
       ]
     },
     "vesting_total_amount": {
-      "source_index": 139,
-      "index": 139,
+      "source_index": 118,
+      "index": 118,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8273,7 +7442,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8285,13 +7461,18 @@
       ]
     },
     "vesting_claimed_amount": {
-      "source_index": 140,
-      "index": 140,
+      "source_index": 119,
+      "index": 119,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8305,7 +7486,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8317,13 +7505,18 @@
       ]
     },
     "vesting_piece_count": {
-      "source_index": 141,
-      "index": 141,
+      "source_index": 120,
+      "index": 120,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8337,7 +7530,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8349,13 +7549,18 @@
       ]
     },
     "vesting_pieces": {
-      "source_index": 142,
-      "index": 142,
+      "source_index": 121,
+      "index": 121,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "parameters": [
         {
           "name": "wallet",
@@ -8369,7 +7574,14 @@
                     "name": "profile"
                   },
                   "name": "VestingWallet",
-                  "type_arguments": []
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "T"
+                      }
+                    }
+                  ]
                 }
               }
             ]
@@ -8591,7 +7803,7 @@
     },
     "EcosystemBadgeAdminCap": {
       "index": 4,
-      "doc": " Admin capability for assigning ecosystem badges to user profiles",
+      "doc": " Admin capability for minting soulbound ecosystem badges (see `ecosystem_badge`)",
       "attributes": [],
       "abilities": [
         "Key",
@@ -8647,9 +7859,35 @@
         }
       }
     },
-    "EcosystemTreasury": {
+    "EcosystemTreasuryKey": {
       "index": 6,
-      "doc": " Social Ecosystem Treasury that receives fees from username marketplace sales",
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [
+        {
+          "phantom": true,
+          "name": "T",
+          "constraints": []
+        }
+      ],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "dummy_field": {
+            "index": 0,
+            "type_": "bool"
+          }
+        }
+      }
+    },
+    "EcosystemTreasury": {
+      "index": 7,
+      "doc": " Social Ecosystem Treasury holding received fees and managed per-token balances",
       "attributes": [],
       "abilities": [
         "Key"
@@ -8672,13 +7910,27 @@
               }
             }
           },
-          "treasury_address": {
+          "treasury_balances": {
             "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "bag"
+                },
+                "name": "Bag",
+                "type_arguments": []
+              }
+            }
+          },
+          "treasury_address": {
+            "index": 2,
             "doc": " Treasury address that receives fees",
             "type_": "address"
           },
           "version": {
-            "index": 2,
+            "index": 3,
             "doc": " Version for upgrades",
             "type_": "u64"
           }
@@ -8686,7 +7938,7 @@
       }
     },
     "UsernameRegistry": {
-      "index": 7,
+      "index": 8,
       "doc": " Username Registry — sole on-chain store for username ownership",
       "attributes": [],
       "abilities": [
@@ -8838,7 +8090,7 @@
       }
     },
     "UsernameMarketplace": {
-      "index": 8,
+      "index": 9,
       "doc": " Shared escrow for username listings and locked purchase offers",
       "attributes": [],
       "abilities": [
@@ -8912,7 +8164,7 @@
       }
     },
     "UsernameListing": {
-      "index": 9,
+      "index": 10,
       "doc": " Active listing for a canonical username",
       "attributes": [],
       "abilities": [
@@ -8999,7 +8251,7 @@
       }
     },
     "UsernameOffer": {
-      "index": 10,
+      "index": 11,
       "doc": " Locked bid on a username listing",
       "attributes": [],
       "abilities": [
@@ -9061,7 +8313,7 @@
       }
     },
     "Profile": {
-      "index": 11,
+      "index": 12,
       "doc": " Profile object that contains user information",
       "attributes": [],
       "abilities": [
@@ -9249,36 +8501,8 @@
             "doc": " Profile owner address",
             "type_": "address"
           },
-          "x_username": {
-            "index": 9,
-            "doc": " X/Twitter username as encrypted string (optional)",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "option"
-                },
-                "name": "Option",
-                "type_arguments": [
-                  {
-                    "phantom": false,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "std",
-                          "name": "string"
-                        },
-                        "name": "String",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          },
           "website": {
-            "index": 10,
+            "index": 9,
             "doc": " Profile website URL (optional)",
             "type_": {
               "Datatype": {
@@ -9306,7 +8530,7 @@
             }
           },
           "birthdate": {
-            "index": 11,
+            "index": 10,
             "doc": " Birthdate as opaque string, e.g. ISO-8601 (optional)",
             "type_": {
               "Datatype": {
@@ -9334,7 +8558,7 @@
             }
           },
           "location": {
-            "index": 12,
+            "index": 11,
             "doc": " Location label (optional)",
             "type_": {
               "Datatype": {
@@ -9361,53 +8585,9 @@
               }
             }
           },
-          "badges": {
-            "index": 13,
-            "doc": " Collection of badges assigned to the profile",
-            "type_": {
-              "vector": {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "ProfileBadge",
-                  "type_arguments": []
-                }
-              }
-            }
-          },
-          "selected_badge_id": {
-            "index": 14,
-            "doc": " Badge ID of the selected/primary badge to display (optional)\n If None, the first badge in the badges vector should be displayed",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "option"
-                },
-                "name": "Option",
-                "type_arguments": [
-                  {
-                    "phantom": false,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "std",
-                          "name": "string"
-                        },
-                        "name": "String",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          },
           "selected_ecosystem_badge_id": {
-            "index": 15,
-            "doc": " Badge ID of the selected ecosystem badge to display (optional)\n If None, the first ecosystem badge in the badges vector should be displayed",
+            "index": 12,
+            "doc": " `badge_id` of the soulbound `ecosystem_badge::EcosystemBadge` the owner chose to display.\n Set only via `ecosystem_badge::select_on_profile` (holding the badge proves ownership).",
             "type_": {
               "Datatype": {
                 "module": {
@@ -9434,7 +8614,7 @@
             }
           },
           "memory_account_id": {
-            "index": 16,
+            "index": 13,
             "doc": " Shared [`memory::MemoryAccount`] object id when linked (`None` until [`profile::ensure_memory_account`] or legacy profiles).",
             "type_": {
               "Datatype": {
@@ -9462,7 +8642,7 @@
             }
           },
           "ai_credit_balance_id": {
-            "index": 17,
+            "index": 14,
             "doc": " Shared [`ai_credit::AiCreditBalance`] object id — always set at profile creation (greenfield).",
             "type_": {
               "Datatype": {
@@ -9490,225 +8670,15 @@
             }
           },
           "version": {
-            "index": 18,
+            "index": 15,
             "doc": " Version for upgrades",
             "type_": "u64"
           }
         }
       }
     },
-    "ProfileBadge": {
-      "index": 12,
-      "doc": " Profile Badge that can be assigned to profiles by platform admins/moderators\n These badges cannot be transferred, sold, or copied and stay with the profile",
-      "attributes": [],
-      "abilities": [
-        "Drop",
-        "Store"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "badge_id": {
-            "index": 0,
-            "doc": " Unique identifier for the badge (platform ID + badge name)",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "name": {
-            "index": 1,
-            "doc": " Name of the badge",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "description": {
-            "index": 2,
-            "doc": " Description of what the badge represents",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "media_url": {
-            "index": 3,
-            "doc": " Media URL for the badge (can be image, video, etc.)",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "icon_url": {
-            "index": 4,
-            "doc": " Icon URL for the badge (small icon displayed next to username)",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "platform_id": {
-            "index": 5,
-            "doc": " ID of the platform that issued the badge",
-            "type_": "address"
-          },
-          "issued_at": {
-            "index": 6,
-            "doc": " Timestamp when the badge was issued",
-            "type_": "u64"
-          },
-          "issued_by": {
-            "index": 7,
-            "doc": " Address of the admin/moderator who issued the badge",
-            "type_": "address"
-          },
-          "badge_type": {
-            "index": 8,
-            "doc": " Badge type/tier (1-100), allows for badge hierarchy",
-            "type_": "u8"
-          }
-        }
-      }
-    },
-    "BadgeData": {
-      "index": 13,
-      "doc": " Read-only badge data returned by query functions\n This struct has copy ability to allow returning badge information,\n but the actual ProfileBadge cannot be copied or transferred",
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "badge_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "name": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "description": {
-            "index": 2,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "media_url": {
-            "index": 3,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "icon_url": {
-            "index": 4,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "platform_id": {
-            "index": 5,
-            "doc": null,
-            "type_": "address"
-          },
-          "issued_at": {
-            "index": 6,
-            "doc": null,
-            "type_": "u64"
-          },
-          "issued_by": {
-            "index": 7,
-            "doc": null,
-            "type_": "address"
-          },
-          "badge_type": {
-            "index": 8,
-            "doc": null,
-            "type_": "u8"
-          }
-        }
-      }
-    },
     "VestingPiece": {
-      "index": 14,
+      "index": 13,
       "doc": " One schedule piece: lump cliff unlock or continuous curved vesting.",
       "attributes": [],
       "abilities": [
@@ -9749,14 +8719,20 @@
       }
     },
     "VestingWallet": {
-      "index": 15,
-      "doc": " Vesting Wallet contains MYSO coins released over a piecewise schedule.",
+      "index": 14,
+      "doc": " Vesting Wallet holds coins of any type `T` released over a piecewise schedule.",
       "attributes": [],
       "abilities": [
         "Key",
         "Store"
       ],
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "phantom": true,
+          "name": "T",
+          "constraints": []
+        }
+      ],
       "fields": {
         "positional_fields": false,
         "fields": {
@@ -9788,14 +8764,7 @@
                   {
                     "phantom": true,
                     "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "myso",
-                          "name": "myso"
-                        },
-                        "name": "MYSO",
-                        "type_arguments": []
-                      }
+                      "NamedTypeParameter": "T"
                     }
                   }
                 ]
@@ -9846,167 +8815,8 @@
         }
       }
     },
-    "BadgeAssignedEvent": {
-      "index": 16,
-      "doc": " Event emitted when a badge is assigned to a profile",
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "profile_id": {
-            "index": 0,
-            "doc": " ID of the profile receiving the badge",
-            "type_": "address"
-          },
-          "badge_id": {
-            "index": 1,
-            "doc": " Badge identifier",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "name": {
-            "index": 2,
-            "doc": " Badge name",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "description": {
-            "index": 3,
-            "doc": " Description of what the badge represents",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "media_url": {
-            "index": 4,
-            "doc": " Media URL for the badge (can be image, video, etc.)",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "icon_url": {
-            "index": 5,
-            "doc": " Icon URL for the badge (small icon displayed next to username)",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "platform_id": {
-            "index": 6,
-            "doc": " Platform ID that issued the badge",
-            "type_": "address"
-          },
-          "assigned_by": {
-            "index": 7,
-            "doc": " Admin/moderator who assigned the badge",
-            "type_": "address"
-          },
-          "assigned_at": {
-            "index": 8,
-            "doc": " Timestamp when assigned",
-            "type_": "u64"
-          },
-          "badge_type": {
-            "index": 9,
-            "doc": " Badge type/tier",
-            "type_": "u8"
-          }
-        }
-      }
-    },
-    "BadgeRevokedEvent": {
-      "index": 17,
-      "doc": " Event emitted when a badge is revoked from a profile",
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "profile_id": {
-            "index": 0,
-            "doc": " ID of the profile losing the badge",
-            "type_": "address"
-          },
-          "badge_id": {
-            "index": 1,
-            "doc": " Badge identifier",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "platform_id": {
-            "index": 2,
-            "doc": " Platform ID that issued the badge",
-            "type_": "address"
-          },
-          "revoked_by": {
-            "index": 3,
-            "doc": " Admin/moderator who revoked the badge",
-            "type_": "address"
-          },
-          "revoked_at": {
-            "index": 4,
-            "doc": " Timestamp when revoked",
-            "type_": "u64"
-          }
-        }
-      }
-    },
     "BadgeSelectedEvent": {
-      "index": 18,
+      "index": 15,
       "doc": " Event emitted when a profile owner selects a badge to display",
       "attributes": [],
       "abilities": [
@@ -10050,7 +8860,7 @@
       }
     },
     "EcosystemBadgeSelectionClearedEvent": {
-      "index": 19,
+      "index": 16,
       "doc": " Emitted when only ecosystem badge selection is cleared (see [`clear_selected_ecosystem_badge`]).",
       "attributes": [],
       "abilities": [
@@ -10079,57 +8889,8 @@
         }
       }
     },
-    "BadgeRemovedEvent": {
-      "index": 20,
-      "doc": " Event emitted when a profile owner removes their own badge",
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "profile_id": {
-            "index": 0,
-            "doc": " ID of the profile",
-            "type_": "address"
-          },
-          "badge_id": {
-            "index": 1,
-            "doc": " Badge identifier that was removed",
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "string"
-                },
-                "name": "String",
-                "type_arguments": []
-              }
-            }
-          },
-          "platform_id": {
-            "index": 2,
-            "doc": " Platform ID that issued the badge",
-            "type_": "address"
-          },
-          "removed_by": {
-            "index": 3,
-            "doc": " Owner who removed the badge",
-            "type_": "address"
-          },
-          "removed_at": {
-            "index": 4,
-            "doc": " Timestamp when removed",
-            "type_": "u64"
-          }
-        }
-      }
-    },
     "ProfileMediaAssetUpdatedEvent": {
-      "index": 21,
+      "index": 17,
       "doc": " Emitted when profile media references a MediaAsset (usage graph).",
       "attributes": [],
       "abilities": [
@@ -10173,7 +8934,7 @@
       }
     },
     "ProfileCreatedEvent": {
-      "index": 22,
+      "index": 18,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -10286,8 +9047,101 @@
         }
       }
     },
+    "ProfileOwnerRotatedEvent": {
+      "index": 19,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "profile_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "memory_account_id": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "old_owner": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "new_owner": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "timestamp_ms": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "DeletedProfileEvent": {
+      "index": 20,
+      "doc": " Emitted when the owner deletes their profile. The object remains; `username` is freed.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "profile_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "owner": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "username": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "deleted_at": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
     "ProfileUpdatedEvent": {
-      "index": 23,
+      "index": 21,
       "doc": " Profile updated event with all profile details (username lives in registry)",
       "attributes": [],
       "abilities": [
@@ -10411,7 +9265,7 @@
             "doc": null,
             "type_": "u64"
           },
-          "x_username": {
+          "website": {
             "index": 7,
             "doc": null,
             "type_": {
@@ -10439,7 +9293,7 @@
               }
             }
           },
-          "website": {
+          "birthdate": {
             "index": 8,
             "doc": null,
             "type_": {
@@ -10467,36 +9321,8 @@
               }
             }
           },
-          "birthdate": {
-            "index": 9,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "option"
-                },
-                "name": "Option",
-                "type_arguments": [
-                  {
-                    "phantom": false,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "std",
-                          "name": "string"
-                        },
-                        "name": "String",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          },
           "location": {
-            "index": 10,
+            "index": 9,
             "doc": null,
             "type_": {
               "Datatype": {
@@ -10527,7 +9353,7 @@
       }
     },
     "UsernameClaimedEvent": {
-      "index": 24,
+      "index": 22,
       "doc": " Emitted when a username is claimed at profile creation",
       "attributes": [],
       "abilities": [
@@ -10561,7 +9387,7 @@
       }
     },
     "UsernameReassignedEvent": {
-      "index": 25,
+      "index": 23,
       "doc": " Emitted when an admin assigns an unclaimed username to a single profile.\n `prior_username` is set when that profile already owned a username that was freed.",
       "attributes": [],
       "abilities": [
@@ -10633,7 +9459,7 @@
       }
     },
     "UsernameReservedEvent": {
-      "index": 26,
+      "index": 24,
       "doc": " Emitted when a username string is reserved via [`UsernameRegistry::username_locks`]\n (PoC beneficiary provision or marketplace listing escrow).",
       "attributes": [],
       "abilities": [
@@ -10672,7 +9498,7 @@
       }
     },
     "UsernameReleasedEvent": {
-      "index": 27,
+      "index": 25,
       "doc": " Emitted when a username reservation is released (PoC claim/end, listing cancel, sale settle).",
       "attributes": [],
       "abilities": [
@@ -10710,71 +9536,8 @@
         }
       }
     },
-    "ProfileXUsernameUpdatedEvent": {
-      "index": 28,
-      "doc": " X username set or cleared by an EcosystemBadgeAdminCap holder (audit trail).",
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "profile_id": {
-            "index": 0,
-            "doc": null,
-            "type_": "address"
-          },
-          "owner": {
-            "index": 1,
-            "doc": null,
-            "type_": "address"
-          },
-          "x_username": {
-            "index": 2,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "option"
-                },
-                "name": "Option",
-                "type_arguments": [
-                  {
-                    "phantom": false,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "std",
-                          "name": "string"
-                        },
-                        "name": "String",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "updated_by": {
-            "index": 3,
-            "doc": null,
-            "type_": "address"
-          },
-          "updated_at": {
-            "index": 4,
-            "doc": null,
-            "type_": "u64"
-          }
-        }
-      }
-    },
     "UsernameListingCreatedEvent": {
-      "index": 29,
+      "index": 26,
       "doc": " Emitted when a username listing is created on the marketplace",
       "attributes": [],
       "abilities": [
@@ -10823,7 +9586,7 @@
       }
     },
     "UsernameListingCancelledEvent": {
-      "index": 30,
+      "index": 27,
       "doc": " Emitted when a username listing is cancelled",
       "attributes": [],
       "abilities": [
@@ -10867,7 +9630,7 @@
       }
     },
     "UsernameOfferCreatedEvent": {
-      "index": 31,
+      "index": 28,
       "doc": " Emitted when a buyer locks MYSO on a username listing",
       "attributes": [],
       "abilities": [
@@ -10921,7 +9684,7 @@
       }
     },
     "UsernameOfferAcceptedEvent": {
-      "index": 32,
+      "index": 29,
       "doc": " Emitted when a seller accepts a username offer",
       "attributes": [],
       "abilities": [
@@ -10994,7 +9757,7 @@
       }
     },
     "UsernameOfferRejectedEvent": {
-      "index": 33,
+      "index": 30,
       "doc": " Emitted when a username offer is rejected or revoked",
       "attributes": [],
       "abilities": [
@@ -11058,7 +9821,7 @@
       }
     },
     "UsernameSaleSettledEvent": {
-      "index": 34,
+      "index": 31,
       "doc": " Emitted when registry username mappings are swapped during marketplace settlement.\n `prior_buyer_username` is set when the buyer's previous username was freed.",
       "attributes": [],
       "abilities": [
@@ -11159,7 +9922,7 @@
       }
     },
     "UsernameSaleFeeEvent": {
-      "index": 35,
+      "index": 32,
       "doc": " Emitted when a fee is collected from a username marketplace sale",
       "attributes": [],
       "abilities": [
@@ -11228,7 +9991,7 @@
       }
     },
     "VestingPieceEvent": {
-      "index": 36,
+      "index": 33,
       "doc": " Copyable piece snapshot for vesting events",
       "attributes": [],
       "abilities": [
@@ -11268,8 +10031,8 @@
       }
     },
     "TokensVestedEvent": {
-      "index": 37,
-      "doc": " Event emitted when MYSO tokens are vested",
+      "index": 34,
+      "doc": " Event emitted when tokens are vested",
       "attributes": [],
       "abilities": [
         "Copy",
@@ -11289,23 +10052,37 @@
             "doc": null,
             "type_": "address"
           },
-          "total_amount": {
+          "coin_type": {
             "index": 2,
             "doc": null,
-            "type_": "u64"
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "type_name"
+                },
+                "name": "TypeName",
+                "type_arguments": []
+              }
+            }
           },
-          "start_time": {
+          "total_amount": {
             "index": 3,
             "doc": null,
             "type_": "u64"
           },
-          "schedule_end": {
+          "start_time": {
             "index": 4,
             "doc": null,
             "type_": "u64"
           },
-          "pieces": {
+          "schedule_end": {
             "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "pieces": {
+            "index": 6,
             "doc": null,
             "type_": {
               "vector": {
@@ -11321,7 +10098,7 @@
             }
           },
           "vested_at": {
-            "index": 6,
+            "index": 7,
             "doc": null,
             "type_": "u64"
           }
@@ -11329,7 +10106,7 @@
       }
     },
     "TokensClaimedEvent": {
-      "index": 38,
+      "index": 35,
       "doc": " Event emitted when vested tokens are claimed",
       "attributes": [],
       "abilities": [
@@ -11350,18 +10127,32 @@
             "doc": null,
             "type_": "address"
           },
-          "claimed_amount": {
+          "coin_type": {
             "index": 2,
             "doc": null,
-            "type_": "u64"
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "type_name"
+                },
+                "name": "TypeName",
+                "type_arguments": []
+              }
+            }
           },
-          "remaining_balance": {
+          "claimed_amount": {
             "index": 3,
             "doc": null,
             "type_": "u64"
           },
-          "claimed_at": {
+          "remaining_balance": {
             "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "claimed_at": {
+            "index": 5,
             "doc": null,
             "type_": "u64"
           }
@@ -11369,7 +10160,7 @@
       }
     },
     "VestingWalletDeletedEvent": {
-      "index": 39,
+      "index": 36,
       "doc": " Event emitted when a vesting wallet is deleted",
       "attributes": [],
       "abilities": [
@@ -11390,8 +10181,153 @@
             "doc": null,
             "type_": "address"
           },
-          "deleted_at": {
+          "coin_type": {
             "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "type_name"
+                },
+                "name": "TypeName",
+                "type_arguments": []
+              }
+            }
+          },
+          "deleted_at": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "EcosystemTreasuryDepositEvent": {
+      "index": 37,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "treasury_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "coin_type": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "type_name"
+                },
+                "name": "TypeName",
+                "type_arguments": []
+              }
+            }
+          },
+          "amount": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          },
+          "new_balance": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "deposited_by": {
+            "index": 4,
+            "doc": null,
+            "type_": "address"
+          },
+          "timestamp": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "EcosystemTreasuryWithdrawalEvent": {
+      "index": 38,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "treasury_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "coin_type": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "type_name"
+                },
+                "name": "TypeName",
+                "type_arguments": []
+              }
+            }
+          },
+          "recipient": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "amount": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "reason_code": {
+            "index": 4,
+            "doc": null,
+            "type_": "u8"
+          },
+          "executed_by": {
+            "index": 5,
+            "doc": null,
+            "type_": "address"
+          },
+          "timestamp": {
+            "index": 6,
             "doc": null,
             "type_": "u64"
           }
@@ -11399,8 +10335,8 @@
       }
     },
     "EcosystemTreasuryUpdatedEvent": {
-      "index": 40,
-      "doc": " Event emitted when Ecosystem Treasury address is updated",
+      "index": 39,
+      "doc": null,
       "attributes": [],
       "abilities": [
         "Copy",
@@ -11424,6 +10360,24 @@
             "index": 2,
             "doc": null,
             "type_": "u64"
+          }
+        }
+      }
+    },
+    "OrderbookFeeRoute": {
+      "index": 40,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "dummy_field": {
+            "index": 0,
+            "type_": "bool"
           }
         }
       }

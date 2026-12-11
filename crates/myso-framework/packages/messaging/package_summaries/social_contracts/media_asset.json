@@ -560,7 +560,7 @@
         "u8"
       ]
     },
-    "claim_unverified": {
+    "rights_target_kind_wallet": {
       "source_index": 36,
       "index": 36,
       "doc": null,
@@ -573,7 +573,7 @@
         "u8"
       ]
     },
-    "claim_asserted": {
+    "rights_target_kind_vault": {
       "source_index": 37,
       "index": 37,
       "doc": null,
@@ -586,7 +586,7 @@
         "u8"
       ]
     },
-    "claim_oracle_verified": {
+    "rights_target_kind_onchain_username": {
       "source_index": 38,
       "index": 38,
       "doc": null,
@@ -599,7 +599,7 @@
         "u8"
       ]
     },
-    "claim_disputed": {
+    "rights_target_kind_offchain": {
       "source_index": 39,
       "index": 39,
       "doc": null,
@@ -612,7 +612,7 @@
         "u8"
       ]
     },
-    "asset_kind_unspecified": {
+    "claim_unverified": {
       "source_index": 40,
       "index": 40,
       "doc": null,
@@ -625,7 +625,7 @@
         "u8"
       ]
     },
-    "asset_kind_visual_work": {
+    "claim_asserted": {
       "source_index": 41,
       "index": 41,
       "doc": null,
@@ -638,7 +638,7 @@
         "u8"
       ]
     },
-    "asset_kind_musical_composition": {
+    "claim_oracle_verified": {
       "source_index": 42,
       "index": 42,
       "doc": null,
@@ -651,7 +651,7 @@
         "u8"
       ]
     },
-    "asset_kind_sound_recording": {
+    "claim_disputed": {
       "source_index": 43,
       "index": 43,
       "doc": null,
@@ -664,7 +664,7 @@
         "u8"
       ]
     },
-    "originality_unresolved": {
+    "asset_kind_unspecified": {
       "source_index": 44,
       "index": 44,
       "doc": null,
@@ -677,7 +677,7 @@
         "u8"
       ]
     },
-    "originality_original": {
+    "asset_kind_visual_work": {
       "source_index": 45,
       "index": 45,
       "doc": null,
@@ -690,7 +690,7 @@
         "u8"
       ]
     },
-    "originality_derivative": {
+    "asset_kind_musical_composition": {
       "source_index": 46,
       "index": 46,
       "doc": null,
@@ -703,7 +703,7 @@
         "u8"
       ]
     },
-    "provenance_unverified": {
+    "asset_kind_sound_recording": {
       "source_index": 47,
       "index": 47,
       "doc": null,
@@ -716,7 +716,7 @@
         "u8"
       ]
     },
-    "provenance_verified": {
+    "originality_unresolved": {
       "source_index": 48,
       "index": 48,
       "doc": null,
@@ -729,7 +729,7 @@
         "u8"
       ]
     },
-    "composition_none": {
+    "originality_original": {
       "source_index": 49,
       "index": 49,
       "doc": null,
@@ -742,7 +742,7 @@
         "u8"
       ]
     },
-    "composition_pending": {
+    "originality_derivative": {
       "source_index": 50,
       "index": 50,
       "doc": null,
@@ -755,7 +755,7 @@
         "u8"
       ]
     },
-    "composition_verified": {
+    "provenance_unverified": {
       "source_index": 51,
       "index": 51,
       "doc": null,
@@ -768,7 +768,7 @@
         "u8"
       ]
     },
-    "composition_invalid": {
+    "provenance_verified": {
       "source_index": 52,
       "index": 52,
       "doc": null,
@@ -781,7 +781,7 @@
         "u8"
       ]
     },
-    "composition_partially_restricted": {
+    "composition_none": {
       "source_index": 53,
       "index": 53,
       "doc": null,
@@ -794,7 +794,7 @@
         "u8"
       ]
     },
-    "monetization_none": {
+    "composition_pending": {
       "source_index": 54,
       "index": 54,
       "doc": null,
@@ -807,7 +807,7 @@
         "u8"
       ]
     },
-    "monetization_pending": {
+    "composition_verified": {
       "source_index": 55,
       "index": 55,
       "doc": null,
@@ -820,7 +820,7 @@
         "u8"
       ]
     },
-    "monetization_enabled": {
+    "composition_invalid": {
       "source_index": 56,
       "index": 56,
       "doc": null,
@@ -833,7 +833,7 @@
         "u8"
       ]
     },
-    "monetization_restricted": {
+    "composition_partially_restricted": {
       "source_index": 57,
       "index": 57,
       "doc": null,
@@ -846,7 +846,7 @@
         "u8"
       ]
     },
-    "payout_wallet": {
+    "monetization_none": {
       "source_index": 58,
       "index": 58,
       "doc": null,
@@ -859,7 +859,7 @@
         "u8"
       ]
     },
-    "payout_escrow": {
+    "monetization_pending": {
       "source_index": 59,
       "index": 59,
       "doc": null,
@@ -872,9 +872,61 @@
         "u8"
       ]
     },
-    "assert_media_asset_version": {
+    "monetization_enabled": {
       "source_index": 60,
       "index": 60,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "monetization_restricted": {
+      "source_index": 61,
+      "index": 61,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "payout_wallet": {
+      "source_index": 62,
+      "index": 62,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "payout_escrow": {
+      "source_index": 63,
+      "index": 63,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "assert_media_asset_version": {
+      "source_index": 64,
+      "index": 64,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -903,8 +955,8 @@
       "return_": []
     },
     "media_asset_id": {
-      "source_index": 61,
-      "index": 61,
+      "source_index": 65,
+      "index": 65,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -944,8 +996,8 @@
       ]
     },
     "rights_version": {
-      "source_index": 62,
-      "index": 62,
+      "source_index": 66,
+      "index": 66,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -976,8 +1028,8 @@
       ]
     },
     "economics_version": {
-      "source_index": 63,
-      "index": 63,
+      "source_index": 67,
+      "index": 67,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1008,8 +1060,8 @@
       ]
     },
     "authorization_version": {
-      "source_index": 64,
-      "index": 64,
+      "source_index": 68,
+      "index": 68,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1040,8 +1092,8 @@
       ]
     },
     "future_usage_paused": {
-      "source_index": 65,
-      "index": 65,
+      "source_index": 69,
+      "index": 69,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1072,8 +1124,8 @@
       ]
     },
     "bump_authorization_version": {
-      "source_index": 66,
-      "index": 66,
+      "source_index": 70,
+      "index": 70,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1102,8 +1154,8 @@
       "return_": []
     },
     "new_asset_version_commitment": {
-      "source_index": 67,
-      "index": 67,
+      "source_index": 71,
+      "index": 71,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1146,9 +1198,411 @@
         }
       ]
     },
+    "composition_analysis_from_parts": {
+      "source_index": 72,
+      "index": 72,
+      "doc": " Builds a CompositionAnalysis from parallel primitive vectors (structs can't be pure PTB args).",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "analyzed_at",
+          "type_": "u64"
+        },
+        {
+          "name": "usage_context",
+          "type_": "u8"
+        },
+        {
+          "name": "asset_ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "rights_versions",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "economics_versions",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "authorization_versions",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "usage_classes",
+          "type_": {
+            "vector": "u8"
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "social_contracts",
+              "name": "media_asset"
+            },
+            "name": "CompositionAnalysis",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "revenue_manifest_from_parts": {
+      "source_index": 73,
+      "index": 73,
+      "doc": " Builds an optional RevenueManifest from parallel primitive vectors; empty input means none.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiaries",
+          "type_": {
+            "vector": "address"
+          }
+        },
+        {
+          "name": "share_bps",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "source_asset_ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "payout_modes",
+          "type_": {
+            "vector": "u8"
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "media_asset"
+                    },
+                    "name": "RevenueManifest",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "claims_from_parts": {
+      "source_index": 74,
+      "index": 74,
+      "doc": " Claim list from parallel primitive vectors. Struct values cannot be pure transaction arguments.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "claim_types",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "claimants",
+          "type_": {
+            "vector": "address"
+          }
+        },
+        {
+          "name": "asset_ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "rights_masks",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "scopes",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "verification_statuses",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "evidence_commitments",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "vector": "u8"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "media_asset"
+              },
+              "name": "Claim",
+              "type_arguments": []
+            }
+          }
+        }
+      ]
+    },
+    "usage_grants_from_parts": {
+      "source_index": 75,
+      "index": 75,
+      "doc": " Usage-grant list from parallel primitive vectors.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "usage_classes",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "granted_rights",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "license_types",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "compensation_types",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "compensation_bps",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "attribution_required",
+          "type_": {
+            "vector": "bool"
+          }
+        },
+        {
+          "name": "derivatives_permitted",
+          "type_": {
+            "vector": "bool"
+          }
+        },
+        {
+          "name": "commercial_use_permitted",
+          "type_": {
+            "vector": "bool"
+          }
+        },
+        {
+          "name": "effective_from",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "expires_at",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "u64"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "revocable",
+          "type_": {
+            "vector": "bool"
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "media_asset"
+              },
+              "name": "UsageGrant",
+              "type_arguments": []
+            }
+          }
+        }
+      ]
+    },
+    "beneficiary_splits_from_parts": {
+      "source_index": 76,
+      "index": 76,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiaries",
+          "type_": {
+            "vector": "address"
+          }
+        },
+        {
+          "name": "share_bps",
+          "type_": {
+            "vector": "u64"
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "media_asset"
+              },
+              "name": "BeneficiarySplit",
+              "type_arguments": []
+            }
+          }
+        }
+      ]
+    },
     "assert_valid_usage_class": {
-      "source_index": 68,
-      "index": 68,
+      "source_index": 77,
+      "index": 77,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1163,8 +1617,8 @@
       "return_": []
     },
     "required_rights_for_usage": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 78,
+      "index": 78,
       "doc": " Protocol licensing requirement for a product usage class (not a legal conclusion).",
       "attributes": [],
       "visibility": "Package",
@@ -1181,8 +1635,8 @@
       ]
     },
     "usage_requires_derivatives_flag": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 79,
+      "index": 79,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1199,8 +1653,8 @@
       ]
     },
     "usage_requires_commercial_flag": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 80,
+      "index": 80,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1217,8 +1671,8 @@
       ]
     },
     "grant_is_effective": {
-      "source_index": 72,
-      "index": 72,
+      "source_index": 81,
+      "index": 81,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1253,8 +1707,8 @@
       ]
     },
     "grant_covers_usage": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 82,
+      "index": 82,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1293,8 +1747,8 @@
       ]
     },
     "find_usage_grant": {
-      "source_index": 74,
-      "index": 74,
+      "source_index": 83,
+      "index": 83,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1356,8 +1810,8 @@
       ]
     },
     "rights_permits_usage": {
-      "source_index": 75,
-      "index": 75,
+      "source_index": 84,
+      "index": 84,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1410,8 +1864,8 @@
       ]
     },
     "usage_requires_attribution": {
-      "source_index": 76,
-      "index": 76,
+      "source_index": 85,
+      "index": 85,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1464,8 +1918,8 @@
       ]
     },
     "usage_compensation_type": {
-      "source_index": 77,
-      "index": 77,
+      "source_index": 86,
+      "index": 86,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1532,8 +1986,8 @@
       ]
     },
     "usage_compensation_bps": {
-      "source_index": 78,
-      "index": 78,
+      "source_index": 87,
+      "index": 87,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1600,8 +2054,8 @@
       ]
     },
     "usage_allows_paid_exploitation": {
-      "source_index": 79,
-      "index": 79,
+      "source_index": 88,
+      "index": 88,
       "doc": " Whether the applicable usage grant authorizes royalty/revenue-share compensation\n (post `monetization_status` is derived from grant terms at composition analysis time).",
       "attributes": [],
       "visibility": "Package",
@@ -1654,8 +2108,8 @@
       ]
     },
     "assert_valid_media_type": {
-      "source_index": 80,
-      "index": 80,
+      "source_index": 89,
+      "index": 89,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1670,8 +2124,8 @@
       "return_": []
     },
     "assert_valid_commitment": {
-      "source_index": 81,
-      "index": 81,
+      "source_index": 90,
+      "index": 90,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1693,8 +2147,8 @@
       "return_": []
     },
     "assert_valid_optional_evidence_commitment": {
-      "source_index": 82,
-      "index": 82,
+      "source_index": 91,
+      "index": 91,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1730,8 +2184,8 @@
       "return_": []
     },
     "assert_beneficiary_splits_sum_to_total": {
-      "source_index": 83,
-      "index": 83,
+      "source_index": 92,
+      "index": 92,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1762,8 +2216,8 @@
       "return_": []
     },
     "assert_valid_asset_kind": {
-      "source_index": 84,
-      "index": 84,
+      "source_index": 93,
+      "index": 93,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1778,8 +2232,8 @@
       "return_": []
     },
     "claim_is_verified": {
-      "source_index": 85,
-      "index": 85,
+      "source_index": 94,
+      "index": 94,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1810,8 +2264,8 @@
       ]
     },
     "assert_valid_claim": {
-      "source_index": 86,
-      "index": 86,
+      "source_index": 95,
+      "index": 95,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1840,8 +2294,8 @@
       "return_": []
     },
     "assert_valid_claims": {
-      "source_index": 87,
-      "index": 87,
+      "source_index": 96,
+      "index": 96,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1872,8 +2326,8 @@
       "return_": []
     },
     "assert_all_claims_oracle_verified": {
-      "source_index": 88,
-      "index": 88,
+      "source_index": 97,
+      "index": 97,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1904,8 +2358,8 @@
       "return_": []
     },
     "assert_valid_claims_for_oracle": {
-      "source_index": 89,
-      "index": 89,
+      "source_index": 98,
+      "index": 98,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1936,8 +2390,8 @@
       "return_": []
     },
     "resolve_creators_from_claims": {
-      "source_index": 90,
-      "index": 90,
+      "source_index": 99,
+      "index": 99,
       "doc": " Verified authorship claims → denormalized creator list.",
       "attributes": [],
       "visibility": "Private",
@@ -1972,8 +2426,8 @@
       ]
     },
     "resolve_rights_interests_from_claims": {
-      "source_index": 91,
-      "index": 91,
+      "source_index": 100,
+      "index": 100,
       "doc": " Verified ownership/control claims → resolved `RightsInterest[]` (merged per holder).",
       "attributes": [],
       "visibility": "Private",
@@ -2017,8 +2471,8 @@
       ]
     },
     "controller_addresses": {
-      "source_index": 92,
-      "index": 92,
+      "source_index": 101,
+      "index": 101,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2053,8 +2507,8 @@
       ]
     },
     "resolve_beneficiaries_from_claims": {
-      "source_index": 93,
-      "index": 93,
+      "source_index": 102,
+      "index": 102,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2089,8 +2543,8 @@
       ]
     },
     "beneficiaries_from_splits": {
-      "source_index": 94,
-      "index": 94,
+      "source_index": 103,
+      "index": 103,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2125,8 +2579,8 @@
       ]
     },
     "stamp_claim_asset_ids": {
-      "source_index": 95,
-      "index": 95,
+      "source_index": 104,
+      "index": 104,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2170,8 +2624,8 @@
       "return_": []
     },
     "assert_valid_usage_grants": {
-      "source_index": 96,
-      "index": 96,
+      "source_index": 105,
+      "index": 105,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2210,8 +2664,8 @@
       "return_": []
     },
     "assert_valid_rights_interests": {
-      "source_index": 97,
-      "index": 97,
+      "source_index": 106,
+      "index": 106,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2242,8 +2696,8 @@
       "return_": []
     },
     "default_usage_grant": {
-      "source_index": 98,
-      "index": 98,
+      "source_index": 107,
+      "index": 107,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2273,8 +2727,8 @@
       ]
     },
     "default_usage_grants": {
-      "source_index": 99,
-      "index": 99,
+      "source_index": 108,
+      "index": 108,
       "doc": " Permissive V1 defaults: non-exclusive grants for standard product usage classes.",
       "attributes": [],
       "visibility": "Private",
@@ -2302,8 +2756,8 @@
       ]
     },
     "default_beneficiary_splits": {
-      "source_index": 100,
-      "index": 100,
+      "source_index": 109,
+      "index": 109,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2331,8 +2785,8 @@
       ]
     },
     "is_rights_controller": {
-      "source_index": 101,
-      "index": 101,
+      "source_index": 110,
+      "index": 110,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2367,8 +2821,8 @@
       ]
     },
     "has_license_authority": {
-      "source_index": 102,
-      "index": 102,
+      "source_index": 111,
+      "index": 111,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2403,8 +2857,8 @@
       ]
     },
     "has_verified_beneficiary_claim": {
-      "source_index": 103,
-      "index": 103,
+      "source_index": 112,
+      "index": 112,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2439,8 +2893,8 @@
       ]
     },
     "can_update_economics": {
-      "source_index": 104,
-      "index": 104,
+      "source_index": 113,
+      "index": 113,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2475,8 +2929,8 @@
       ]
     },
     "can_update_rights": {
-      "source_index": 105,
-      "index": 105,
+      "source_index": 114,
+      "index": 114,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -2511,8 +2965,8 @@
       ]
     },
     "submit_media_resolution": {
-      "source_index": 106,
-      "index": 106,
+      "source_index": 115,
+      "index": 115,
       "doc": " Anyone may request off-chain/oracle resolution for an uploaded representation.",
       "attributes": [],
       "visibility": "Public",
@@ -2575,8 +3029,8 @@
       "return_": []
     },
     "finalize_media_asset": {
-      "source_index": 107,
-      "index": 107,
+      "source_index": 116,
+      "index": 116,
       "doc": " Oracle-only: mint or link a canonical `MediaAsset` from a resolution request.\n Invoked via `proof_of_creativity::finalize_media_asset` (the public entry wrapper).",
       "attributes": [],
       "visibility": "Package",
@@ -2778,8 +3232,8 @@
       "return_": []
     },
     "update_media_asset_usage_grants": {
-      "source_index": 108,
-      "index": 108,
+      "source_index": 117,
+      "index": 117,
       "doc": " Rights controller or license authority: update product usage grants only (prospective).",
       "attributes": [],
       "visibility": "Public",
@@ -2863,8 +3317,8 @@
       "return_": []
     },
     "set_media_asset_future_usage_paused": {
-      "source_index": 109,
-      "index": 109,
+      "source_index": 118,
+      "index": 118,
       "doc": " Rights controller or license authority: pause or unpause future usage.\n Stored grants are unchanged. Bumps `authorization_version`.",
       "attributes": [],
       "visibility": "Public",
@@ -2933,8 +3387,8 @@
       "return_": []
     },
     "asset_has_attached_template": {
-      "source_index": 110,
-      "index": 110,
+      "source_index": 119,
+      "index": 119,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2978,8 +3432,8 @@
       ]
     },
     "revoke_license_instance_by_licensor": {
-      "source_index": 111,
-      "index": 111,
+      "source_index": 120,
+      "index": 120,
       "doc": " Licensor-authorized revoke. The generic `license_template::revoke_license_instance`\n is package-private and is not a controller bypass.",
       "attributes": [],
       "visibility": "Public",
@@ -3080,8 +3534,8 @@
       "return_": []
     },
     "attach_media_asset_license": {
-      "source_index": 112,
-      "index": 112,
+      "source_index": 121,
+      "index": 121,
       "doc": " Replace or add a standing license offer for `usage_class` (new immutable template version).",
       "attributes": [],
       "visibility": "Public",
@@ -3168,8 +3622,8 @@
       "return_": []
     },
     "oracle_update_media_asset_claims": {
-      "source_index": 113,
-      "index": 113,
+      "source_index": 122,
+      "index": 122,
       "doc": " Oracle-only: replace verified claims and optional usage grants (dispute/provenance path).",
       "attributes": [],
       "visibility": "Package",
@@ -3272,8 +3726,8 @@
       "return_": []
     },
     "mark_claims_disputed": {
-      "source_index": 114,
-      "index": 114,
+      "source_index": 123,
+      "index": 123,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3304,8 +3758,8 @@
       "return_": []
     },
     "borrow_rights_dispute_state": {
-      "source_index": 115,
-      "index": 115,
+      "source_index": 124,
+      "index": 124,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3350,8 +3804,8 @@
       ]
     },
     "borrow_rights_dispute_state_mut": {
-      "source_index": 116,
-      "index": 116,
+      "source_index": 125,
+      "index": 125,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3396,8 +3850,8 @@
       ]
     },
     "rights_disputes_submitted": {
-      "source_index": 117,
-      "index": 117,
+      "source_index": 126,
+      "index": 126,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3428,8 +3882,8 @@
       ]
     },
     "assert_no_active_rights_proposal": {
-      "source_index": 118,
-      "index": 118,
+      "source_index": 127,
+      "index": 127,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3457,9 +3911,452 @@
       ],
       "return_": []
     },
+    "new_rights_target": {
+      "source_index": 128,
+      "index": 128,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target_kind",
+          "type_": "u8"
+        },
+        {
+          "name": "beneficiary_address",
+          "type_": "address"
+        },
+        {
+          "name": "vault_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "username",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "std",
+                        "name": "string"
+                      },
+                      "name": "String",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "identity_source",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "u8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "identity_hash",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "vector": "u8"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "social_contracts",
+              "name": "media_asset"
+            },
+            "name": "RightsResolutionTarget",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "rights_target_kind": {
+      "source_index": 129,
+      "index": 129,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "RightsResolutionTarget",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "rights_target_beneficiary": {
+      "source_index": 130,
+      "index": 130,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "RightsResolutionTarget",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
+    "rights_target_vault_id": {
+      "source_index": 131,
+      "index": 131,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "RightsResolutionTarget",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": "address"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "rights_target_username": {
+      "source_index": 132,
+      "index": 132,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "RightsResolutionTarget",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "std",
+                      "name": "string"
+                    },
+                    "name": "String",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "rights_target_identity_source": {
+      "source_index": 133,
+      "index": 133,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "RightsResolutionTarget",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": "u8"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "rights_target_identity_hash": {
+      "source_index": 134,
+      "index": 134,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "RightsResolutionTarget",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "vector": "u8"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "sole_economics_beneficiary": {
+      "source_index": 135,
+      "index": 135,
+      "doc": " Every verified claim feeds `can_update_economics`. All claimants must be this address.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "claims",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "vector": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "media_asset"
+                    },
+                    "name": "Claim",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
+    "assert_economics_claimants_bound": {
+      "source_index": 136,
+      "index": 136,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "claims",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "vector": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "media_asset"
+                    },
+                    "name": "Claim",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type_": "address"
+        }
+      ],
+      "return_": []
+    },
     "link_rights_proposal": {
-      "source_index": 119,
-      "index": 119,
+      "source_index": 137,
+      "index": 137,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3506,13 +4403,26 @@
         {
           "name": "max_disputes",
           "type_": "u8"
+        },
+        {
+          "name": "target",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "media_asset"
+              },
+              "name": "RightsResolutionTarget",
+              "type_arguments": []
+            }
+          }
         }
       ],
       "return_": []
     },
     "clear_rights_proposal_on_reject": {
-      "source_index": 120,
-      "index": 120,
+      "source_index": 138,
+      "index": 138,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3554,8 +4464,8 @@
       "return_": []
     },
     "clear_rights_proposal_on_implement": {
-      "source_index": 121,
-      "index": 121,
+      "source_index": 139,
+      "index": 139,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3597,8 +4507,8 @@
       "return_": []
     },
     "pending_claims_commitment": {
-      "source_index": 122,
-      "index": 122,
+      "source_index": 140,
+      "index": 140,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3630,9 +4540,50 @@
         }
       ]
     },
+    "pending_rights_target": {
+      "source_index": 141,
+      "index": 141,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "asset",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "MediaAsset",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "social_contracts",
+              "name": "media_asset"
+            },
+            "name": "RightsResolutionTarget",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
     "assert_registered_asset": {
-      "source_index": 123,
-      "index": 123,
+      "source_index": 142,
+      "index": 142,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3661,8 +4612,8 @@
       "return_": []
     },
     "compute_claims_bundle_commitment": {
-      "source_index": 124,
-      "index": 124,
+      "source_index": 143,
+      "index": 143,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3716,9 +4667,193 @@
         }
       ]
     },
+    "compute_rights_resolution_commitment": {
+      "source_index": 144,
+      "index": 144,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "claims",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "vector": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "media_asset"
+                    },
+                    "name": "Claim",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "usage_grants",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "vector": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "media_asset"
+                    },
+                    "name": "UsageGrant",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "target",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "RightsResolutionTarget",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u8"
+        }
+      ]
+    },
+    "oracle_set_sole_beneficiary_split": {
+      "source_index": 145,
+      "index": 145,
+      "doc": " Oracle-only: point 100% of asset economics at `beneficiary` after a DAO rights resolution.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "oracle_address",
+          "type_": "address"
+        },
+        {
+          "name": "asset",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "MediaAsset",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type_": "address"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "split_share_bps": {
+      "source_index": 146,
+      "index": 146,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "splits",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "vector": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "media_asset"
+                    },
+                    "name": "BeneficiarySplit",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u64"
+        }
+      ]
+    },
     "update_media_asset_economics": {
-      "source_index": 125,
-      "index": 125,
+      "source_index": 147,
+      "index": 147,
       "doc": " Rights controller, license authority, verified beneficiary, or creator: update economics.",
       "attributes": [],
       "visibility": "Public",
@@ -3798,8 +4933,8 @@
       "return_": []
     },
     "emit_media_asset_used": {
-      "source_index": 126,
-      "index": 126,
+      "source_index": 148,
+      "index": 148,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3857,8 +4992,8 @@
       "return_": []
     },
     "assert_usage_permitted": {
-      "source_index": 127,
-      "index": 127,
+      "source_index": 149,
+      "index": 149,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3909,8 +5044,8 @@
       "return_": []
     },
     "validate_revenue_manifest": {
-      "source_index": 128,
-      "index": 128,
+      "source_index": 150,
+      "index": 150,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3939,8 +5074,8 @@
       "return_": []
     },
     "clamp_manifest_embedded_redirect_cap": {
-      "source_index": 129,
-      "index": 129,
+      "source_index": 151,
+      "index": 151,
       "doc": " Clamp embedded-source manifest slices to the ecosystem max; excess returns to post-creator entries.",
       "attributes": [],
       "visibility": "Package",
@@ -3979,8 +5114,8 @@
       ]
     },
     "derive_monetization_status_from_manifest": {
-      "source_index": 130,
-      "index": 130,
+      "source_index": 152,
+      "index": 152,
       "doc": " Monetization is enabled when the manifest routes any share to an embedded source asset.",
       "attributes": [],
       "visibility": "Package",
@@ -4025,8 +5160,8 @@
       ]
     },
     "composition_analysis_matches_assets": {
-      "source_index": 131,
-      "index": 131,
+      "source_index": 153,
+      "index": 153,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4077,8 +5212,8 @@
       ]
     },
     "composition_analysis_is_current": {
-      "source_index": 132,
-      "index": 132,
+      "source_index": 154,
+      "index": 154,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4129,8 +5264,8 @@
       ]
     },
     "manifest_bps_total": {
-      "source_index": 133,
-      "index": 133,
+      "source_index": 155,
+      "index": 155,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4142,8 +5277,8 @@
       ]
     },
     "manifest_entries": {
-      "source_index": 134,
-      "index": 134,
+      "source_index": 156,
+      "index": 156,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4190,8 +5325,8 @@
       ]
     },
     "manifest_entry_beneficiary": {
-      "source_index": 135,
-      "index": 135,
+      "source_index": 157,
+      "index": 157,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4222,8 +5357,8 @@
       ]
     },
     "manifest_entry_share_bps": {
-      "source_index": 136,
-      "index": 136,
+      "source_index": 158,
+      "index": 158,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4254,8 +5389,8 @@
       ]
     },
     "manifest_entry_payout_mode": {
-      "source_index": 137,
-      "index": 137,
+      "source_index": 159,
+      "index": 159,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4286,8 +5421,8 @@
       ]
     },
     "manifest_entry_source_asset_id": {
-      "source_index": 138,
-      "index": 138,
+      "source_index": 160,
+      "index": 160,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4341,8 +5476,8 @@
       ]
     },
     "resolved_policy_permits_usage": {
-      "source_index": 139,
-      "index": 139,
+      "source_index": 161,
+      "index": 161,
       "doc": " Whether resolved graph policy permits the usage class (no overlay when policy absent).",
       "attributes": [],
       "visibility": "Package",
@@ -4377,8 +5512,8 @@
       ]
     },
     "new_manifest_entry": {
-      "source_index": 140,
-      "index": 140,
+      "source_index": 162,
+      "index": 162,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4412,8 +5547,8 @@
       ]
     },
     "new_revenue_manifest": {
-      "source_index": 141,
-      "index": 141,
+      "source_index": 163,
+      "index": 163,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4450,8 +5585,8 @@
       ]
     },
     "manifest_has_escrow_payout": {
-      "source_index": 142,
-      "index": 142,
+      "source_index": 164,
+      "index": 164,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4486,8 +5621,8 @@
       ]
     },
     "manifest_uses_escrow_redirect": {
-      "source_index": 143,
-      "index": 143,
+      "source_index": 165,
+      "index": 165,
       "doc": " True when any manifest entry routes through escrow (ignores payment amount rounding).",
       "attributes": [],
       "visibility": "Package",
@@ -4518,8 +5653,8 @@
       ]
     },
     "manifest_redirect_beneficiary": {
-      "source_index": 144,
-      "index": 144,
+      "source_index": 166,
+      "index": 166,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4568,8 +5703,8 @@
       ]
     },
     "manifest_redirect_percentage": {
-      "source_index": 145,
-      "index": 145,
+      "source_index": 167,
+      "index": 167,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4618,8 +5753,8 @@
       ]
     },
     "new_composition_badge_snapshot": {
-      "source_index": 146,
-      "index": 146,
+      "source_index": 168,
+      "index": 168,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4713,8 +5848,8 @@
       ]
     },
     "emit_post_composition_analyzed": {
-      "source_index": 147,
-      "index": 147,
+      "source_index": 169,
+      "index": 169,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4734,6 +5869,14 @@
           "type_": "u8"
         },
         {
+          "name": "contains_derivatives",
+          "type_": "bool"
+        },
+        {
+          "name": "contains_unresolved_assets",
+          "type_": "bool"
+        },
+        {
           "name": "timestamp",
           "type_": "u64"
         }
@@ -4741,8 +5884,8 @@
       "return_": []
     },
     "assert_oracle": {
-      "source_index": 148,
-      "index": 148,
+      "source_index": 170,
+      "index": 170,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4775,8 +5918,8 @@
       "return_": []
     },
     "max_composition_assets": {
-      "source_index": 149,
-      "index": 149,
+      "source_index": 171,
+      "index": 171,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -4788,8 +5931,8 @@
       ]
     },
     "default_compose_policy_fields": {
-      "source_index": 150,
-      "index": 150,
+      "source_index": 172,
+      "index": 172,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4846,8 +5989,8 @@
       ]
     },
     "default_graph_fields": {
-      "source_index": 151,
-      "index": 151,
+      "source_index": 173,
+      "index": 173,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4950,8 +6093,8 @@
       ]
     },
     "create_derivative_asset": {
-      "source_index": 152,
-      "index": 152,
+      "source_index": 174,
+      "index": 174,
       "doc": " Mint a derived work with empty ancestry. Parent edges added via `add_derivative_parent_edge`.",
       "attributes": [],
       "visibility": "Public",
@@ -5012,8 +6155,8 @@
       "return_": []
     },
     "add_derivative_parent_edge": {
-      "source_index": 153,
-      "index": 153,
+      "source_index": 175,
+      "index": 175,
       "doc": " Add one parent edge under an active exercised license. Royalties derived from pinned template.",
       "attributes": [],
       "visibility": "Public",
@@ -5156,8 +6299,8 @@
       "return_": []
     },
     "update_asset_licenses": {
-      "source_index": 154,
-      "index": 154,
+      "source_index": 176,
+      "index": 176,
       "doc": " Rights controller: publish or replace standing license offers on this asset.",
       "attributes": [],
       "visibility": "Package",
@@ -5237,8 +6380,8 @@
       "return_": []
     },
     "disable_asset_license": {
-      "source_index": 155,
-      "index": 155,
+      "source_index": 177,
+      "index": 177,
       "doc": " Disable one license offer — stops new instances only; existing agreements unchanged.",
       "attributes": [],
       "visibility": "Package",
@@ -5320,8 +6463,8 @@
       "return_": []
     },
     "ancestry_hash_from_ids": {
-      "source_index": 156,
-      "index": 156,
+      "source_index": 178,
+      "index": 178,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5356,8 +6499,8 @@
       ]
     },
     "media_asset_identity_from_pending": {
-      "source_index": 157,
-      "index": 157,
+      "source_index": 179,
+      "index": 179,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5397,8 +6540,8 @@
       ]
     },
     "bootstrap_parent_policy_snapshot": {
-      "source_index": 158,
-      "index": 158,
+      "source_index": 180,
+      "index": 180,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5463,8 +6606,8 @@
       ]
     },
     "edge_obligation": {
-      "source_index": 159,
-      "index": 159,
+      "source_index": 181,
+      "index": 181,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5538,8 +6681,8 @@
       ]
     },
     "build_lineage_commitment": {
-      "source_index": 160,
-      "index": 160,
+      "source_index": 182,
+      "index": 182,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5583,8 +6726,8 @@
       ]
     },
     "materialize_resolved_policy_from_accumulator": {
-      "source_index": 161,
-      "index": 161,
+      "source_index": 183,
+      "index": 183,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5648,8 +6791,8 @@
       "return_": []
     },
     "mint_shared_media_asset_from_pending": {
-      "source_index": 162,
-      "index": 162,
+      "source_index": 184,
+      "index": 184,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5777,8 +6920,8 @@
       ]
     },
     "create_pending_derivative_asset": {
-      "source_index": 163,
-      "index": 163,
+      "source_index": 185,
+      "index": 185,
       "doc": " Owned staging object for multi-parent derivative construction.",
       "attributes": [],
       "visibility": "Public",
@@ -5839,8 +6982,8 @@
       "return_": []
     },
     "add_derivative_parent_edge_to_pending": {
-      "source_index": 164,
-      "index": 164,
+      "source_index": 186,
+      "index": 186,
       "doc": " Add one parent edge to a pending derivative (Phase 2 graph construction).",
       "attributes": [],
       "visibility": "Public",
@@ -5983,8 +7126,8 @@
       "return_": []
     },
     "add_derivative_parent_edge_to_pending_inner": {
-      "source_index": 165,
-      "index": 165,
+      "source_index": 187,
+      "index": 187,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6127,8 +7270,8 @@
       "return_": []
     },
     "finalize_derivative_asset": {
-      "source_index": 166,
-      "index": 166,
+      "source_index": 188,
+      "index": 188,
       "doc": " Finalize a derivative pending asset (requires >= 1 parent edge). Graph only — no resolved policy.",
       "attributes": [],
       "visibility": "Public",
@@ -6188,8 +7331,8 @@
       "return_": []
     },
     "finalize_derivative_asset_inner": {
-      "source_index": 167,
-      "index": 167,
+      "source_index": 189,
+      "index": 189,
       "doc": " Package helper returning the minted shared child asset id.",
       "attributes": [],
       "visibility": "Package",
@@ -6260,8 +7403,8 @@
       ]
     },
     "pending_derivative_creator": {
-      "source_index": 168,
-      "index": 168,
+      "source_index": 190,
+      "index": 190,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -6292,8 +7435,8 @@
       ]
     },
     "pending_derivative_id": {
-      "source_index": 169,
-      "index": 169,
+      "source_index": 191,
+      "index": 191,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -6332,157 +7475,9 @@
         }
       ]
     },
-    "add_derivative_parent_edge_to_pending_oracle": {
-      "source_index": 170,
-      "index": 170,
-      "doc": " Oracle-gated parent edge add for Phase 5 discovery finalize.",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "pending",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "media_asset"
-                  },
-                  "name": "PendingDerivativeAsset",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "parent",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "media_asset"
-                  },
-                  "name": "MediaAsset",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "license_instance",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "license_template"
-                  },
-                  "name": "LicenseInstance",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "template_version",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "license_template"
-                  },
-                  "name": "LicenseTemplateVersion",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "relationship_type",
-          "type_": "u8"
-        },
-        {
-          "name": "evidence_commitment",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "option"
-              },
-              "name": "Option",
-              "type_arguments": [
-                {
-                  "phantom": false,
-                  "argument": {
-                    "vector": "u8"
-                  }
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "oracle",
-          "type_": "address"
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
     "finalize_pending_as_original": {
-      "source_index": 171,
-      "index": 171,
+      "source_index": 192,
+      "index": 192,
       "doc": " Finalize a pending asset as an original/root work (requires zero parent edges).",
       "attributes": [],
       "visibility": "Public",
@@ -6542,8 +7537,8 @@
       "return_": []
     },
     "materialize_initial_resolved_policy": {
-      "source_index": 172,
-      "index": 172,
+      "source_index": 193,
+      "index": 193,
       "doc": " Phase 3 — first-time policy materialization from persisted compose_inputs.",
       "attributes": [],
       "visibility": "Public",
@@ -6608,8 +7603,8 @@
       "return_": []
     },
     "begin_policy_refresh": {
-      "source_index": 173,
-      "index": 173,
+      "source_index": 194,
+      "index": 194,
       "doc": " Phase 3 — begin multi-parent policy refresh staging.",
       "attributes": [],
       "visibility": "Public",
@@ -6685,8 +7680,8 @@
       ]
     },
     "merge_parent_into_policy_refresh": {
-      "source_index": 174,
-      "index": 174,
+      "source_index": 195,
+      "index": 195,
       "doc": " Phase 3 — merge one parent into refresh staging by relationship_id.",
       "attributes": [],
       "visibility": "Public",
@@ -6791,8 +7786,8 @@
       "return_": []
     },
     "finalize_policy_refresh": {
-      "source_index": 175,
-      "index": 175,
+      "source_index": 196,
+      "index": 196,
       "doc": " Phase 3 — commit refresh staging onto the target asset.",
       "attributes": [],
       "visibility": "Public",
@@ -6870,8 +7865,8 @@
       "return_": []
     },
     "resolved_policy_version": {
-      "source_index": 176,
-      "index": 176,
+      "source_index": 197,
+      "index": 197,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -8428,8 +9423,182 @@
         }
       }
     },
-    "MediaAssetRightsDisputeState": {
+    "RightsResolutionTarget": {
       "index": 20,
+      "doc": " Bound at dispute submit. Kind 0 stores `beneficiary_address = @0x0` because the legacy\n submit ABI only carries the commitment; implement rebuilds the wallet target from claims.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "target_kind": {
+            "index": 0,
+            "doc": null,
+            "type_": "u8"
+          },
+          "beneficiary_address": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "vault_id": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
+          },
+          "username": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "identity_source": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "u8"
+                  }
+                ]
+              }
+            }
+          },
+          "identity_hash": {
+            "index": 5,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "vector": "u8"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "RightsResolutionBundle": {
+      "index": 21,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "claims": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "vector": {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "Claim",
+                  "type_arguments": []
+                }
+              }
+            }
+          },
+          "usage_grants": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "vector": {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "media_asset"
+                  },
+                  "name": "UsageGrant",
+                  "type_arguments": []
+                }
+              }
+            }
+          },
+          "target": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "social_contracts",
+                  "name": "media_asset"
+                },
+                "name": "RightsResolutionTarget",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "MediaAssetRightsDisputeState": {
+      "index": 22,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8509,12 +9678,26 @@
                 }
               }
             }
+          },
+          "target": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "social_contracts",
+                  "name": "media_asset"
+                },
+                "name": "RightsResolutionTarget",
+                "type_arguments": []
+              }
+            }
           }
         }
       }
     },
     "ClaimsBundle": {
-      "index": 21,
+      "index": 23,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8561,7 +9744,7 @@
       }
     },
     "MediaAssetEconomicsUpdatedEvent": {
-      "index": 22,
+      "index": 24,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8591,8 +9774,22 @@
             "doc": null,
             "type_": "u64"
           },
-          "timestamp": {
+          "beneficiaries": {
             "index": 2,
+            "doc": null,
+            "type_": {
+              "vector": "address"
+            }
+          },
+          "share_bps": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "vector": "u64"
+            }
+          },
+          "timestamp": {
+            "index": 4,
             "doc": null,
             "type_": "u64"
           }
@@ -8600,7 +9797,7 @@
       }
     },
     "PostCompositionAnalyzedEvent": {
-      "index": 23,
+      "index": 25,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8626,8 +9823,18 @@
             "doc": null,
             "type_": "u8"
           },
-          "timestamp": {
+          "contains_derivatives": {
             "index": 3,
+            "doc": null,
+            "type_": "bool"
+          },
+          "contains_unresolved_assets": {
+            "index": 4,
+            "doc": null,
+            "type_": "bool"
+          },
+          "timestamp": {
+            "index": 5,
             "doc": null,
             "type_": "u64"
           }
@@ -8635,7 +9842,7 @@
       }
     },
     "MediaResolutionRequest": {
-      "index": 24,
+      "index": 26,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8697,7 +9904,7 @@
       }
     },
     "MediaAssetLicenseOfferDisabledEvent": {
-      "index": 25,
+      "index": 27,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8755,7 +9962,7 @@
       }
     },
     "PendingDerivativeAsset": {
-      "index": 26,
+      "index": 28,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8855,7 +10062,7 @@
       }
     },
     "PendingPolicyRefresh": {
-      "index": 27,
+      "index": 29,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -8938,7 +10145,7 @@
       }
     },
     "DerivativeRelationshipAddedEvent": {
-      "index": 28,
+      "index": 30,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -9029,7 +10236,7 @@
       }
     },
     "AncestryUpdatedEvent": {
-      "index": 29,
+      "index": 31,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -9091,7 +10298,7 @@
       }
     },
     "DerivativeAssetFinalizedEvent": {
-      "index": 30,
+      "index": 32,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -9221,7 +10428,7 @@
       }
     },
     "OriginalAssetFinalizedEvent": {
-      "index": 31,
+      "index": 33,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -9283,7 +10490,7 @@
       }
     },
     "ResolvedPolicyUpdatedEvent": {
-      "index": 32,
+      "index": 34,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -9356,7 +10563,7 @@
       }
     },
     "ResolvedObligationRecordedEvent": {
-      "index": 33,
+      "index": 35,
       "doc": null,
       "attributes": [],
       "abilities": [

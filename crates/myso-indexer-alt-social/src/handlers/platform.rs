@@ -609,9 +609,10 @@ fn process_ecosystem_badge_ledger_selected_event(
     }])
 }
 
-fn normalize_dao_fields(
-    ev: &PlatformCreatedEvent,
-) -> (
+/// (wants_dao_governance, governance_registry_id, delegate_count, delegate_term_epochs,
+/// max_votes_per_user, proposal_submission_cost, quadratic_base_cost, quorum_votes,
+/// voting_period_epochs)
+type DaoFields = (
     bool,
     Option<String>,
     Option<i64>,
@@ -621,7 +622,9 @@ fn normalize_dao_fields(
     Option<i64>,
     Option<i64>,
     Option<i64>,
-) {
+);
+
+fn normalize_dao_fields(ev: &PlatformCreatedEvent) -> DaoFields {
     let explicit_dao = ev.wants_dao_governance.unwrap_or(false);
     let has_governance_registry = ev.governance_registry_id.is_some();
     let has_dao_fields = ev.delegate_count.is_some()
@@ -736,7 +739,7 @@ fn process_platform_created_event(
     };
 
     let mut rows = vec![
-        SocialEventRow::Platform(platform),
+        SocialEventRow::Platform(Box::new(platform)),
         SocialEventRow::PlatformModerator(moderator),
     ];
     for permission_type in ALL_MODERATOR_EXTENSION_PERMISSIONS {

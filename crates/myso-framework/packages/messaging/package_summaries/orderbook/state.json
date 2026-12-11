@@ -3,15 +3,11 @@
     "address": "orderbook",
     "name": "state"
   },
-  "doc": " State module represents the current state of the pool. It maintains all\n the accounts, history, and governance information. It also processes all\n the transactions and updates the state accordingly.",
+  "doc": " State module represents the current state of the pool. It maintains all\n the accounts, history, and fee parameters. It also processes all the\n transactions and updates the state accordingly.",
   "immediate_dependencies": [
     {
       "address": "myso",
       "name": "event"
-    },
-    {
-      "address": "myso",
-      "name": "myso"
     },
     {
       "address": "myso",
@@ -32,10 +28,6 @@
     {
       "address": "orderbook",
       "name": "account"
-    },
-    {
-      "address": "orderbook",
-      "name": "balance_manager"
     },
     {
       "address": "orderbook",
@@ -63,10 +55,6 @@
     },
     {
       "address": "orderbook",
-      "name": "math"
-    },
-    {
-      "address": "orderbook",
       "name": "myso_price"
     },
     {
@@ -84,10 +72,6 @@
     {
       "address": "std",
       "name": "option"
-    },
-    {
-      "address": "std",
-      "name": "type_name"
     }
   ],
   "attributes": [],
@@ -144,7 +128,7 @@
     "process_create": {
       "source_index": 1,
       "index": 1,
-      "doc": " Up until this point, an OrderInfo object has been created and potentially\n filled. The OrderInfo object contains all of the necessary information to\n update the state of the pool. This includes the volumes for the taker and\n potentially multiple makers.\n First, fills are iterated and processed, updating the appropriate user's\n volumes. Funds are settled for those makers. Then, the taker's trading fee\n is calculated and the taker's volumes are updated. Finally, the taker's\n balances are settled.",
+      "doc": " Up until this point, an OrderInfo object has been created and potentially\n filled. The OrderInfo object contains all of the necessary information to\n update the state of the pool. This includes the volumes for the taker and\n potentially multiple makers.\n Fills are processed first, settling funds for those makers. Then the taker's\n fee is charged and each filled maker is credited its share of that fee on its\n own fill. Finally, the taker's balances are settled.\n Also returns the fees not credited to makers; the pool pays them to the\n ecosystem wallet in the same transaction.",
       "attributes": [],
       "visibility": "Package",
       "entry": false,
@@ -237,6 +221,16 @@
         }
       ],
       "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "orderbook",
+              "name": "balances"
+            },
+            "name": "Balances",
+            "type_arguments": []
+          }
+        },
         {
           "Datatype": {
             "module": {
@@ -553,10 +547,10 @@
         }
       ]
     },
-    "process_stake": {
+    "set_next_taker_fee": {
       "source_index": 5,
       "index": 5,
-      "doc": " Process stake transaction. Add stake to account and update governance.",
+      "doc": " Schedule the taker fee for the next epoch.",
       "attributes": [],
       "visibility": "Package",
       "entry": false,
@@ -582,213 +576,6 @@
         },
         {
           "name": "pool_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "balance_manager_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "new_stake",
-          "type_": "u64"
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "orderbook",
-              "name": "balances"
-            },
-            "name": "Balances",
-            "type_arguments": []
-          }
-        },
-        {
-          "Datatype": {
-            "module": {
-              "address": "orderbook",
-              "name": "balances"
-            },
-            "name": "Balances",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "process_unstake": {
-      "source_index": 6,
-      "index": 6,
-      "doc": " Process unstake transaction.\n Remove stake from account and update governance.",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "state"
-                  },
-                  "name": "State",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "pool_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "balance_manager_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "orderbook",
-              "name": "balances"
-            },
-            "name": "Balances",
-            "type_arguments": []
-          }
-        },
-        {
-          "Datatype": {
-            "module": {
-              "address": "orderbook",
-              "name": "balances"
-            },
-            "name": "Balances",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "process_proposal": {
-      "source_index": 7,
-      "index": 7,
-      "doc": " Process proposal transaction. Add proposal to governance and update account.",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "state"
-                  },
-                  "name": "State",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "pool_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "balance_manager_id",
           "type_": {
             "Datatype": {
               "module": {
@@ -805,14 +592,6 @@
           "type_": "u64"
         },
         {
-          "name": "maker_fee",
-          "type_": "u64"
-        },
-        {
-          "name": "stake_required",
-          "type_": "u64"
-        },
-        {
           "name": "ctx",
           "type_": {
             "Reference": [
@@ -833,10 +612,10 @@
       ],
       "return_": []
     },
-    "process_vote": {
-      "source_index": 8,
-      "index": 8,
-      "doc": " Process vote transaction. Update account voted proposal and governance.",
+    "set_next_maker_rebate_share": {
+      "source_index": 6,
+      "index": 6,
+      "doc": " Schedule the maker rebate share for the next epoch.",
       "attributes": [],
       "visibility": "Package",
       "entry": false,
@@ -874,30 +653,8 @@
           }
         },
         {
-          "name": "balance_manager_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "proposal_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
+          "name": "maker_rebate_share",
+          "type_": "u64"
         },
         {
           "name": "ctx",
@@ -920,118 +677,9 @@
       ],
       "return_": []
     },
-    "process_claim_rebates": {
-      "source_index": 9,
-      "index": 9,
-      "doc": " Process claim rebates transaction.\n Update account rebates and settle balances.",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "state"
-                  },
-                  "name": "State",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "pool_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "orderbook",
-              "name": "balances"
-            },
-            "name": "Balances",
-            "type_arguments": []
-          }
-        },
-        {
-          "Datatype": {
-            "module": {
-              "address": "orderbook",
-              "name": "balances"
-            },
-            "name": "Balances",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
     "governance": {
-      "source_index": 10,
-      "index": 10,
+      "source_index": 7,
+      "index": 7,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1075,73 +723,9 @@
         }
       ]
     },
-    "governance_mut": {
-      "source_index": 11,
-      "index": 11,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "state"
-                  },
-                  "name": "State",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Reference": [
-            true,
-            {
-              "Datatype": {
-                "module": {
-                  "address": "orderbook",
-                  "name": "governance"
-                },
-                "name": "Governance",
-                "type_arguments": []
-              }
-            }
-          ]
-        }
-      ]
-    },
     "account_exists": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 8,
+      "index": 8,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1185,8 +769,8 @@
       ]
     },
     "account": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 9,
+      "index": 9,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1243,55 +827,9 @@
         }
       ]
     },
-    "history_mut": {
-      "source_index": 14,
-      "index": 14,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "state"
-                  },
-                  "name": "State",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Reference": [
-            true,
-            {
-              "Datatype": {
-                "module": {
-                  "address": "orderbook",
-                  "name": "history"
-                },
-                "name": "History",
-                "type_arguments": []
-              }
-            }
-          ]
-        }
-      ]
-    },
     "history": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 10,
+      "index": 10,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1335,10 +873,71 @@
         }
       ]
     },
+    "refresh": {
+      "source_index": 11,
+      "index": 11,
+      "doc": " Roll fee parameters and history into the current epoch.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "state"
+                  },
+                  "name": "State",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "process_fills": {
-      "source_index": 16,
-      "index": 16,
-      "doc": " Process fills for all makers. Update maker accounts and history.",
+      "source_index": 12,
+      "index": 12,
+      "doc": " Process fills for all makers. Update maker accounts and history.\n Returns the maker fees collected on these fills (0 under current fee rules).",
       "attributes": [],
       "visibility": "Private",
       "entry": false,
@@ -1401,12 +1000,84 @@
           }
         }
       ],
-      "return_": []
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "orderbook",
+              "name": "balances"
+            },
+            "name": "Balances",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "credit_maker_rebates": {
+      "source_index": 13,
+      "index": 13,
+      "doc": " Credit each filled maker its share of the taker fee charged on its own fill.\n The credit sits in the maker's settled balance, withdrawn with its trade proceeds.\n Returns the total credited.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "state"
+                  },
+                  "name": "State",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fills",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "vector": {
+                  "Datatype": {
+                    "module": {
+                      "address": "orderbook",
+                      "name": "fill"
+                    },
+                    "name": "Fill",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "orderbook",
+              "name": "balances"
+            },
+            "name": "Balances",
+            "type_arguments": []
+          }
+        }
+      ]
     },
     "update_account": {
-      "source_index": 17,
-      "index": 17,
-      "doc": " If account doesn't exist, create it. Update account volumes and rebates.",
+      "source_index": 14,
+      "index": 14,
+      "doc": " If account doesn't exist, create it. Roll its volumes into the current epoch.",
       "attributes": [],
       "visibility": "Private",
       "entry": false,
@@ -1549,350 +1220,8 @@
         }
       }
     },
-    "StakeEvent": {
-      "index": 1,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "pool_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "balance_manager_id": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "epoch": {
-            "index": 2,
-            "doc": null,
-            "type_": "u64"
-          },
-          "amount": {
-            "index": 3,
-            "doc": null,
-            "type_": "u64"
-          },
-          "stake": {
-            "index": 4,
-            "doc": null,
-            "type_": "bool"
-          }
-        }
-      }
-    },
-    "ProposalEvent": {
-      "index": 2,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "pool_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "balance_manager_id": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "epoch": {
-            "index": 2,
-            "doc": null,
-            "type_": "u64"
-          },
-          "taker_fee": {
-            "index": 3,
-            "doc": null,
-            "type_": "u64"
-          },
-          "maker_fee": {
-            "index": 4,
-            "doc": null,
-            "type_": "u64"
-          },
-          "stake_required": {
-            "index": 5,
-            "doc": null,
-            "type_": "u64"
-          }
-        }
-      }
-    },
-    "VoteEvent": {
-      "index": 3,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "pool_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "balance_manager_id": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "epoch": {
-            "index": 2,
-            "doc": null,
-            "type_": "u64"
-          },
-          "from_proposal_id": {
-            "index": 3,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "option"
-                },
-                "name": "Option",
-                "type_arguments": [
-                  {
-                    "phantom": false,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "myso",
-                          "name": "object"
-                        },
-                        "name": "ID",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "to_proposal_id": {
-            "index": 4,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "stake": {
-            "index": 5,
-            "doc": null,
-            "type_": "u64"
-          }
-        }
-      }
-    },
-    "RebateEventV2": {
-      "index": 4,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "pool_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "balance_manager_id": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "epoch": {
-            "index": 2,
-            "doc": null,
-            "type_": "u64"
-          },
-          "claim_amount": {
-            "index": 3,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "orderbook",
-                  "name": "balances"
-                },
-                "name": "Balances",
-                "type_arguments": []
-              }
-            }
-          }
-        }
-      }
-    },
-    "RebateEvent": {
-      "index": 5,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "allow",
-            [
-              {
-                "Name": "unused_field"
-              }
-            ]
-          ]
-        }
-      ],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "pool_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "balance_manager_id": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "epoch": {
-            "index": 2,
-            "doc": null,
-            "type_": "u64"
-          },
-          "claim_amount": {
-            "index": 3,
-            "doc": null,
-            "type_": "u64"
-          }
-        }
-      }
-    },
     "TakerFeePenaltyApplied": {
-      "index": 6,
+      "index": 1,
       "doc": null,
       "attributes": [],
       "abilities": [

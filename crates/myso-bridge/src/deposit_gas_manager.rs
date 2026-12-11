@@ -277,6 +277,6 @@ mod tests {
     fn test_gas_constants() {
         assert_eq!(MIN_MYS_GAS_BALANCE, 10_000_000u64);
         assert_eq!(MYS_GAS_FUND_AMOUNT, 20_000_000u64);
-        assert!(MYS_GAS_FUND_AMOUNT > MIN_MYS_GAS_BALANCE);
+        const { assert!(MYS_GAS_FUND_AMOUNT > MIN_MYS_GAS_BALANCE) };
     }
 }

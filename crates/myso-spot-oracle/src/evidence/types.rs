@@ -124,7 +124,7 @@ mod tests {
             raw_response: None,
             signature: None,
         };
-        let h1 = compute_bundle_hash(&[record.clone()]);
+        let h1 = compute_bundle_hash(std::slice::from_ref(&record));
         let h2 = compute_bundle_hash(&[record]);
         assert_eq!(h1, h2);
     }

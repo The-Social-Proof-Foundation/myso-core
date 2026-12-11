@@ -70,7 +70,7 @@
     "share_initial": {
       "source_index": 1,
       "index": 1,
-      "doc": " Shares the genesis `Version` singleton. Called from `messaging::init` so Version\n is always created alongside `MessagingNamespace`.",
+      "doc": " Shares the genesis `Version` singleton. Called from `messaging::create_genesis_objects`\n so Version is created alongside `MessagingNamespace`.",
       "attributes": [],
       "visibility": "Package",
       "entry": false,

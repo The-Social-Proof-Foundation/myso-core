@@ -1183,9 +1183,57 @@
         }
       ]
     },
-    "to_order": {
+    "debit_received_fee": {
       "source_index": 30,
       "index": 30,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "settled",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "balances"
+                  },
+                  "name": "Balances",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "balances"
+                  },
+                  "name": "Balances",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "to_order": {
+      "source_index": 31,
+      "index": 31,
       "doc": " `OrderInfo` is converted to an `Order` before being injected into the order book.\n This is done to save space in the order book. Order contains the minimum\n information required to match orders.",
       "attributes": [],
       "visibility": "Package",
@@ -1225,8 +1273,8 @@
       ]
     },
     "validate_inputs": {
-      "source_index": 31,
-      "index": 31,
+      "source_index": 32,
+      "index": 32,
       "doc": " Validates that the initial order created meets the pool requirements.",
       "attributes": [],
       "visibility": "Package",
@@ -1271,8 +1319,8 @@
       "return_": []
     },
     "assert_execution": {
-      "source_index": 32,
-      "index": 32,
+      "source_index": 33,
+      "index": 33,
       "doc": " Assert order types after partial fill against the order book.",
       "attributes": [],
       "visibility": "Package",
@@ -1303,8 +1351,8 @@
       ]
     },
     "remaining_quantity": {
-      "source_index": 33,
-      "index": 33,
+      "source_index": 34,
+      "index": 34,
       "doc": " Returns the remaining quantity for the order.",
       "attributes": [],
       "visibility": "Package",
@@ -1335,8 +1383,8 @@
       ]
     },
     "can_match": {
-      "source_index": 34,
-      "index": 34,
+      "source_index": 35,
+      "index": 35,
       "doc": " Returns true if two opposite orders are overlapping in price.",
       "attributes": [],
       "visibility": "Package",
@@ -1385,8 +1433,8 @@
       ]
     },
     "match_maker": {
-      "source_index": 35,
-      "index": 35,
+      "source_index": 36,
+      "index": 36,
       "doc": " Matches an `OrderInfo` with an `Order` from the book. Appends a `Fill` to fills.\n If the book order is expired, the `Fill` will have the expired flag set to true.\n Funds for the match or an expired order are returned to the maker as settled.",
       "attributes": [],
       "visibility": "Package",
@@ -1439,8 +1487,8 @@
       ]
     },
     "emit_orders_filled": {
-      "source_index": 36,
-      "index": 36,
+      "source_index": 37,
+      "index": 37,
       "doc": " Emit all fills for this order in a vector of `OrderFilled` events.\n To avoid DOS attacks, 100 fills are emitted at a time. Up to 10,000\n fills can be emitted in a single call.",
       "attributes": [],
       "visibility": "Package",
@@ -1473,36 +1521,6 @@
       "return_": []
     },
     "emit_order_placed": {
-      "source_index": 37,
-      "index": 37,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "order_info"
-                  },
-                  "name": "OrderInfo",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "emit_order_info": {
       "source_index": 38,
       "index": 38,
       "doc": null,
@@ -1532,9 +1550,39 @@
       ],
       "return_": []
     },
-    "emit_order_fully_filled_if_filled": {
+    "emit_order_info": {
       "source_index": 39,
       "index": 39,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "order_info"
+                  },
+                  "name": "OrderInfo",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "emit_order_fully_filled_if_filled": {
+      "source_index": 40,
+      "index": 40,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1567,8 +1615,8 @@
       "return_": []
     },
     "emit_order_fully_filled": {
-      "source_index": 40,
-      "index": 40,
+      "source_index": 41,
+      "index": 41,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1630,36 +1678,6 @@
       "return_": []
     },
     "set_fill_limit_reached": {
-      "source_index": 41,
-      "index": 41,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "order_info"
-                  },
-                  "name": "OrderInfo",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "set_order_inserted": {
       "source_index": 42,
       "index": 42,
       "doc": null,
@@ -1689,9 +1707,39 @@
       ],
       "return_": []
     },
-    "order_filled_from_fill": {
+    "set_order_inserted": {
       "source_index": 43,
       "index": 43,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "order_info"
+                  },
+                  "name": "OrderInfo",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "order_filled_from_fill": {
+      "source_index": 44,
+      "index": 44,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1753,8 +1801,8 @@
       ]
     },
     "order_expired_from_fill": {
-      "source_index": 44,
-      "index": 44,
+      "source_index": 45,
+      "index": 45,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1816,8 +1864,8 @@
       ]
     },
     "emit_order_canceled_maker_from_fill": {
-      "source_index": 45,
-      "index": 45,
+      "source_index": 46,
+      "index": 46,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2110,28 +2158,43 @@
             "doc": null,
             "type_": "bool"
           },
-          "maker_fee": {
+          "taker_fee_asset": {
             "index": 9,
             "doc": null,
+            "type_": "u8"
+          },
+          "maker_rebate": {
+            "index": 10,
+            "doc": " Part of `taker_fee` credited to the maker in the same transaction.",
             "type_": "u64"
           },
-          "maker_fee_is_myso": {
-            "index": 10,
-            "doc": null,
-            "type_": "bool"
-          },
-          "base_quantity": {
+          "maker_fee": {
             "index": 11,
             "doc": null,
             "type_": "u64"
           },
-          "quote_quantity": {
+          "maker_fee_is_myso": {
             "index": 12,
+            "doc": null,
+            "type_": "bool"
+          },
+          "maker_fee_asset": {
+            "index": 13,
+            "doc": null,
+            "type_": "u8"
+          },
+          "base_quantity": {
+            "index": 14,
+            "doc": null,
+            "type_": "u64"
+          },
+          "quote_quantity": {
+            "index": 15,
             "doc": null,
             "type_": "u64"
           },
           "maker_balance_manager_id": {
-            "index": 13,
+            "index": 16,
             "doc": null,
             "type_": {
               "Datatype": {
@@ -2145,7 +2208,7 @@
             }
           },
           "taker_balance_manager_id": {
-            "index": 14,
+            "index": 17,
             "doc": null,
             "type_": {
               "Datatype": {
@@ -2159,7 +2222,7 @@
             }
           },
           "timestamp": {
-            "index": 15,
+            "index": 18,
             "doc": null,
             "type_": "u64"
           }
@@ -2246,6 +2309,11 @@
             "index": 9,
             "doc": null,
             "type_": "u64"
+          },
+          "fee_is_myso": {
+            "index": 10,
+            "doc": null,
+            "type_": "bool"
           }
         }
       }

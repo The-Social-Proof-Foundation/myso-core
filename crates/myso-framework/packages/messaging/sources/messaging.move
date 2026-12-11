@@ -156,6 +156,19 @@ public struct MessagingNamespace has key {
 
 /// Emitted when a sub-agent creates a messaging group via [`create_agent_group`].
 /// Indexed by the messaging-stack relayer (not the social indexer) for conversation listing.
+/// Group name changes, for off-chain discovery indexes.
+public struct GroupNameUpdated has copy, drop {
+    group_id: ID,
+    name: String,
+}
+
+/// Metadata data-map changes (`rules`, avatar, pins, ...); `value` is none on removal.
+public struct GroupDataUpdated has copy, drop {
+    group_id: ID,
+    key: String,
+    value: Option<String>,
+}
+
 public struct AgentGroupCreated has copy, drop {
     group_id: ID,
     creator_actor: address,
@@ -1050,6 +1063,7 @@ public fun set_group_name(
     assert!(group.has_permission<Messaging, MetadataAdmin>(ctx.sender()), ENotPermitted);
     let m = group_manager::borrow_metadata_mut<Messaging>(group_manager, group);
     m.set_name(name);
+    event::emit(GroupNameUpdated { group_id: object::id(group), name });
 }
 
 /// Inserts a key-value pair into the group's metadata data map.
@@ -1069,6 +1083,7 @@ public fun insert_group_data(
     assert!(group.has_permission<Messaging, MetadataAdmin>(ctx.sender()), ENotPermitted);
     let m = group_manager::borrow_metadata_mut<Messaging>(group_manager, group);
     m.insert_data(key, value);
+    event::emit(GroupDataUpdated { group_id: object::id(group), key, value: option::some(value) });
 }
 
 /// Removes a key-value pair from the group's metadata data map.
@@ -1087,7 +1102,13 @@ public fun remove_group_data(
 ): (String, String) {
     assert!(group.has_permission<Messaging, MetadataAdmin>(ctx.sender()), ENotPermitted);
     let m = group_manager::borrow_metadata_mut<Messaging>(group_manager, group);
-    m.remove_data(key)
+    let (removed_key, removed_value) = m.remove_data(key);
+    event::emit(GroupDataUpdated {
+        group_id: object::id(group),
+        key: removed_key,
+        value: option::none(),
+    });
+    (removed_key, removed_value)
 }
 
 // === Message log (paid MYSO escrow only) ===

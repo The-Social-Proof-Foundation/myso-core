@@ -29,10 +29,10 @@ module social_contracts::post_sub_agent_tests {
 
     const ADMIN: address = @0xAD;
     const AUTHOR: address = @0x1;
-    const AGENT_ADDR: address = @0xA11CE;
-    const PLACEHOLDER_AGENT: address = @0xBEEF;
-    const AGENT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-    const PLACEHOLDER_PUBKEY: vector<u8> = x"0303030303030303030303030303030303030303030303030303030303030303";
+    fun agent_addr(): address { memory_test_helpers::mldsa_addr(1) }
+    fun placeholder_agent(): address { memory_test_helpers::mldsa_addr(3) }
+    fun agent_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
+    fun placeholder_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(3) }
     const WRONG_PLATFORM: address = @0xDEAD;
 
     fun setup(scenario: &mut test_scenario::Scenario) {
@@ -148,8 +148,8 @@ module social_contracts::post_sub_agent_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                PLACEHOLDER_PUBKEY,
-                PLACEHOLDER_AGENT,
+                placeholder_pubkey(),
+                placeholder_agent(),
                 string::utf8(b"placeholder"),
                 memory::class_delegated_ai(),
                 0,
@@ -204,7 +204,7 @@ module social_contracts::post_sub_agent_tests {
             &memory_config,
             &mut memory_account,
             &mut org,
-            AGENT_PUBKEY,
+            agent_pubkey(),
             derived,
             string::utf8(b"post-agent"),
             memory::class_delegated_ai(),
@@ -309,7 +309,7 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 memory::cap_post_publish(),
                 0,
                 option::none(),
@@ -317,14 +317,14 @@ module social_contracts::post_sub_agent_tests {
             );
         };
 
-        publish_post(&mut scenario, AGENT_ADDR);
+        publish_post(&mut scenario, agent_addr());
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let post = test_scenario::take_shared<Post>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
-            assert!(post::actor_address(&post) == AGENT_ADDR, 0);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
+            assert!(post::actor_address(&post) == agent_addr(), 0);
             assert!(option::is_some(&post::sub_agent_id(&post)), 1);
             assert!(*option::borrow(&post::sub_agent_id(&post)) == memory::agent_object_id(&agent), 2);
             assert!(post::action_identity_class(&post) == memory::class_delegated_ai(), 3);
@@ -351,7 +351,7 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 0,
                 0,
                 option::none(),
@@ -359,7 +359,7 @@ module social_contracts::post_sub_agent_tests {
             );
         };
 
-        publish_post(&mut scenario, AGENT_ADDR);
+        publish_post(&mut scenario, agent_addr());
         test_scenario::end(scenario);
     }
 
@@ -378,7 +378,7 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 memory::cap_post_publish(),
                 memory::cap_post_publish(),
                 option::none(),
@@ -386,7 +386,7 @@ module social_contracts::post_sub_agent_tests {
             );
         };
 
-        publish_post(&mut scenario, AGENT_ADDR);
+        publish_post(&mut scenario, agent_addr());
         test_scenario::end(scenario);
     }
 
@@ -405,7 +405,7 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 memory::cap_post_publish(),
                 0,
                 option::none(),
@@ -413,7 +413,7 @@ module social_contracts::post_sub_agent_tests {
             );
         };
 
-        publish_post(&mut scenario, AGENT_ADDR);
+        publish_post(&mut scenario, agent_addr());
         test_scenario::end(scenario);
     }
 
@@ -452,7 +452,7 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 memory::cap_post_publish() | memory::cap_comment() | memory::cap_react(),
                 0,
                 option::none(),
@@ -462,7 +462,7 @@ module social_contracts::post_sub_agent_tests {
 
         publish_post(&mut scenario, AUTHOR);
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let registry = test_scenario::take_shared<UsernameRegistry>(&scenario);
@@ -515,10 +515,10 @@ module social_contracts::post_sub_agent_tests {
             test_scenario::return_shared(memory_config);
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let comment = test_scenario::take_shared<Comment>(&scenario);
-            assert!(post::comment_actor_address(&comment) == AGENT_ADDR, 0);
+            assert!(post::comment_actor_address(&comment) == agent_addr(), 0);
             assert!(option::is_some(&post::comment_sub_agent_id(&comment)), 1);
             test_scenario::return_shared(comment);
         };
@@ -539,16 +539,16 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 memory::cap_post_publish() | memory::cap_react(),
                 0,
                 option::none(),
                 option::none(),
             );
         };
-        publish_post(&mut scenario, AGENT_ADDR);
+        publish_post(&mut scenario, agent_addr());
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let registry = test_scenario::take_shared<UsernameRegistry>(&scenario);
             let platform_registry = test_scenario::take_shared<PlatformRegistry>(&scenario);
@@ -630,7 +630,7 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 memory::cap_post_publish(),
                 0,
                 option::none(),
@@ -640,7 +640,7 @@ module social_contracts::post_sub_agent_tests {
 
         publish_post(&mut scenario, AUTHOR);
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let registry = test_scenario::take_shared<UsernameRegistry>(&scenario);
@@ -698,7 +698,7 @@ module social_contracts::post_sub_agent_tests {
         {
             register_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 memory::cap_post_publish(),
                 0,
                 option::some(50),
@@ -709,10 +709,10 @@ module social_contracts::post_sub_agent_tests {
         test_scenario::next_tx(&mut scenario, AUTHOR);
         {
             let tip_coin = coin::mint_for_testing<MYSO>(1_000, test_scenario::ctx(&mut scenario));
-            transfer::public_transfer(tip_coin, AGENT_ADDR);
+            transfer::public_transfer(tip_coin, agent_addr());
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
 
             let clock = test_scenario::take_shared<Clock>(&scenario);
@@ -729,7 +729,7 @@ module social_contracts::post_sub_agent_tests {
             );
             test_scenario::return_shared(post);
             test_scenario::return_shared(memory_account);
-            transfer::public_transfer(tip_coin, AGENT_ADDR);
+            transfer::public_transfer(tip_coin, agent_addr());
 
             test_scenario::return_shared(clock);
         };

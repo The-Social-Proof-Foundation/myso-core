@@ -12,9 +12,8 @@ use myso_indexer_alt_social_reader::{
 use crate::api::scalars::date_time::DateTime;
 use crate::api::types::governance::Proposal;
 use crate::api::types::media_asset_enums::{
-    DerivativeRelationshipType, MediaAssetKind,
-    MediaAssetMediaType, MediaAssetOriginalityStatus, MediaAssetProvenanceStatus,
-    PostCompositionStatus, PostMonetizationStatus,
+    DerivativeRelationshipType, MediaAssetKind, MediaAssetMediaType, MediaAssetOriginalityStatus,
+    MediaAssetProvenanceStatus, PostCompositionStatus, PostMonetizationStatus,
 };
 
 use crate::api::scalars::json::Json;
@@ -185,7 +184,10 @@ impl MediaAsset {
     }
 
     /// License offers the licensor has disabled; any offer not listed is still available.
-    async fn disabled_license_offers(&self, ctx: &Context<'_>) -> Option<Vec<DisabledLicenseOffer>> {
+    async fn disabled_license_offers(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Option<Vec<DisabledLicenseOffer>> {
         let reader_opt = ctx
             .data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()?;
         let reader = reader_opt.as_ref().as_ref()?;
@@ -193,7 +195,11 @@ impl MediaAsset {
             .list_disabled_license_offers(&self.inner.media_asset_id)
             .await
             .ok()
-            .map(|rows| rows.into_iter().map(|inner| DisabledLicenseOffer { inner }).collect())
+            .map(|rows| {
+                rows.into_iter()
+                    .map(|inner| DisabledLicenseOffer { inner })
+                    .collect()
+            })
     }
 
     async fn resolved_policy(&self, ctx: &Context<'_>) -> Option<ResolvedPolicy> {

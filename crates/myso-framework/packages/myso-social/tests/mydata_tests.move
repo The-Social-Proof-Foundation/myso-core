@@ -38,10 +38,10 @@ module social_contracts::mydata_tests {
     const CREATOR: address = @0xA1;
     const BUYER: address = @0xB2;
     const ANOTHER_USER: address = @0xC3;
-    const AGENT_ADDR: address = @0xA11CE;
-    const PLACEHOLDER_AGENT: address = @0xBEEF;
-    const AGENT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-    const PLACEHOLDER_PUBKEY: vector<u8> = x"0303030303030303030303030303030303030303030303030303030303030303";
+    fun agent_addr(): address { memory_test_helpers::mldsa_addr(1) }
+    fun placeholder_agent(): address { memory_test_helpers::mldsa_addr(3) }
+    fun agent_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
+    fun placeholder_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(3) }
 
     fun finish_purchase_payment(payment: Coin<myso::myso::MYSO>, recipient: address) {
         if (coin::value(&payment) > 0) {
@@ -74,8 +74,8 @@ module social_contracts::mydata_tests {
             &memory_config,
             &mut memory_account,
             &mut org,
-            PLACEHOLDER_PUBKEY,
-            PLACEHOLDER_AGENT,
+            placeholder_pubkey(),
+            placeholder_agent(),
             string::utf8(b"placeholder"),
             memory::class_delegated_ai(),
             0,
@@ -111,7 +111,7 @@ module social_contracts::mydata_tests {
             &memory_config,
             &mut memory_account,
             &mut org,
-            AGENT_PUBKEY,
+            agent_pubkey(),
             derived,
             string::utf8(label),
             memory::class_delegated_ai(),
@@ -1201,14 +1201,14 @@ module social_contracts::mydata_tests {
         {
             register_mydata_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 b"mydata-agent",
                 social_contracts::memory::cap_mydata_read(),
                 option::none(),
             );
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let block_list = test_scenario::take_shared<BlockListRegistry>(&scenario);
@@ -1251,14 +1251,14 @@ module social_contracts::mydata_tests {
         {
             register_mydata_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 b"no-cap",
                 0,
                 option::none(),
             );
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let block_list = test_scenario::take_shared<BlockListRegistry>(&scenario);
@@ -1301,7 +1301,7 @@ module social_contracts::mydata_tests {
         {
             register_mydata_agent(
                 &mut scenario,
-                AGENT_ADDR,
+                agent_addr(),
                 b"buyer-agent",
                 0,
                 option::some(50),
@@ -1311,10 +1311,10 @@ module social_contracts::mydata_tests {
         test_scenario::next_tx(&mut scenario, CREATOR);
         {
             let payment = coin::mint_for_testing<myso::myso::MYSO>(100, test_scenario::ctx(&mut scenario));
-            transfer::public_transfer(payment, AGENT_ADDR);
+            transfer::public_transfer(payment, agent_addr());
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let config = test_scenario::take_shared<MyDataConfig>(&scenario);
@@ -1336,7 +1336,7 @@ module social_contracts::mydata_tests {
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
-            finish_purchase_payment(payment, AGENT_ADDR);
+            finish_purchase_payment(payment, agent_addr());
             test_scenario::return_shared(treasury);
             test_scenario::return_shared(config);
             test_scenario::return_shared(block_list);
@@ -1359,17 +1359,17 @@ module social_contracts::mydata_tests {
         test_scenario::next_tx(&mut scenario, CREATOR);
         memory_test_helpers::create_default_org_in_tx(&mut scenario);
         test_scenario::next_tx(&mut scenario, CREATOR);
-        register_mydata_agent(&mut scenario, AGENT_ADDR, b"bounded-buyer", memory::cap_mydata_read(), option::none());
+        register_mydata_agent(&mut scenario, agent_addr(), b"bounded-buyer", memory::cap_mydata_read(), option::none());
         test_scenario::next_tx(&mut scenario, CREATOR);
         {
             let config = test_scenario::take_shared<MyDataConfig>(&scenario);
             let mut data = test_scenario::take_shared<MyData>(&scenario);
             let mut account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let mut agent = take_agent(&scenario, &account, AGENT_ADDR);
+            let mut agent = take_agent(&scenario, &account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
-            mydata::grant_access(&config, &mut data, AGENT_ADDR, 0, option::none(), &clock, test_scenario::ctx(&mut scenario));
-            mydata::bind_bounded_buyer_for_testing(&mut data, AGENT_ADDR, object::id(&account), option::some(object::id(&agent)));
-            assert!(mydata::has_access(&data, AGENT_ADDR, &clock), 0);
+            mydata::grant_access(&config, &mut data, agent_addr(), 0, option::none(), &clock, test_scenario::ctx(&mut scenario));
+            mydata::bind_bounded_buyer_for_testing(&mut data, agent_addr(), object::id(&account), option::some(object::id(&agent)));
+            assert!(mydata::has_access(&data, agent_addr(), &clock), 0);
             if (deactivate) memory::deactivate_sub_agent(&mut account, &mut agent, &clock, test_scenario::ctx(&mut scenario));
             test_scenario::return_shared(config);
             test_scenario::return_shared(data);
@@ -1377,7 +1377,7 @@ module social_contracts::mydata_tests {
             test_scenario::return_shared(agent);
             test_scenario::return_shared(clock);
         };
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let account = test_scenario::take_shared<MemoryAccount>(&scenario);
@@ -1437,6 +1437,146 @@ module social_contracts::mydata_tests {
     #[test]
     #[expected_failure(abort_code = 15, location = social_contracts::memory)]
     fun bound_paid_deactivated_agent_cannot_request_key() { check_bound_paid_agent_access(true); }
+
+    // === Graph publication proofs ===
+
+    const GRAPH_SELLER_TAG: u8 = 0x5e;
+    /// 3309 bytes: the size of an ML-DSA-65 signature.
+    const GRAPH_SIGNATURE: vector<u8> = x"111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111";
+    const MANIFEST_HASH: vector<u8> = x"abababababababababababababababababababababababababababababababab";
+    const OTHER_MANIFEST_HASH: vector<u8> = x"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd";
+
+    fun graph_seller(): address { memory_test_helpers::mldsa_addr(GRAPH_SELLER_TAG) }
+
+    /// A graph listing owned by the ML-DSA-65 seller agent.
+    fun graph_listing_scenario(): test_scenario::Scenario {
+        let mut scenario = test_scenario::begin(CREATOR);
+        init_test_environment(&mut scenario);
+        create_test_mydata_as(
+            &mut scenario,
+            graph_seller(),
+            string::utf8(b"application/vnd.mysocial.knowledge-graph+json;version=1"),
+        );
+        scenario
+    }
+
+    fun set_graph_proof_as(scenario: &mut test_scenario::Scenario, sender: address, key_tag: u8) {
+        test_scenario::next_tx(scenario, sender);
+        let mut data = test_scenario::take_shared<MyData>(scenario);
+        mydata::set_graph_publication_proof(
+            &mut data,
+            MANIFEST_HASH,
+            memory_test_helpers::mldsa_pk(key_tag),
+            GRAPH_SIGNATURE,
+            test_scenario::ctx(scenario),
+        );
+        test_scenario::return_shared(data);
+    }
+
+    fun graph_signature_digest(scenario: &mut test_scenario::Scenario, manifest_hash: vector<u8>): vector<u8> {
+        test_scenario::next_tx(scenario, BUYER);
+        let data = test_scenario::take_shared<MyData>(scenario);
+        let digest = mydata::graph_publication_signature_digest_for_testing(&data, manifest_hash);
+        test_scenario::return_shared(data);
+        digest
+    }
+
+    #[test]
+    fun a_graph_seller_proof_is_stored_and_its_digest_recorded_at_purchase() {
+        let mut scenario = graph_listing_scenario();
+        set_graph_proof_as(&mut scenario, graph_seller(), GRAPH_SELLER_TAG);
+        let digest = graph_signature_digest(&mut scenario, MANIFEST_HASH);
+        assert!(digest == std::hash::sha2_256(GRAPH_SIGNATURE), 0);
+
+        test_scenario::next_tx(&mut scenario, BUYER);
+        {
+            let data = test_scenario::take_shared<MyData>(&scenario);
+            let proof = option::destroy_some(mydata::graph_publication_proof(&data));
+            assert!(mydata::graph_publication_proof_manifest_hash(&proof) == MANIFEST_HASH, 1);
+            assert!(mydata::graph_publication_proof_public_key(&proof) == memory_test_helpers::mldsa_pk(GRAPH_SELLER_TAG), 2);
+            assert!(mydata::graph_publication_proof_signature(&proof) == GRAPH_SIGNATURE, 3);
+            test_scenario::return_shared(data);
+        };
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 1, location = social_contracts::mydata)]
+    fun a_graph_proof_must_use_the_sellers_key() {
+        let mut scenario = graph_listing_scenario();
+        set_graph_proof_as(&mut scenario, graph_seller(), GRAPH_SELLER_TAG + 1);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 1, location = social_contracts::mydata)]
+    fun only_the_seller_can_set_a_graph_proof() {
+        let mut scenario = graph_listing_scenario();
+        set_graph_proof_as(&mut scenario, BUYER, GRAPH_SELLER_TAG);
+        test_scenario::end(scenario);
+    }
+
+    fun create_graph_listing_with_proof(scenario: &mut test_scenario::Scenario, key_tag: u8) {
+        test_scenario::next_tx(scenario, graph_seller());
+        let config = test_scenario::take_shared<MyDataConfig>(scenario);
+        let mut registry = test_scenario::take_shared<MyDataRegistry>(scenario);
+        let clock = test_scenario::take_shared<Clock>(scenario);
+        mydata::create_and_share_marketplace_one_time_graph_mydata(
+            &config,
+            &mut registry,
+            string::utf8(b"application/vnd.mysocial.graph-manifest+json;version=1"),
+            vector[string::utf8(b"graph")],
+            option::none<address>(),
+            1000,
+            b"encrypted_graph",
+            b"graph_encryption_id",
+            100,
+            MANIFEST_HASH,
+            memory_test_helpers::mldsa_pk(key_tag),
+            GRAPH_SIGNATURE,
+            &clock,
+            test_scenario::ctx(scenario),
+        );
+        test_scenario::return_shared(config);
+        test_scenario::return_shared(registry);
+        test_scenario::return_shared(clock);
+    }
+
+    #[test]
+    fun a_graph_listing_is_created_with_its_seller_proof() {
+        let mut scenario = test_scenario::begin(CREATOR);
+        init_test_environment(&mut scenario);
+        create_graph_listing_with_proof(&mut scenario, GRAPH_SELLER_TAG);
+        let digest = graph_signature_digest(&mut scenario, MANIFEST_HASH);
+        assert!(digest == std::hash::sha2_256(GRAPH_SIGNATURE), 0);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 1, location = social_contracts::mydata)]
+    fun a_graph_listing_cannot_be_created_with_another_key() {
+        let mut scenario = test_scenario::begin(CREATOR);
+        init_test_environment(&mut scenario);
+        create_graph_listing_with_proof(&mut scenario, GRAPH_SELLER_TAG + 1);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 19, location = social_contracts::mydata)]
+    fun a_graph_purchase_needs_a_seller_proof() {
+        let mut scenario = graph_listing_scenario();
+        graph_signature_digest(&mut scenario, MANIFEST_HASH);
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 19, location = social_contracts::mydata)]
+    fun a_graph_purchase_needs_the_proof_for_its_manifest() {
+        let mut scenario = graph_listing_scenario();
+        set_graph_proof_as(&mut scenario, graph_seller(), GRAPH_SELLER_TAG);
+        graph_signature_digest(&mut scenario, OTHER_MANIFEST_HASH);
+        test_scenario::end(scenario);
+    }
 
     // Helper functions
     
@@ -1545,7 +1685,11 @@ module social_contracts::mydata_tests {
     }
 
     fun create_test_mydata_with_type(scenario: &mut test_scenario::Scenario, media_type: string::String) {
-        test_scenario::next_tx(scenario, CREATOR);
+        create_test_mydata_as(scenario, CREATOR, media_type);
+    }
+
+    fun create_test_mydata_as(scenario: &mut test_scenario::Scenario, sender: address, media_type: string::String) {
+        test_scenario::next_tx(scenario, sender);
         {
             let config = test_scenario::take_shared<MyDataConfig>(scenario);
             let mut registry = test_scenario::take_shared<MyDataRegistry>(scenario);

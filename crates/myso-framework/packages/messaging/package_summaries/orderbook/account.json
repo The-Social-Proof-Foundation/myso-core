@@ -7,10 +7,6 @@
   "immediate_dependencies": [
     {
       "address": "myso",
-      "name": "object"
-    },
-    {
-      "address": "myso",
       "name": "tx_context"
     },
     {
@@ -24,10 +20,6 @@
     {
       "address": "orderbook",
       "name": "fill"
-    },
-    {
-      "address": "std",
-      "name": "option"
     }
   ],
   "attributes": [],
@@ -174,7 +166,7 @@
         "u128"
       ]
     },
-    "active_stake": {
+    "epoch": {
       "source_index": 4,
       "index": 4,
       "doc": null,
@@ -206,128 +198,9 @@
         "u64"
       ]
     },
-    "inactive_stake": {
+    "settled_balances": {
       "source_index": 5,
       "index": 5,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64"
-      ]
-    },
-    "created_proposal": {
-      "source_index": 6,
-      "index": 6,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "bool"
-      ]
-    },
-    "voted_proposal": {
-      "source_index": 7,
-      "index": 7,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "myso",
-                      "name": "object"
-                    },
-                    "name": "ID",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "settled_balances": {
-      "source_index": 8,
-      "index": 8,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -367,8 +240,8 @@
       ]
     },
     "empty": {
-      "source_index": 9,
-      "index": 9,
+      "source_index": 6,
+      "index": 6,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -408,9 +281,9 @@
       ]
     },
     "update": {
-      "source_index": 10,
-      "index": 10,
-      "doc": " Update the account data for the new epoch.\n Returns the previous epoch, maker volume, and active stake.",
+      "source_index": 7,
+      "index": 7,
+      "doc": " Reset the per-epoch volumes when the epoch changes.",
       "attributes": [],
       "visibility": "Package",
       "entry": false,
@@ -453,15 +326,11 @@
           }
         }
       ],
-      "return_": [
-        "u64",
-        "u128",
-        "u64"
-      ]
+      "return_": []
     },
     "process_maker_fill": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 8,
+      "index": 8,
       "doc": " Given a fill, update the account balances and volumes as the maker.",
       "attributes": [],
       "visibility": "Package",
@@ -508,8 +377,8 @@
       "return_": []
     },
     "add_taker_volume": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 9,
+      "index": 9,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -541,125 +410,9 @@
       ],
       "return_": []
     },
-    "set_voted_proposal": {
-      "source_index": 13,
-      "index": 13,
-      "doc": " Set the voted proposal for the account and return the\n previous proposal.",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "proposal",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "option"
-              },
-              "name": "Option",
-              "type_arguments": [
-                {
-                  "phantom": false,
-                  "argument": {
-                    "Datatype": {
-                      "module": {
-                        "address": "myso",
-                        "name": "object"
-                      },
-                      "name": "ID",
-                      "type_arguments": []
-                    }
-                  }
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "myso",
-                      "name": "object"
-                    },
-                    "name": "ID",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "set_created_proposal": {
-      "source_index": 14,
-      "index": 14,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "created",
-          "type_": "bool"
-        }
-      ],
-      "return_": []
-    },
     "add_settled_balances": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 10,
+      "index": 10,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -700,9 +453,52 @@
       ],
       "return_": []
     },
+    "debit_received_fee": {
+      "source_index": 11,
+      "index": 11,
+      "doc": " Remove a received-asset trading fee from a maker credit. The fee must be smaller than the output.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "account"
+                  },
+                  "name": "Account",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "orderbook",
+                "name": "balances"
+              },
+              "name": "Balances",
+              "type_arguments": []
+            }
+          }
+        }
+      ],
+      "return_": []
+    },
     "add_owed_balances": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 12,
+      "index": 12,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -744,8 +540,8 @@
       "return_": []
     },
     "settle": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 13,
+      "index": 13,
       "doc": " Settle the account balances. Returns the settled and\n owed balances by this account. Vault uses these values\n to perform any necessary transfers.",
       "attributes": [],
       "visibility": "Package",
@@ -794,93 +590,9 @@
         }
       ]
     },
-    "add_rebates": {
-      "source_index": 18,
-      "index": 18,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "rebates",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "orderbook",
-                "name": "balances"
-              },
-              "name": "Balances",
-              "type_arguments": []
-            }
-          }
-        }
-      ],
-      "return_": []
-    },
-    "claim_rebates": {
-      "source_index": 19,
-      "index": 19,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "orderbook",
-              "name": "balances"
-            },
-            "name": "Balances",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
     "add_order": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 14,
+      "index": 14,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -913,8 +625,8 @@
       "return_": []
     },
     "remove_order": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 15,
+      "index": 15,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -942,73 +654,6 @@
         {
           "name": "order_id",
           "type_": "u128"
-        }
-      ],
-      "return_": []
-    },
-    "add_stake": {
-      "source_index": 22,
-      "index": 22,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "stake",
-          "type_": "u64"
-        }
-      ],
-      "return_": [
-        "u64",
-        "u64"
-      ]
-    },
-    "remove_stake": {
-      "source_index": 23,
-      "index": 23,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "account"
-                  },
-                  "name": "Account",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
         }
       ],
       "return_": []
@@ -1062,65 +707,8 @@
             "doc": null,
             "type_": "u128"
           },
-          "active_stake": {
-            "index": 4,
-            "doc": null,
-            "type_": "u64"
-          },
-          "inactive_stake": {
-            "index": 5,
-            "doc": null,
-            "type_": "u64"
-          },
-          "created_proposal": {
-            "index": 6,
-            "doc": null,
-            "type_": "bool"
-          },
-          "voted_proposal": {
-            "index": 7,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "std",
-                  "name": "option"
-                },
-                "name": "Option",
-                "type_arguments": [
-                  {
-                    "phantom": false,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "myso",
-                          "name": "object"
-                        },
-                        "name": "ID",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "unclaimed_rebates": {
-            "index": 8,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "orderbook",
-                  "name": "balances"
-                },
-                "name": "Balances",
-                "type_arguments": []
-              }
-            }
-          },
           "settled_balances": {
-            "index": 9,
+            "index": 4,
             "doc": null,
             "type_": {
               "Datatype": {
@@ -1134,7 +722,7 @@
             }
           },
           "owed_balances": {
-            "index": 10,
+            "index": 5,
             "doc": null,
             "type_": {
               "Datatype": {

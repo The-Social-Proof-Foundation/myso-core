@@ -207,14 +207,14 @@ impl Post {
     async fn composition_status(&self) -> Option<PostCompositionStatus> {
         self.inner
             .composition_status
-            .map(|v| PostCompositionStatus::from(v))
+            .map(PostCompositionStatus::from)
     }
 
     /// Monetization eligibility status (0=none, 1=pending, 2=enabled, 3=restricted).
     async fn monetization_status(&self) -> Option<PostMonetizationStatus> {
         self.inner
             .monetization_status
-            .map(|v| PostMonetizationStatus::from(v))
+            .map(PostMonetizationStatus::from)
     }
 
     /// Canonical MediaAsset object ids referenced by this post.
@@ -1091,7 +1091,6 @@ impl ReactionSummary {
             .principal_owner
             .as_deref()
             .and_then(|s| MySoAddress::from_str(s).ok())
-            .map(Into::into)
     }
 
     async fn sub_agent_id(&self) -> Option<&str> {

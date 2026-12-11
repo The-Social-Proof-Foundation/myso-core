@@ -94,15 +94,15 @@ pub fn resolve_post_access(
     subscription_min_tier_level: Option<i64>,
     mydata_id: Option<&str>,
 ) -> ResolvedPostAccess {
-    if let Some(tag) = post_access_kind {
-        if let Some(kind) = parse_post_access_kind_tag(tag) {
-            return build_post_access(
-                kind,
-                subscription_service_id,
-                subscription_min_tier_level,
-                mydata_id,
-            );
-        }
+    if let Some(tag) = post_access_kind
+        && let Some(kind) = parse_post_access_kind_tag(tag)
+    {
+        return build_post_access(
+            kind,
+            subscription_service_id,
+            subscription_min_tier_level,
+            mydata_id,
+        );
     }
 
     if requires_subscription == Some(true) || subscription_service_id.is_some() {
@@ -126,10 +126,10 @@ pub fn resolve_mydata_access_configuration_kind(
     one_time_price: Option<i64>,
     subscription_price: Option<i64>,
 ) -> MyDataAccessConfigurationKind {
-    if let Some(tag) = access_configuration_kind {
-        if let Some(kind) = parse_mydata_access_configuration_kind_tag(tag) {
-            return kind;
-        }
+    if let Some(tag) = access_configuration_kind
+        && let Some(kind) = parse_mydata_access_configuration_kind_tag(tag)
+    {
+        return kind;
     }
 
     if one_time_price.is_some() {

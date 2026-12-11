@@ -33,11 +33,11 @@ module social_contracts::memory_org_sharing_tests {
 
     const ADMIN: address = @0xAD;
     const USER1: address = @0x1;
-    const ROOT_AGENT: address = @0xA200;
-    const MEMBER_AGENT: address = @0xA201;
+    fun root_agent(): address { memory_test_helpers::mldsa_addr(1) }
+    fun member_agent(): address { memory_test_helpers::mldsa_addr(2) }
     const STAFF_HUMAN: address = @0x5AFF;
-    const ROOT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-    const MEMBER_PUBKEY: vector<u8> = x"0202020202020202020202020202020202020202020202020202020202020202";
+    fun root_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
+    fun member_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(2) }
 
     fun init_env(scenario: &mut test_scenario::Scenario) {
         test_scenario::next_tx(scenario, ADMIN);
@@ -144,8 +144,8 @@ module social_contracts::memory_org_sharing_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                ROOT_PUBKEY,
-                ROOT_AGENT,
+                root_pubkey(),
+                root_agent(),
                 string::utf8(b"root"),
                 memory::class_delegated_ai(),
                 0,
@@ -167,19 +167,19 @@ module social_contracts::memory_org_sharing_tests {
     }
 
     fun register_member_agent_via_root(scenario: &mut test_scenario::Scenario, org_id: ID) {
-        test_scenario::next_tx(scenario, ROOT_AGENT);
+        test_scenario::next_tx(scenario, root_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(scenario);
             let _org = test_scenario::take_shared_by_id<AgenticOrganization>(scenario, org_id);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(scenario);
-            let parent = take_agent(scenario, &memory_account, ROOT_AGENT);
+            let parent = take_agent(scenario, &memory_account, root_agent());
             let clock = test_scenario::take_shared<Clock>(scenario);
             memory::register_sub_agent_delegated(
                 &memory_config,
                 &mut memory_account,
                 &parent,
-                MEMBER_PUBKEY,
-                MEMBER_AGENT,
+                member_pubkey(),
+                member_agent(),
                 string::utf8(b"member"),
                 memory::class_delegated_ai(),
                 0,
@@ -263,25 +263,25 @@ module social_contracts::memory_org_sharing_tests {
                 &memory_account,
                 &org,
                 &mut group,
-                ROOT_AGENT,
+                root_agent(),
                 memory::org_perm_memory_read() | memory::org_perm_memory_write(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
-            assert!(memory::has_org_permission<OrgMemoryReader>(&org, &group, ROOT_AGENT), 0);
-            assert!(memory::has_org_permission<OrgMemoryWriter>(&org, &group, ROOT_AGENT), 1);
+            assert!(memory::has_org_permission<OrgMemoryReader>(&org, &group, root_agent()), 0);
+            assert!(memory::has_org_permission<OrgMemoryWriter>(&org, &group, root_agent()), 1);
 
             memory::revoke_org_memory_permission(
                 &memory_account,
                 &org,
                 &mut group,
-                ROOT_AGENT,
+                root_agent(),
                 memory::org_perm_memory_write(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
-            assert!(memory::has_org_permission<OrgMemoryReader>(&org, &group, ROOT_AGENT), 2);
-            assert!(!memory::has_org_permission<OrgMemoryWriter>(&org, &group, ROOT_AGENT), 3);
+            assert!(memory::has_org_permission<OrgMemoryReader>(&org, &group, root_agent()), 2);
+            assert!(!memory::has_org_permission<OrgMemoryWriter>(&org, &group, root_agent()), 3);
 
             test_scenario::return_shared(group);
             test_scenario::return_shared(org);
@@ -307,7 +307,7 @@ module social_contracts::memory_org_sharing_tests {
             let mut group = take_group(&scenario, &org);
             permissioned_group::grant_permission<MemorySharePackage, ExtensionPermissionsAdmin>(
                 &mut group,
-                ROOT_AGENT,
+                root_agent(),
                 test_scenario::ctx(&mut scenario),
             );
             test_scenario::return_shared(group);
@@ -315,7 +315,7 @@ module social_contracts::memory_org_sharing_tests {
         };
 
         // Root agent grants org memory read to the member agent — no human tx.
-        test_scenario::next_tx(&mut scenario, ROOT_AGENT);
+        test_scenario::next_tx(&mut scenario, root_agent());
         {
             let org = test_scenario::take_shared_by_id<AgenticOrganization>(&scenario, org_id);
             let mut group = take_group(&scenario, &org);
@@ -326,12 +326,12 @@ module social_contracts::memory_org_sharing_tests {
                 &memory_account,
                 &org,
                 &mut group,
-                MEMBER_AGENT,
+                member_agent(),
                 memory::org_perm_memory_read(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
-            assert!(memory::has_org_permission<OrgMemoryReader>(&org, &group, MEMBER_AGENT), 0);
+            assert!(memory::has_org_permission<OrgMemoryReader>(&org, &group, member_agent()), 0);
 
             test_scenario::return_shared(group);
             test_scenario::return_shared(org);
@@ -351,7 +351,7 @@ module social_contracts::memory_org_sharing_tests {
         register_root_agent_for_org(&mut scenario, org_id);
 
         // Root agent has no ExtensionPermissionsAdmin — grant must abort.
-        test_scenario::next_tx(&mut scenario, ROOT_AGENT);
+        test_scenario::next_tx(&mut scenario, root_agent());
         {
             let org = test_scenario::take_shared_by_id<AgenticOrganization>(&scenario, org_id);
             let mut group = take_group(&scenario, &org);
@@ -362,7 +362,7 @@ module social_contracts::memory_org_sharing_tests {
                 &memory_account,
                 &org,
                 &mut group,
-                MEMBER_AGENT,
+                member_agent(),
                 memory::org_perm_memory_read(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
@@ -465,7 +465,7 @@ module social_contracts::memory_org_sharing_tests {
                 &memory_account,
                 &org_b,
                 &mut group_b,
-                ROOT_AGENT,
+                root_agent(),
                 memory::org_perm_memory_read(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
@@ -499,7 +499,7 @@ module social_contracts::memory_org_sharing_tests {
                 &memory_account,
                 &org,
                 &mut group,
-                ROOT_AGENT,
+                root_agent(),
                 memory::org_perm_memory_read(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
@@ -535,7 +535,7 @@ module social_contracts::memory_org_sharing_tests {
         };
 
         // Reader path (org agent holding OrgMemoryReader).
-        test_scenario::next_tx(&mut scenario, ROOT_AGENT);
+        test_scenario::next_tx(&mut scenario, root_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let org = test_scenario::take_shared_by_id<AgenticOrganization>(&scenario, org_id);
@@ -573,7 +573,7 @@ module social_contracts::memory_org_sharing_tests {
         register_root_agent_for_org(&mut scenario, org_id);
 
         // Root agent has no OrgMemoryReader grant — key release must abort.
-        test_scenario::next_tx(&mut scenario, ROOT_AGENT);
+        test_scenario::next_tx(&mut scenario, root_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let org = test_scenario::take_shared_by_id<AgenticOrganization>(&scenario, org_id);

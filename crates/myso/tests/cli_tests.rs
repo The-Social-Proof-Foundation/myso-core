@@ -2545,9 +2545,10 @@ async fn test_new_address_mldsa65_signs_transfer() -> Result<(), anyhow::Error> 
     let coin = objects[0];
     let context = &mut test_cluster.wallet;
 
-    let new_address = MySoClientCommands::try_parse_from(["myso client", "new-address", "mldsa65"])?
-        .execute(context)
-        .await?;
+    let new_address =
+        MySoClientCommands::try_parse_from(["myso client", "new-address", "mldsa65"])?
+            .execute(context)
+            .await?;
     let MySoClientCommandResult::NewAddress(new_address) = new_address else {
         panic!("NewAddress test failed");
     };

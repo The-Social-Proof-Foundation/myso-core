@@ -443,10 +443,10 @@ async fn graphql(
     }
 
     // Request-scoped social DataLoader batches ProfileSummary SPT/badge enrichment (holdings N+1).
-    if let Some(Extension(reader)) = social_reader {
-        if let Some(social) = reader.as_ref() {
-            request = request.data(Arc::new(social.as_data_loader()));
-        }
+    if let Some(Extension(reader)) = social_reader
+        && let Some(social) = reader.as_ref()
+    {
+        request = request.data(Arc::new(social.as_data_loader()));
     }
 
     schema.execute(request).await.into()

@@ -644,7 +644,7 @@ fn process_post_created_event(
         enable_spt: ev.enable_spt,
         spt_id: ev.spt_id,
         platform_id: ev.platform_id,
-        permissions: ev.permissions.map(|p| i16::from(p)),
+        permissions: ev.permissions.map(i16::from),
         sub_agent_id: ev.sub_agent_id.or(sub_agent_id),
         action_identity_class: ev
             .action_identity_class
@@ -660,7 +660,7 @@ fn process_post_created_event(
         post_mydata::enrich_post_from_mydata_id(&mut post, &mydata_id, mydata_snapshots);
     }
     let mut out = vec![
-        SocialEventRow::Post(post),
+        SocialEventRow::Post(Box::new(post)),
         SocialEventRow::ProfilePostCountIncrement {
             owner_address: ev.owner.clone(),
         },

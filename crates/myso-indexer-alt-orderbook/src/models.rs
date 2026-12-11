@@ -740,8 +740,8 @@ pub mod orderbook_margin {
     }
 }
 
-// MYSO module
-pub mod myso {
+// MySo framework package (0x2)
+pub mod myso_framework {
     pub mod myso {
         use crate::models::MoveStruct;
         use move_core_types::account_address::AccountAddress;
@@ -750,11 +750,11 @@ pub mod myso {
         type Address = AccountAddress;
 
         #[derive(Debug, Clone, Serialize, Deserialize)]
-        pub struct MYSO {
+        pub struct Myso {
             pub id: Address,
         }
 
-        impl MoveStruct for MYSO {
+        impl MoveStruct for Myso {
             const MODULE: &'static str = "myso";
             const NAME: &'static str = "MYSO";
         }

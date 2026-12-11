@@ -132,7 +132,7 @@ impl MarketStatus {
         }
     }
 
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
             "post_created" => Some(Self::PostCreated),
             "pending_review" => Some(Self::PendingReview),

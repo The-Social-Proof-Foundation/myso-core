@@ -1,5 +1,5 @@
 use crate::handlers::{is_orderbook_tx, warn_local_orderbook_tx_missing_events};
-use crate::models::myso::myso::MYSO;
+use crate::models::myso_framework::myso::Myso;
 use crate::models::orderbook::pool::PoolCreated as PoolCreatedEvent;
 use crate::traits::MoveStruct;
 use crate::OrderbookEnv;
@@ -47,11 +47,11 @@ impl Processor for PoolCreatedHandler {
             let digest = tx.transaction.digest();
 
             for (index, ev) in events.data.iter().enumerate() {
-                if !PoolCreatedEvent::<MYSO, MYSO>::matches_event_type(&ev.type_, self.env) {
+                if !PoolCreatedEvent::<Myso, Myso>::matches_event_type(&ev.type_, self.env) {
                     continue;
                 }
 
-                let event: PoolCreatedEvent<MYSO, MYSO> = bcs::from_bytes(&ev.contents)?;
+                let event: PoolCreatedEvent<Myso, Myso> = bcs::from_bytes(&ev.contents)?;
                 let data = PoolCreated {
                     digest: digest.to_string(),
                     event_digest: format!("{digest}{index}"),

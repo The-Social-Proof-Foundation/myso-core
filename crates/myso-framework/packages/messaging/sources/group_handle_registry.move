@@ -5,6 +5,7 @@
 module messaging::group_handle_registry;
 
 use myso::derived_object;
+use myso::event;
 use myso::table::{Self, Table};
 use std::string::{Self, String};
 
@@ -23,6 +24,19 @@ public struct GroupHandleRegistry has key {
     id: UID,
     handle_to_group: Table<String, ID>,
     group_to_handle: Table<ID, String>,
+}
+
+// === Events ===
+
+/// Lets off-chain indexers resolve `@handle` links without reading the registry tables.
+public struct GroupHandleSet has copy, drop {
+    group_id: ID,
+    handle: String,
+}
+
+public struct GroupHandleCleared has copy, drop {
+    group_id: ID,
+    handle: String,
 }
 
 // === Lifecycle (package) ===
@@ -148,8 +162,10 @@ public(package) fun set_handle(
     };
     assert!(!table::contains(&registry.handle_to_group, h), EHandleTaken);
     let h_rev = duplicate_string(&h);
+    let h_event = duplicate_string(&h);
     table::add(&mut registry.handle_to_group, h, group_id);
     table::add(&mut registry.group_to_handle, group_id, h_rev);
+    event::emit(GroupHandleSet { group_id, handle: h_event });
 }
 
 public(package) fun clear_handle(registry: &mut GroupHandleRegistry, group_id: ID) {
@@ -158,6 +174,7 @@ public(package) fun clear_handle(registry: &mut GroupHandleRegistry, group_id: I
     };
     let old_h = table::remove(&mut registry.group_to_handle, group_id);
     table::remove(&mut registry.handle_to_group, old_h);
+    event::emit(GroupHandleCleared { group_id, handle: old_h });
 }
 
 // === Reads ===

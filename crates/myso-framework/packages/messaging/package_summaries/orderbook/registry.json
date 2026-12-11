@@ -47,7 +47,19 @@
     },
     {
       "address": "std",
+      "name": "ascii"
+    },
+    {
+      "address": "std",
+      "name": "option"
+    },
+    {
+      "address": "std",
       "name": "type_name"
+    },
+    {
+      "address": "std",
+      "name": "u64"
     }
   ],
   "attributes": [],
@@ -314,14 +326,37 @@
       ],
       "return_": []
     },
-    "set_treasury_address": {
+    "assert_social_route": {
       "source_index": 5,
       "index": 5,
-      "doc": " Sets the treasury address where pool creation fees are sent.\n At genesis the treasury is `@0x0` until bootstrap or an admin sets a real address.",
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "Route",
+          "constraints": []
+        }
+      ],
+      "parameters": [],
+      "return_": []
+    },
+    "bind_ecosystem_treasury": {
+      "source_index": 6,
+      "index": 6,
+      "doc": " Social bootstrap binds the treasury identity once. Payout wallets are resolved\n per transaction, and an orderbook admin cannot substitute a different treasury.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "Route",
+          "constraints": [
+            "Drop"
+          ]
+        }
+      ],
       "parameters": [
         {
           "name": "self",
@@ -342,11 +377,38 @@
           }
         },
         {
-          "name": "treasury_address",
-          "type_": "address"
+          "name": "_route",
+          "type_": {
+            "NamedTypeParameter": "Route"
+          }
         },
         {
-          "name": "_cap",
+          "name": "treasury",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        }
+      ],
+      "return_": []
+    },
+    "ecosystem_treasury_id": {
+      "source_index": 7,
+      "index": 7,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
           "type_": {
             "Reference": [
               false,
@@ -356,7 +418,7 @@
                     "address": "orderbook",
                     "name": "registry"
                   },
-                  "name": "OrderbookAdminCap",
+                  "name": "Registry",
                   "type_arguments": []
                 }
               }
@@ -364,11 +426,175 @@
           }
         }
       ],
-      "return_": []
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "myso",
+                      "name": "object"
+                    },
+                    "name": "ID",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "new_fee_recipient": {
+      "source_index": 8,
+      "index": 8,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "Route",
+          "constraints": [
+            "Drop"
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "name": "_route",
+          "type_": {
+            "NamedTypeParameter": "Route"
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "wallet",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "orderbook",
+              "name": "registry"
+            },
+            "name": "FeeRecipient",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "bound_treasury": {
+      "source_index": 9,
+      "index": 9,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "Registry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "object"
+            },
+            "name": "ID",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "recipient": {
+      "source_index": 10,
+      "index": 10,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
     },
     "enable_version": {
-      "source_index": 6,
-      "index": 6,
+      "source_index": 11,
+      "index": 11,
       "doc": " Enables a package version\n Only Admin can enable a package version\n This function does not have version restrictions",
       "attributes": [],
       "visibility": "Public",
@@ -419,8 +645,8 @@
       "return_": []
     },
     "disable_version": {
-      "source_index": 7,
-      "index": 7,
+      "source_index": 12,
+      "index": 12,
       "doc": " Disables a package version\n Only Admin can disable a package version\n This function does not have version restrictions",
       "attributes": [],
       "visibility": "Public",
@@ -471,8 +697,8 @@
       "return_": []
     },
     "add_stablecoin": {
-      "source_index": 8,
-      "index": 8,
+      "source_index": 13,
+      "index": 13,
       "doc": " Adds a stablecoin to the whitelist\n Only Admin can add stablecoin",
       "attributes": [],
       "visibility": "Public",
@@ -524,8 +750,8 @@
       "return_": []
     },
     "remove_stablecoin": {
-      "source_index": 9,
-      "index": 9,
+      "source_index": 14,
+      "index": 14,
       "doc": " Removes a stablecoin from the whitelist\n Only Admin can remove stablecoin",
       "attributes": [],
       "visibility": "Public",
@@ -577,8 +803,8 @@
       "return_": []
     },
     "init_balance_manager_map": {
-      "source_index": 10,
-      "index": 10,
+      "source_index": 15,
+      "index": 15,
       "doc": " Adds the BalanceManagerKey dynamic field to the registry",
       "attributes": [],
       "visibility": "Public",
@@ -643,8 +869,8 @@
       "return_": []
     },
     "get_balance_manager_ids": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 16,
+      "index": 16,
       "doc": " Get the balance manager IDs for a given owner",
       "attributes": [],
       "visibility": "Public",
@@ -702,8 +928,8 @@
       ]
     },
     "is_stablecoin": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 17,
+      "index": 17,
       "doc": " Returns whether the given coin is whitelisted",
       "attributes": [],
       "visibility": "Public",
@@ -747,8 +973,8 @@
       ]
     },
     "load_inner_mut": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 18,
+      "index": 18,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -793,8 +1019,8 @@
       ]
     },
     "register_pool": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 19,
+      "index": 19,
       "doc": " Register a new pool in the registry.\n Asserts if (Base, Quote) pool already exists or\n (Quote, Base) pool already exists.",
       "attributes": [],
       "visibility": "Package",
@@ -845,8 +1071,8 @@
       "return_": []
     },
     "unregister_pool": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 20,
+      "index": 20,
       "doc": " Only admin can call this function",
       "attributes": [],
       "visibility": "Package",
@@ -884,8 +1110,8 @@
       "return_": []
     },
     "load_inner": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 21,
+      "index": 21,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -930,8 +1156,8 @@
       ]
     },
     "add_balance_manager": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 22,
+      "index": 22,
       "doc": " Adds a balance_manager to the registry",
       "attributes": [],
       "visibility": "Package",
@@ -977,8 +1203,8 @@
       "return_": []
     },
     "get_pool_id": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 23,
+      "index": 23,
       "doc": " Get the pool id for the given base and quote assets.",
       "attributes": [],
       "visibility": "Package",
@@ -1026,12 +1252,12 @@
         }
       ]
     },
-    "treasury_address": {
-      "source_index": 19,
-      "index": 19,
-      "doc": " Get the treasury address",
+    "pool_ids": {
+      "source_index": 24,
+      "index": 24,
+      "doc": " Enumerate every created pool, including unregistered pools with outstanding fees.",
       "attributes": [],
-      "visibility": "Package",
+      "visibility": "Public",
       "entry": false,
       "type_parameters": [],
       "parameters": [
@@ -1052,15 +1278,34 @@
               }
             ]
           }
+        },
+        {
+          "name": "start",
+          "type_": "u64"
+        },
+        {
+          "name": "limit",
+          "type_": "u64"
         }
       ],
       "return_": [
-        "address"
+        {
+          "vector": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        }
       ]
     },
     "allowed_versions": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 25,
+      "index": 25,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1221,10 +1466,49 @@
               }
             }
           },
-          "treasury_address": {
+          "pool_ids": {
             "index": 2,
             "doc": null,
-            "type_": "address"
+            "type_": {
+              "vector": {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "object"
+                  },
+                  "name": "ID",
+                  "type_arguments": []
+                }
+              }
+            }
+          },
+          "ecosystem_treasury": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       }
@@ -1337,6 +1621,39 @@
           "dummy_field": {
             "index": 0,
             "type_": "bool"
+          }
+        }
+      }
+    },
+    "FeeRecipient": {
+      "index": 7,
+      "doc": " A transaction-scoped lookup of Social's configured payout wallet. It cannot be stored\n or supplied as a pure transaction argument; only Social can authenticate its contents.",
+      "attributes": [],
+      "abilities": [
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "treasury": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "wallet": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
           }
         }
       }

@@ -6,7 +6,7 @@
 //! Signed message: `timestamp:sender_address`
 //!
 //! Headers:
-//! - `X-Signature`: hex-encoded 64-byte raw signature
+//! - `X-Signature`: hex-encoded raw signature (64 bytes, or 3309 for ML-DSA-65)
 //! - `X-Public-Key`: hex-encoded (flag_byte || public_key_bytes)
 //! - `X-Sender-Address`: claimed MySo address
 //! - `X-Timestamp`: unix seconds

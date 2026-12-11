@@ -875,7 +875,10 @@ mod deposit_service_tests {
         let dir = tempfile::tempdir().unwrap();
         let storage = BridgeOrchestratorTables::new(dir.path());
         let state = Arc::new(DepositApiState {
-            address_manager: Arc::new(DepositAddressManager::new(key, storage.clone())),
+            address_manager: Arc::new(DepositAddressManager::new(
+                &myso_types::crypto::MySoKeyPair::Secp256k1(key),
+                storage.clone(),
+            )),
             storage,
             myso_chain_id: 2,
             eth_chain_id: 12,

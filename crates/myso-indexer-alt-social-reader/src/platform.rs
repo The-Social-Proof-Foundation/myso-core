@@ -425,12 +425,12 @@ pub(crate) async fn get_platform_moderators(
     offset: i64,
     metrics: &DbReaderMetrics,
 ) -> anyhow::Result<Vec<PlatformModeratorRow>> {
-    if let Some(filter) = permission_filter {
-        if !myso_indexer_alt_social_schema::platform_permissions::is_valid_moderator_permission(
+    if let Some(filter) = permission_filter
+        && !myso_indexer_alt_social_schema::platform_permissions::is_valid_moderator_permission(
             filter,
-        ) {
-            anyhow::bail!("invalid platform moderator permission filter: {filter}");
-        }
+        )
+    {
+        anyhow::bail!("invalid platform moderator permission filter: {filter}");
     }
     metrics.requests_received.inc();
     let _guard = metrics.latency.start_timer();

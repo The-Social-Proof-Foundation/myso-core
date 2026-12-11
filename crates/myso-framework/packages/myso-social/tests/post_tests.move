@@ -26,8 +26,8 @@ module social_contracts::post_tests {
         MemoryConfig};
     use social_contracts::memory_test_helpers;
     
-    const PLACEHOLDER_AGENT: address = @0xBEEF;
-    const PLACEHOLDER_PUBKEY: vector<u8> = x"0303030303030303030303030303030303030303030303030303030303030303";
+    fun placeholder_agent(): address { memory_test_helpers::mldsa_addr(3) }
+    fun placeholder_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(3) }
     use social_contracts::poc_vault::{Self as poc_vault, PoCBeneficiaryVault};
     use social_contracts::block_list::{Self, BlockListRegistry};
     use social_contracts::mydata::{Self, MyData, MyDataConfig, MyDataRegistry};
@@ -97,8 +97,8 @@ module social_contracts::post_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                PLACEHOLDER_PUBKEY,
-                PLACEHOLDER_AGENT,
+                placeholder_pubkey(),
+                placeholder_agent(),
                 string::utf8(b"placeholder"),
                 memory::class_delegated_ai(),
                 0,

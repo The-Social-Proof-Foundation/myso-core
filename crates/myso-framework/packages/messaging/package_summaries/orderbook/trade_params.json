@@ -4,7 +4,12 @@
     "name": "trade_params"
   },
   "doc": " TradeParams module contains the trade parameters for a trading pair.",
-  "immediate_dependencies": [],
+  "immediate_dependencies": [
+    {
+      "address": "orderbook",
+      "name": "constants"
+    }
+  ],
   "attributes": [],
   "functions": {
     "new": {
@@ -25,7 +30,7 @@
           "type_": "u64"
         },
         {
-          "name": "stake_required",
+          "name": "maker_rebate_share",
           "type_": "u64"
         }
       ],
@@ -106,49 +111,9 @@
         "u64"
       ]
     },
-    "taker_fee_for_user": {
+    "maker_rebate_share": {
       "source_index": 3,
       "index": 3,
-      "doc": " Returns the taker fee for a user based on the active stake and volume in myso.\n Taker fee is halved if user has enough stake and volume.",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "trade_params"
-                  },
-                  "name": "TradeParams",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "active_stake",
-          "type_": "u64"
-        },
-        {
-          "name": "volume_in_myso",
-          "type_": "u128"
-        }
-      ],
-      "return_": [
-        "u64"
-      ]
-    },
-    "stake_required": {
-      "source_index": 4,
-      "index": 4,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -156,7 +121,7 @@
       "type_parameters": [],
       "parameters": [
         {
-          "name": "trade_params",
+          "name": "self",
           "type_": {
             "Reference": [
               false,
@@ -203,9 +168,9 @@
             "doc": null,
             "type_": "u64"
           },
-          "stake_required": {
+          "maker_rebate_share": {
             "index": 2,
-            "doc": null,
+            "doc": " Fraction of each fill's taker fee credited to the filled maker, scaled by 1e9.",
             "type_": "u64"
           }
         }

@@ -318,9 +318,7 @@ async fn enrich_users_with_universal_data(
             (row.total_reserved, row.required_threshold)
         {
             if required_threshold > 0 {
-                (total_reserved as f64 / required_threshold as f64 * 100.0)
-                    .min(100.0)
-                    .max(0.0)
+                (total_reserved as f64 / required_threshold as f64 * 100.0).clamp(0.0, 100.0)
             } else {
                 0.0
             }

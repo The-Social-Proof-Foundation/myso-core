@@ -99,7 +99,6 @@ impl SubAgent {
             .platform_scope
             .as_deref()
             .and_then(|s| MySoAddress::from_str(s).ok())
-            .map(Into::into)
     }
 
     async fn parent_object_id(&self) -> Option<&str> {
@@ -362,7 +361,6 @@ impl SocialAttribution {
             .principal_owner
             .as_deref()
             .and_then(|s| MySoAddress::from_str(s).ok())
-            .map(Into::into)
     }
 
     async fn organization_id(&self) -> Option<&str> {

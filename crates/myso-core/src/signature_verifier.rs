@@ -22,7 +22,7 @@ use myso_types::{
     committee::Committee,
     crypto::{AuthoritySignInfoTrait, VerificationObligation},
     digests::CertificateDigest,
-    error::{MySoErrorKind, MySoResult},
+    error::{MySoErrorKind, MySoResult, UserInputError},
     message_envelope::Message,
     messages_checkpoint::SignedCheckpointSummary,
     signature::VerifyParams,
@@ -245,6 +245,9 @@ impl SignatureVerifier {
         certs: Vec<&CertifiedTransaction>,
         checkpoints: Vec<&SignedCheckpointSummary>,
     ) -> MySoResult {
+        for cert in &certs {
+            self.check_pq_authorization(cert.data())?;
+        }
         let certs: Vec<_> = certs
             .into_iter()
             .filter(|cert| !self.certificate_cache.is_cached(&cert.certificate_digest()))
@@ -264,6 +267,7 @@ impl SignatureVerifier {
 
     /// Verifies one cert asynchronously, in a batch.
     pub async fn verify_cert(&self, cert: CertifiedTransaction) -> MySoResult<VerifiedCertificate> {
+        self.check_pq_authorization(cert.data())?;
         let cert_digest = cert.certificate_digest();
         if self.certificate_cache.is_cached(&cert_digest) {
             return Ok(VerifiedCertificate::new_unchecked(cert));
@@ -485,6 +489,45 @@ impl SignatureVerifier {
         Ok(NonEmpty::from_vec(result).expect("must have at least one required_signer"))
     }
 
+    /// The post-quantum-only rule, applied before any cache lookup so a hit can't skip it. The
+    /// fullnode orchestrator and certificate verification reach a cache without going through
+    /// `validity_check`, and the rule must not depend on caches being rebuilt each epoch.
+    fn check_pq_authorization(&self, signed_tx: &SenderSignedData) -> MySoResult {
+        if !self.zk_login_params.require_pq_authorization {
+            return Ok(());
+        }
+        for sig in signed_tx.tx_signatures() {
+            sig.check_pq_authorization()
+                .map_err(|error| MySoErrorKind::UserInputError {
+                    error: UserInputError::Unsupported(error.to_string()),
+                })?;
+        }
+        Ok(())
+    }
+
+    /// Caches `signed_tx` as verified, as an earlier epoch's verifier would have.
+    #[cfg(test)]
+    pub(crate) fn cache_verified_tx_for_testing(&self, signed_tx: &SenderSignedData) {
+        let alias_versions: Vec<_> = signed_tx
+            .intent_message()
+            .value
+            .required_signers()
+            .into_iter()
+            .map(|signer| (signer, None))
+            .collect();
+        let indices = (0..alias_versions.len() as u8).collect();
+        self.signed_data_cache.cache_with_value(
+            signed_tx.full_message_digest_with_alias_versions(&alias_versions),
+            indices,
+        );
+    }
+
+    #[cfg(test)]
+    pub(crate) fn cache_verified_cert_for_testing(&self, cert: &CertifiedTransaction) {
+        self.certificate_cache
+            .cache_digest(cert.certificate_digest());
+    }
+
     pub fn verify_tx_require_no_aliases(&self, signed_tx: &SenderSignedData) -> MySoResult {
         let current_aliases = self.verify_tx_with_current_aliases(signed_tx)?;
         for (_, version) in current_aliases {
@@ -501,6 +544,7 @@ impl SignatureVerifier {
         alias_versions: &Vec<(MySoAddress, Option<SequenceNumber>)>,
         aliased_addresses: Vec<(MySoAddress, NonEmpty<MySoAddress>)>,
     ) -> MySoResult<Vec<u8>> {
+        self.check_pq_authorization(signed_tx)?;
         let digest = signed_tx.full_message_digest_with_alias_versions(alias_versions);
 
         if let Some(indices) = self.signed_data_cache.get_cached(&digest) {

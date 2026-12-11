@@ -285,31 +285,29 @@ pub async fn get_organization_statistics(
 
     let mut result = build_statistics_from_rows(org, &stats, window);
 
-    if window != OrganizationStatsWindow::All {
-        if let Some(days) = (window.days_parameter() >= 0).then_some(window.days_parameter()) {
-            if let Some(overlay) =
-                load_windowed_financial_overlay(conn, &org.organization_id, days).await?
-            {
-                result.total_revenue_myso = overlay.total_revenue_myso;
-                result.total_outbound_spend_myso = overlay.total_outbound_spend_myso;
-                result.net_cash_flow_myso = overlay.net_cash_flow_myso;
-                result.total_counterparties = overlay.total_counterparties;
-                result.active_agents = overlay.active_agents;
-                result.total_engagement = overlay.total_engagement;
-                result.estimated_assets_under_management_myso = overlay.estimated_aum_myso;
-                result.attribution_coverage = (overlay.attribution_coverage_bps as f64) / 10_000.0;
-                result.spot_bets_resolved = overlay.spot_bets_resolved;
-                result.insufficient_sample =
-                    overlay.spot_bets_resolved < SPOT_ACCURACY_DISPLAY_MIN_RESOLVED;
-                result.spot_accuracy = if result.insufficient_sample {
-                    None
-                } else {
-                    bps_to_ratio(overlay.spot_accuracy_bps)
-                };
-                result.ai_credit_spent_mist = overlay.ai_credit_spent_mist;
-                result.memory_bytes = overlay.memory_bytes;
-            }
-        }
+    if window != OrganizationStatsWindow::All
+        && let Some(days) = (window.days_parameter() >= 0).then_some(window.days_parameter())
+        && let Some(overlay) =
+            load_windowed_financial_overlay(conn, &org.organization_id, days).await?
+    {
+        result.total_revenue_myso = overlay.total_revenue_myso;
+        result.total_outbound_spend_myso = overlay.total_outbound_spend_myso;
+        result.net_cash_flow_myso = overlay.net_cash_flow_myso;
+        result.total_counterparties = overlay.total_counterparties;
+        result.active_agents = overlay.active_agents;
+        result.total_engagement = overlay.total_engagement;
+        result.estimated_assets_under_management_myso = overlay.estimated_aum_myso;
+        result.attribution_coverage = (overlay.attribution_coverage_bps as f64) / 10_000.0;
+        result.spot_bets_resolved = overlay.spot_bets_resolved;
+        result.insufficient_sample =
+            overlay.spot_bets_resolved < SPOT_ACCURACY_DISPLAY_MIN_RESOLVED;
+        result.spot_accuracy = if result.insufficient_sample {
+            None
+        } else {
+            bps_to_ratio(overlay.spot_accuracy_bps)
+        };
+        result.ai_credit_spent_mist = overlay.ai_credit_spent_mist;
+        result.memory_bytes = overlay.memory_bytes;
     }
 
     metrics.requests_succeeded.inc();

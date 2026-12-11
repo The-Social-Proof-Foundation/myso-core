@@ -25,9 +25,9 @@ const SOCIAL_GRAPH_MODULES: &[&str] = &["social_graph"];
 
 #[derive(Debug, Clone)]
 pub enum SocialGraphRow {
-    SocialGraphRelationship(NewSocialGraphRelationship),
-    SocialGraphEvent(NewSocialGraphEvent),
-    SocialGraphUnfollow {
+    Relationship(NewSocialGraphRelationship),
+    Event(NewSocialGraphEvent),
+    Unfollow {
         follower_address: String,
         following_address: String,
     },
@@ -37,15 +37,15 @@ impl SocialGraphRow {
     fn from_social(row: crate::handlers::SocialEventRow) -> Option<Self> {
         match row {
             crate::handlers::SocialEventRow::SocialGraphRelationship(rel) => {
-                Some(SocialGraphRow::SocialGraphRelationship(rel))
+                Some(SocialGraphRow::Relationship(rel))
             }
             crate::handlers::SocialEventRow::SocialGraphEvent(ev) => {
-                Some(SocialGraphRow::SocialGraphEvent(ev))
+                Some(SocialGraphRow::Event(ev))
             }
             crate::handlers::SocialEventRow::SocialGraphUnfollow {
                 follower_address,
                 following_address,
-            } => Some(SocialGraphRow::SocialGraphUnfollow {
+            } => Some(SocialGraphRow::Unfollow {
                 follower_address,
                 following_address,
             }),
@@ -109,7 +109,7 @@ impl Handler for SocialGraphHandler {
         let mut total = 0;
         for row in values {
             match row {
-                SocialGraphRow::SocialGraphRelationship(rel) => {
+                SocialGraphRow::Relationship(rel) => {
                     total += diesel::insert_into(social_graph_relationships::table)
                         .values(rel)
                         .on_conflict((
@@ -120,13 +120,13 @@ impl Handler for SocialGraphHandler {
                         .execute(conn)
                         .await?;
                 }
-                SocialGraphRow::SocialGraphEvent(ev) => {
+                SocialGraphRow::Event(ev) => {
                     total += diesel::insert_into(social_graph_events::table)
                         .values(ev)
                         .execute(conn)
                         .await?;
                 }
-                SocialGraphRow::SocialGraphUnfollow {
+                SocialGraphRow::Unfollow {
                     follower_address,
                     following_address,
                 } => {

@@ -104,14 +104,6 @@ impl ServerCertVerifier for SkipServerCertCheck {
     }
 }
 
-/// Establish a PostgreSQL connection with custom TLS configuration using tokio-postgres. The
-/// returned connection is compatible with diesel-async. This is needed because diesel-async does
-/// not expose TLS configuration. Even with a TLS connector, the actual usage is negotiated with the
-/// postgres server:
-/// - Client sends SSLRequest, server responds 'S' (TLS supported) or 'N' (TLS not supported)
-/// - If server supports TLS: encrypted connection using the provided config
-/// - If server doesn't support TLS: falls back to plaintext (when using sslmode=prefer default)
-/// - If sslmode=disable in URL: no TLS attempted regardless of connector
 /// `tokio_postgres::Error`'s `Display` is just "db error" when the server rejects the connection
 /// (bad password, missing database, too many connections, recovery mode, ...), so include the
 /// server's own message and SQLSTATE.
@@ -128,6 +120,14 @@ fn connect_error_message(e: &tokio_postgres::Error) -> String {
     }
 }
 
+/// Establish a PostgreSQL connection with custom TLS configuration using tokio-postgres. The
+/// returned connection is compatible with diesel-async. This is needed because diesel-async does
+/// not expose TLS configuration. Even with a TLS connector, the actual usage is negotiated with the
+/// postgres server:
+/// - Client sends SSLRequest, server responds 'S' (TLS supported) or 'N' (TLS not supported)
+/// - If server supports TLS: encrypted connection using the provided config
+/// - If server doesn't support TLS: falls back to plaintext (when using sslmode=prefer default)
+/// - If sslmode=disable in URL: no TLS attempted regardless of connector
 pub(crate) async fn establish_tls_connection(
     database_url: &str,
     tls_config: ClientConfig,

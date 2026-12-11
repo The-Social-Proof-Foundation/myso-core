@@ -23,12 +23,12 @@ module social_contracts::memory_hierarchy_tests {
 
     const ADMIN: address = @0xAD;
     const USER1: address = @0x1;
-    const PARENT_AGENT: address = @0xA100;
-    const CHILD_AGENT: address = @0xA101;
-    const PEER_AGENT: address = @0xA102;
-    const PARENT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-    const CHILD_PUBKEY: vector<u8> = x"0202020202020202020202020202020202020202020202020202020202020202";
-    const PEER_PUBKEY: vector<u8> = x"0303030303030303030303030303030303030303030303030303030303030303";
+    fun parent_agent(): address { memory_test_helpers::mldsa_addr(1) }
+    fun child_agent(): address { memory_test_helpers::mldsa_addr(2) }
+    fun peer_agent(): address { memory_test_helpers::mldsa_addr(3) }
+    fun parent_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
+    fun child_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(2) }
+    fun peer_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(3) }
 
     fun init_env(scenario: &mut test_scenario::Scenario) {
         test_scenario::next_tx(scenario, ADMIN);
@@ -102,8 +102,8 @@ module social_contracts::memory_hierarchy_tests {
             config,
             memory_account,
             org,
-            PARENT_PUBKEY,
-            PARENT_AGENT,
+            parent_pubkey(),
+            parent_agent(),
             string::utf8(b"parent"),
             memory::class_delegated_ai(),
             0,
@@ -130,8 +130,8 @@ module social_contracts::memory_hierarchy_tests {
             config,
             memory_account,
             parent,
-            CHILD_PUBKEY,
-            CHILD_AGENT,
+            child_pubkey(),
+            child_agent(),
             string::utf8(b"child"),
             memory::class_delegated_ai(),
             0,
@@ -159,8 +159,8 @@ module social_contracts::memory_hierarchy_tests {
             config,
             memory_account,
             parent,
-            PEER_PUBKEY,
-            PEER_AGENT,
+            peer_pubkey(),
+            peer_agent(),
             string::utf8(b"peer"),
             memory::class_delegated_ai(),
             0,
@@ -215,11 +215,11 @@ module social_contracts::memory_hierarchy_tests {
             register_root_from_created_org(&mut scenario);
         };
 
-        test_scenario::next_tx(&mut scenario, PARENT_AGENT);
+        test_scenario::next_tx(&mut scenario, parent_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
+            let parent = take_agent(&scenario, &memory_account, parent_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             register_child_agent(&memory_config, &mut memory_account, &parent, &clock, test_scenario::ctx(&mut scenario));
@@ -234,8 +234,8 @@ module social_contracts::memory_hierarchy_tests {
         test_scenario::next_tx(&mut scenario, USER1);
         {
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let child = take_agent(&scenario, &memory_account, CHILD_AGENT);
-            let peer = take_agent(&scenario, &memory_account, PEER_AGENT);
+            let child = take_agent(&scenario, &memory_account, child_agent());
+            let peer = take_agent(&scenario, &memory_account, peer_agent());
 
             assert!(memory::sub_agent_depth(&child) == 2, 1);
             assert!(memory::sub_agent_depth(&peer) == 1, 2);
@@ -266,11 +266,11 @@ module social_contracts::memory_hierarchy_tests {
             register_root_from_created_org(&mut scenario);
         };
 
-        test_scenario::next_tx(&mut scenario, PARENT_AGENT);
+        test_scenario::next_tx(&mut scenario, parent_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
+            let parent = take_agent(&scenario, &memory_account, parent_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
             register_child_agent(&memory_config, &mut memory_account, &parent, &clock, test_scenario::ctx(&mut scenario));
             test_scenario::return_shared(parent);
@@ -279,11 +279,11 @@ module social_contracts::memory_hierarchy_tests {
             test_scenario::return_shared(clock);
         };
 
-        test_scenario::next_tx(&mut scenario, PARENT_AGENT);
+        test_scenario::next_tx(&mut scenario, parent_agent());
         {
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
-            let child = take_agent(&scenario, &memory_account, CHILD_AGENT);
+            let parent = take_agent(&scenario, &memory_account, parent_agent());
+            let child = take_agent(&scenario, &memory_account, child_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             memory::revoke_sub_agent(
@@ -320,19 +320,19 @@ module social_contracts::memory_hierarchy_tests {
             register_root_from_created_org(&mut scenario);
         };
 
-        test_scenario::next_tx(&mut scenario, PARENT_AGENT);
+        test_scenario::next_tx(&mut scenario, parent_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
+            let parent = take_agent(&scenario, &memory_account, parent_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             memory::register_sub_agent_delegated(
                 &memory_config,
                 &mut memory_account,
                 &parent,
-                CHILD_PUBKEY,
-                CHILD_AGENT,
+                child_pubkey(),
+                child_agent(),
                 string::utf8(b"child"),
                 memory::class_delegated_ai(),
                 0,
@@ -375,11 +375,11 @@ module social_contracts::memory_hierarchy_tests {
             register_root_from_created_org(&mut scenario);
         };
 
-        test_scenario::next_tx(&mut scenario, PARENT_AGENT);
+        test_scenario::next_tx(&mut scenario, parent_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
+            let parent = take_agent(&scenario, &memory_account, parent_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
             register_child_agent(&memory_config, &mut memory_account, &parent, &clock, test_scenario::ctx(&mut scenario));
             test_scenario::return_shared(parent);
@@ -391,8 +391,8 @@ module social_contracts::memory_hierarchy_tests {
         test_scenario::next_tx(&mut scenario, USER1);
         {
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let mut parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
-            let child = take_agent(&scenario, &memory_account, CHILD_AGENT);
+            let mut parent = take_agent(&scenario, &memory_account, parent_agent());
+            let child = take_agent(&scenario, &memory_account, child_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             memory::deactivate_sub_agent(
@@ -431,11 +431,11 @@ module social_contracts::memory_hierarchy_tests {
             register_root_from_created_org(&mut scenario);
         };
 
-        test_scenario::next_tx(&mut scenario, PARENT_AGENT);
+        test_scenario::next_tx(&mut scenario, parent_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
+            let parent = take_agent(&scenario, &memory_account, parent_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
             register_child_agent(&memory_config, &mut memory_account, &parent, &clock, test_scenario::ctx(&mut scenario));
             test_scenario::return_shared(parent);
@@ -447,8 +447,8 @@ module social_contracts::memory_hierarchy_tests {
         test_scenario::next_tx(&mut scenario, USER1);
         {
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let mut parent = take_agent(&scenario, &memory_account, PARENT_AGENT);
-            let child = take_agent(&scenario, &memory_account, CHILD_AGENT);
+            let mut parent = take_agent(&scenario, &memory_account, parent_agent());
+            let child = take_agent(&scenario, &memory_account, child_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             memory::deactivate_sub_agent(
@@ -464,7 +464,7 @@ module social_contracts::memory_hierarchy_tests {
             test_scenario::return_shared(clock);
         };
 
-        test_scenario::next_tx(&mut scenario, CHILD_AGENT);
+        test_scenario::next_tx(&mut scenario, child_agent());
         {
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
             let clock = test_scenario::take_shared<Clock>(&scenario);

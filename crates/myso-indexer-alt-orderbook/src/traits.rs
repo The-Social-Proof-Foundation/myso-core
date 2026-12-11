@@ -135,11 +135,7 @@ pub fn get_package_addresses_for_module(
 
 /// Helper function to parse hex string addresses into AccountAddress
 fn parse_address_from_hex(hex_str: &str) -> Result<AccountAddress, String> {
-    let hex_str = if hex_str.starts_with("0x") {
-        &hex_str[2..]
-    } else {
-        hex_str
-    };
+    let hex_str = hex_str.strip_prefix("0x").unwrap_or(hex_str);
 
     // Package addresses come from `AccountAddress::to_hex_literal()`, which drops leading zeros
     // ("0xb0c"). Left-pad to the full 32 bytes: without this the orderbook package failed to parse,

@@ -1173,10 +1173,10 @@ impl SocialPgReader {
         let mut conn = self.connect().await?;
         let (v_pid, v_owner) = resolve_profile_address(&mut conn, viewer).await?;
         let mut viewer_refs = vec![v_owner];
-        if let Some(pid) = v_pid {
-            if pid != viewer_refs[0] {
-                viewer_refs.push(pid);
-            }
+        if let Some(pid) = v_pid
+            && pid != viewer_refs[0]
+        {
+            viewer_refs.push(pid);
         }
         if viewer_refs.iter().all(|s| s.is_empty()) {
             return Ok(HashMap::new());

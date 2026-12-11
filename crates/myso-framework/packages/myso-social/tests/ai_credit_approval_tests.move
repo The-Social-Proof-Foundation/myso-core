@@ -34,12 +34,12 @@ module social_contracts::ai_credit_approval_tests {
     const ADMIN: address = @0xAD;
     const USER1: address = @0x1;
     const FINANCE_HUMAN: address = @0xF1;
-    const AGENT_ADDR: address = @0xA11CE;
-    const CHILD_ADDR: address = @0xC41D;
-    const AGENT2_ADDR: address = @0xA2;
-    const AGENT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-    const CHILD_PUBKEY: vector<u8> = x"0202020202020202020202020202020202020202020202020202020202020202";
-    const AGENT2_PUBKEY: vector<u8> = x"0303030303030303030303030303030303030303030303030303030303030303";
+    fun agent_addr(): address { memory_test_helpers::mldsa_addr(1) }
+    fun child_addr(): address { memory_test_helpers::mldsa_addr(2) }
+    fun agent2_addr(): address { memory_test_helpers::mldsa_addr(3) }
+    fun agent_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
+    fun child_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(2) }
+    fun agent2_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(3) }
     const ENVELOPE_HASH: vector<u8> = x"1111111111111111111111111111111111111111111111111111111111111111";
     const REQUEST_HASH: vector<u8> = x"2222222222222222222222222222222222222222222222222222222222222222";
 
@@ -126,7 +126,7 @@ module social_contracts::ai_credit_approval_tests {
         )
     }
 
-    /// Org + root agent (`AGENT_ADDR`, holds ai-spend + budget-manage + register caps)
+    /// Org + root agent (`agent_addr()`, holds ai-spend + budget-manage + register caps)
     /// with a budget entry: budget = deposit, approval threshold = THRESHOLD_MIST.
     fun setup_org_agent_with_threshold(scenario: &mut test_scenario::Scenario): (ID, ID) {
         test_scenario::next_tx(scenario, USER1);
@@ -147,8 +147,8 @@ module social_contracts::ai_credit_approval_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                AGENT_PUBKEY,
-                AGENT_ADDR,
+                agent_pubkey(),
+                agent_addr(),
                 string::utf8(b"ai-agent"),
                 memory::class_delegated_ai(),
                 0,
@@ -176,7 +176,7 @@ module social_contracts::ai_credit_approval_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(scenario);
-            let agent = take_agent(scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(scenario);
 
             ai_credit::set_agent_budget(
@@ -286,7 +286,7 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        settle(&mut scenario, balance_id, AGENT_ADDR, SPEND_MIST, 1);
+        settle(&mut scenario, balance_id, agent_addr(), SPEND_MIST, 1);
         test_scenario::end(scenario);
     }
 
@@ -295,7 +295,7 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        settle(&mut scenario, balance_id, AGENT_ADDR, SMALL_SPEND_MIST, 1);
+        settle(&mut scenario, balance_id, agent_addr(), SMALL_SPEND_MIST, 1);
 
         test_scenario::next_tx(&mut scenario, USER1);
         {
@@ -311,8 +311,8 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        owner_approve(&mut scenario, AGENT_ADDR, SPEND_MIST, EXPIRY_MS);
-        settle(&mut scenario, balance_id, AGENT_ADDR, SPEND_MIST, 1);
+        owner_approve(&mut scenario, agent_addr(), SPEND_MIST, EXPIRY_MS);
+        settle(&mut scenario, balance_id, agent_addr(), SPEND_MIST, 1);
 
         test_scenario::next_tx(&mut scenario, USER1);
         {
@@ -322,7 +322,7 @@ module social_contracts::ai_credit_approval_tests {
             // One-shot: the allowance is consumed by the settlement.
             let approval = ai_credit::spend_approval_for(
                 &balance,
-                agent_object_id_from_derived(&memory_account, AGENT_ADDR),
+                agent_object_id_from_derived(&memory_account, agent_addr()),
             );
             assert!(option::is_none(&approval), 1);
             test_scenario::return_shared(memory_account);
@@ -337,7 +337,7 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        owner_approve(&mut scenario, AGENT_ADDR, SPEND_MIST, 1_000);
+        owner_approve(&mut scenario, agent_addr(), SPEND_MIST, 1_000);
 
         test_scenario::next_tx(&mut scenario, USER1);
         {
@@ -346,7 +346,7 @@ module social_contracts::ai_credit_approval_tests {
             test_scenario::return_shared(clock);
         };
 
-        settle(&mut scenario, balance_id, AGENT_ADDR, SPEND_MIST, 1);
+        settle(&mut scenario, balance_id, agent_addr(), SPEND_MIST, 1);
         test_scenario::end(scenario);
     }
 
@@ -356,8 +356,8 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        owner_approve(&mut scenario, AGENT_ADDR, SPEND_MIST - 1, EXPIRY_MS);
-        settle(&mut scenario, balance_id, AGENT_ADDR, SPEND_MIST, 1);
+        owner_approve(&mut scenario, agent_addr(), SPEND_MIST - 1, EXPIRY_MS);
+        settle(&mut scenario, balance_id, agent_addr(), SPEND_MIST, 1);
         test_scenario::end(scenario);
     }
 
@@ -367,7 +367,7 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        owner_approve(&mut scenario, AGENT_ADDR, SPEND_MIST, EXPIRY_MS);
+        owner_approve(&mut scenario, agent_addr(), SPEND_MIST, EXPIRY_MS);
 
         test_scenario::next_tx(&mut scenario, USER1);
         {
@@ -378,7 +378,7 @@ module social_contracts::ai_credit_approval_tests {
             ai_credit::revoke_agent_spend_approval(
                 &config,
                 &mut balance,
-                agent_object_id_from_derived(&memory_account, AGENT_ADDR),
+                agent_object_id_from_derived(&memory_account, agent_addr()),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
@@ -388,7 +388,7 @@ module social_contracts::ai_credit_approval_tests {
             test_scenario::return_shared(clock);
         };
 
-        settle(&mut scenario, balance_id, AGENT_ADDR, SPEND_MIST, 1);
+        settle(&mut scenario, balance_id, agent_addr(), SPEND_MIST, 1);
         test_scenario::end(scenario);
     }
 
@@ -397,9 +397,9 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        owner_approve(&mut scenario, AGENT_ADDR, THRESHOLD_MIST + 1, EXPIRY_MS);
-        owner_approve(&mut scenario, AGENT_ADDR, SPEND_MIST, EXPIRY_MS);
-        settle(&mut scenario, balance_id, AGENT_ADDR, SPEND_MIST, 1);
+        owner_approve(&mut scenario, agent_addr(), THRESHOLD_MIST + 1, EXPIRY_MS);
+        owner_approve(&mut scenario, agent_addr(), SPEND_MIST, EXPIRY_MS);
+        settle(&mut scenario, balance_id, agent_addr(), SPEND_MIST, 1);
 
         test_scenario::next_tx(&mut scenario, USER1);
         {
@@ -415,14 +415,14 @@ module social_contracts::ai_credit_approval_tests {
         let mut scenario = test_scenario::begin(ADMIN);
         init_env(&mut scenario);
         let (_balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
-        owner_approve(&mut scenario, AGENT_ADDR, SPEND_MIST, EXPIRY_MS);
+        owner_approve(&mut scenario, agent_addr(), SPEND_MIST, EXPIRY_MS);
 
         test_scenario::next_tx(&mut scenario, USER1);
         {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
             let now = clock::timestamp_ms(&clock);
             ai_credit::reserve_spend_for_testing(
@@ -471,7 +471,7 @@ module social_contracts::ai_credit_approval_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
             let now = clock::timestamp_ms(&clock);
             ai_credit::reserve_spend_for_testing(
@@ -552,7 +552,7 @@ module social_contracts::ai_credit_approval_tests {
             let org = test_scenario::take_shared_by_id<AgenticOrganization>(&scenario, org_id);
             let group = take_group(&scenario, &org);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             ai_credit::approve_agent_spend_as_approver(
@@ -577,7 +577,7 @@ module social_contracts::ai_credit_approval_tests {
             test_scenario::return_shared(clock);
         };
 
-        settle(&mut scenario, balance_id, AGENT_ADDR, SPEND_MIST, 1);
+        settle(&mut scenario, balance_id, agent_addr(), SPEND_MIST, 1);
         test_scenario::end(scenario);
     }
 
@@ -612,7 +612,7 @@ module social_contracts::ai_credit_approval_tests {
             let org = test_scenario::take_shared_by_id<AgenticOrganization>(&scenario, org_id);
             let group = take_group(&scenario, &org);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             ai_credit::approve_agent_spend_as_approver(
@@ -642,21 +642,21 @@ module social_contracts::ai_credit_approval_tests {
 
     // ==== Parent-delegated budgets ====
 
-    /// Registers a child of `AGENT_ADDR` (which holds CAP_BUDGET_MANAGE) with ai-spend.
+    /// Registers a child of `agent_addr()` (which holds CAP_BUDGET_MANAGE) with ai-spend.
     fun register_child_of_agent(scenario: &mut test_scenario::Scenario
     ) {
-        test_scenario::next_tx(scenario, AGENT_ADDR);
+        test_scenario::next_tx(scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(scenario);
-            let parent = take_agent(scenario, &memory_account, AGENT_ADDR);
+            let parent = take_agent(scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(scenario);
             memory::register_sub_agent_delegated(
                 &memory_config,
                 &mut memory_account,
                 &parent,
-                CHILD_PUBKEY,
-                CHILD_ADDR,
+                child_pubkey(),
+                child_addr(),
                 string::utf8(b"child"),
                 memory::class_delegated_ai(),
                 0,
@@ -686,14 +686,14 @@ module social_contracts::ai_credit_approval_tests {
         register_child_of_agent(&mut scenario);
 
         // Parent sets the child's budget (all limits at least as strict as its own).
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, AGENT_ADDR);
-            let child = take_agent(&scenario, &memory_account, CHILD_ADDR);
+            let parent = take_agent(&scenario, &memory_account, agent_addr());
+            let child = take_agent(&scenario, &memory_account, child_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             ai_credit::set_child_agent_budget(
@@ -737,7 +737,7 @@ module social_contracts::ai_credit_approval_tests {
         };
 
         // Child settles an over-its-threshold spend covered by the parent's allowance.
-        settle(&mut scenario, balance_id, CHILD_ADDR, THRESHOLD_MIST, 1);
+        settle(&mut scenario, balance_id, child_addr(), THRESHOLD_MIST, 1);
 
         test_scenario::next_tx(&mut scenario, USER1);
         {
@@ -756,14 +756,14 @@ module social_contracts::ai_credit_approval_tests {
         let (_balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
         register_child_of_agent(&mut scenario);
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, AGENT_ADDR);
-            let child = take_agent(&scenario, &memory_account, CHILD_ADDR);
+            let parent = take_agent(&scenario, &memory_account, agent_addr());
+            let child = take_agent(&scenario, &memory_account, child_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             // Beyond the parent's own approval threshold — escalates to the owner instead.
@@ -801,14 +801,14 @@ module social_contracts::ai_credit_approval_tests {
         let (_balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
         register_child_of_agent(&mut scenario);
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, AGENT_ADDR);
-            let child = take_agent(&scenario, &memory_account, CHILD_ADDR);
+            let parent = take_agent(&scenario, &memory_account, agent_addr());
+            let child = take_agent(&scenario, &memory_account, child_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             // Parent has a lifetime budget, so the child cannot be unlimited.
@@ -855,8 +855,8 @@ module social_contracts::ai_credit_approval_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, AGENT_ADDR);
-            let child = take_agent(&scenario, &memory_account, CHILD_ADDR);
+            let parent = take_agent(&scenario, &memory_account, agent_addr());
+            let child = take_agent(&scenario, &memory_account, child_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             ai_credit::set_child_agent_budget(
@@ -894,7 +894,7 @@ module social_contracts::ai_credit_approval_tests {
         init_env(&mut scenario);
         let (_balance_id, _org_id) = setup_org_agent_with_threshold(&mut scenario);
 
-        // Second org with its own root agent — unrelated to AGENT_ADDR's subtree.
+        // Second org with its own root agent — unrelated to agent_addr()'s subtree.
         test_scenario::next_tx(&mut scenario, USER1);
         {
             memory_test_helpers::create_default_org_in_tx(&mut scenario);
@@ -909,8 +909,8 @@ module social_contracts::ai_credit_approval_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org2,
-                AGENT2_PUBKEY,
-                AGENT2_ADDR,
+                agent2_pubkey(),
+                agent2_addr(),
                 string::utf8(b"other-root"),
                 memory::class_delegated_ai(),
                 0,
@@ -930,14 +930,14 @@ module social_contracts::ai_credit_approval_tests {
         test_scenario::return_shared(memory_config);
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, AGENT_ADDR);
-            let other = take_agent(&scenario, &memory_account, AGENT2_ADDR);
+            let parent = take_agent(&scenario, &memory_account, agent_addr());
+            let other = take_agent(&scenario, &memory_account, agent2_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             ai_credit::set_child_agent_budget(
@@ -979,8 +979,8 @@ module social_contracts::ai_credit_approval_tests {
         {
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
-            let parent_id = agent_object_id_from_derived(&memory_account, AGENT_ADDR);
-            let child_id = agent_object_id_from_derived(&memory_account, CHILD_ADDR);
+            let parent_id = agent_object_id_from_derived(&memory_account, agent_addr());
+            let child_id = agent_object_id_from_derived(&memory_account, child_addr());
 
             assert!(memory::is_descendant_agent(&memory_config, &memory_account, parent_id, child_id), 0);
             assert!(!memory::is_descendant_agent(&memory_config, &memory_account, child_id, parent_id), 1);

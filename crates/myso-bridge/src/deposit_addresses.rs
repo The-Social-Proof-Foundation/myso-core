@@ -3,17 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! HD Wallet derivation for custodial deposit addresses.
-//! Generates deterministic deposit addresses from master bridge authority key.
+//! Generates deterministic deposit addresses from the bridge client key's secret.
 
 use crate::error::{BridgeError, BridgeResult};
 use crate::storage::BridgeOrchestratorTables;
 use alloy::primitives::Address as EthAddress;
 use alloy::signers::local::PrivateKeySigner;
 use fastcrypto::hash::{HashFunction, Keccak256};
-use fastcrypto::secp256k1::{Secp256k1KeyPair, Secp256k1PrivateKey};
-use fastcrypto::traits::{KeyPair as KeyPairTrait, ToFromBytes};
 use myso_types::base_types::MySoAddress;
-use myso_types::crypto::MySoKeyPair;
+use myso_types::crypto::{MySoKeyPair, SignatureScheme};
 use std::sync::{Arc, Mutex};
 use tracing::info;
 
@@ -24,17 +22,18 @@ pub const HD_COUNTER_MYSO: u8 = 1;
 
 /// Manages HD wallet derivation for deposit addresses
 pub struct DepositAddressManager {
-    master_key: Secp256k1KeyPair,
+    /// The bridge client key's private bytes (any scheme): the root of every deposit key.
+    master_secret: Vec<u8>,
     store: Arc<BridgeOrchestratorTables>,
     /// Mutex to serialize HD index allocation (prevents race condition)
     allocation_lock: Mutex<()>,
 }
 
 impl DepositAddressManager {
-    pub fn new(master_key: Secp256k1KeyPair, store: Arc<BridgeOrchestratorTables>) -> Self {
+    pub fn new(master_key: &MySoKeyPair, store: Arc<BridgeOrchestratorTables>) -> Self {
         info!("Initializing DepositAddressManager");
         Self {
-            master_key,
+            master_secret: master_key.to_bytes_no_flag(),
             store,
             allocation_lock: Mutex::new(()),
         }
@@ -46,7 +45,7 @@ impl DepositAddressManager {
         index: u32,
     ) -> BridgeResult<(EthAddress, PrivateKeySigner)> {
         let mut derivation_data = Vec::new();
-        derivation_data.extend_from_slice(self.master_key.copy().private().as_bytes());
+        derivation_data.extend_from_slice(&self.master_secret);
         derivation_data.extend_from_slice(b"evm_deposit");
         derivation_data.extend_from_slice(&index.to_be_bytes());
 
@@ -69,22 +68,25 @@ impl DepositAddressManager {
         let mut derivation_data = Vec::new();
         // Child signing keys must depend on secret material, never the public
         // committee key. Domain separation also keeps EVM/MySo children distinct.
-        derivation_data.extend_from_slice(self.master_key.copy().private().as_bytes());
+        derivation_data.extend_from_slice(&self.master_secret);
         derivation_data.extend_from_slice(b"myso_deposit");
         derivation_data.extend_from_slice(&index.to_be_bytes());
 
-        let hash = Keccak256::digest(&derivation_data);
+        let seed = Keccak256::digest(&derivation_data);
 
-        let child_privkey = Secp256k1PrivateKey::from_bytes(&hash.digest).map_err(|e| {
-            BridgeError::Generic(format!("Failed to create MySo private key: {:?}", e))
+        // Deposit accounts are ML-DSA-65 so they can still move funds once the network requires
+        // post-quantum authorization. The derived digest is the key's 32-byte seed.
+        let mut key_bytes = Vec::with_capacity(1 + seed.digest.len());
+        key_bytes.push(SignatureScheme::MLDSA65.flag());
+        key_bytes.extend_from_slice(&seed.digest);
+        let child_keypair = MySoKeyPair::from_bytes(&key_bytes).map_err(|e| {
+            BridgeError::Generic(format!("Failed to create MySo deposit key: {:?}", e))
         })?;
-
-        let child_keypair = Secp256k1KeyPair::from(child_privkey);
-        let address = MySoAddress::from(child_keypair.public());
+        let address = MySoAddress::from(&child_keypair.public());
 
         info!(index, ?address, "Derived MySo deposit address");
 
-        Ok((address, MySoKeyPair::Secp256k1(child_keypair)))
+        Ok((address, child_keypair))
     }
 
     /// Allocate next HD wallet index for a specific chain.
@@ -137,7 +139,14 @@ impl DepositAddressManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use fastcrypto::secp256k1::Secp256k1KeyPair;
     use myso_types::crypto::get_key_pair;
+
+    fn mldsa65_master() -> MySoKeyPair {
+        let mut bytes = vec![SignatureScheme::MLDSA65.flag()];
+        bytes.extend_from_slice(&[9u8; 32]);
+        MySoKeyPair::from_bytes(&bytes).unwrap()
+    }
 
     #[tokio::test]
     async fn test_evm_derivation_deterministic() {
@@ -145,7 +154,7 @@ mod tests {
         let temp_dir = tempfile::tempdir().unwrap();
         let store = BridgeOrchestratorTables::new(temp_dir.path());
 
-        let manager = DepositAddressManager::new(master_key, store);
+        let manager = DepositAddressManager::new(&MySoKeyPair::Secp256k1(master_key), store);
 
         let (addr1, _) = manager.derive_evm_deposit_address(0).unwrap();
         let (addr2, _) = manager.derive_evm_deposit_address(0).unwrap();
@@ -157,26 +166,45 @@ mod tests {
 
     #[tokio::test]
     async fn test_myso_derivation_deterministic() {
-        let (_, master_key): (_, Secp256k1KeyPair) = get_key_pair();
+        let master_key = mldsa65_master();
         let temp_dir = tempfile::tempdir().unwrap();
         let store = BridgeOrchestratorTables::new(temp_dir.path());
 
-        let manager = DepositAddressManager::new(master_key, store);
+        let manager = DepositAddressManager::new(&master_key, store);
 
-        let (addr1, _) = manager.derive_myso_deposit_address(0).unwrap();
+        let (addr1, key1) = manager.derive_myso_deposit_address(0).unwrap();
         let (addr2, _) = manager.derive_myso_deposit_address(0).unwrap();
         assert_eq!(addr1, addr2);
+        assert_eq!(key1.public().scheme(), SignatureScheme::MLDSA65);
+        assert_eq!(addr1, MySoAddress::from(&key1.public()));
 
         let (addr3, _) = manager.derive_myso_deposit_address(1).unwrap();
         assert_ne!(addr1, addr3);
 
-        let mut public_derivation = manager.master_key.public().as_bytes().to_vec();
+        // A child must not be derivable from the master's public key.
+        let mut public_derivation = master_key.public().as_ref().to_vec();
         public_derivation.extend_from_slice(b"myso_deposit");
         public_derivation.extend_from_slice(&0u32.to_be_bytes());
-        let public_hash = Keccak256::digest(&public_derivation);
-        let public_key =
-            Secp256k1KeyPair::from(Secp256k1PrivateKey::from_bytes(&public_hash.digest).unwrap());
-        assert_ne!(addr1, MySoAddress::from(public_key.public()));
+        let public_seed = Keccak256::digest(&public_derivation);
+        let mut public_key_bytes = vec![SignatureScheme::MLDSA65.flag()];
+        public_key_bytes.extend_from_slice(&public_seed.digest);
+        let public_key = MySoKeyPair::from_bytes(&public_key_bytes).unwrap();
+        assert_ne!(addr1, MySoAddress::from(&public_key.public()));
+    }
+
+    #[tokio::test]
+    async fn test_secp256k1_master_still_derives_mldsa65_children() {
+        let (_, master_key): (_, Secp256k1KeyPair) = get_key_pair();
+        let temp_dir = tempfile::tempdir().unwrap();
+        let store = BridgeOrchestratorTables::new(temp_dir.path());
+
+        let manager = DepositAddressManager::new(&MySoKeyPair::Secp256k1(master_key), store);
+
+        let (_, key) = manager.derive_myso_deposit_address(0).unwrap();
+        assert_eq!(key.public().scheme(), SignatureScheme::MLDSA65);
+        let (evm1, _) = manager.derive_evm_deposit_address(0).unwrap();
+        let (evm2, _) = manager.derive_evm_deposit_address(0).unwrap();
+        assert_eq!(evm1, evm2);
     }
 
     #[tokio::test]
@@ -185,7 +213,7 @@ mod tests {
         let temp_dir = tempfile::tempdir().unwrap();
         let store = BridgeOrchestratorTables::new(temp_dir.path());
 
-        let manager = DepositAddressManager::new(master_key, store);
+        let manager = DepositAddressManager::new(&MySoKeyPair::Secp256k1(master_key), store);
 
         let idx1 = manager.allocate_next_index(HD_COUNTER_EVM).unwrap();
         let idx2 = manager.allocate_next_index(HD_COUNTER_EVM).unwrap();

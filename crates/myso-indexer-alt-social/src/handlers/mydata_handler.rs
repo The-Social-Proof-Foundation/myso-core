@@ -46,25 +46,25 @@ const MYDATA_MODULES: &[&str] = &["mydata", "my_ip"];
 
 #[derive(Debug, Clone)]
 pub enum MyDataRow {
-    MyDataData(NewMyDataData),
-    MyDataPurchase(NewMyDataPurchase),
-    MyDataSubscription(NewMyDataSubscription),
-    MyDataRevenue(NewMyDataRevenue),
-    MyDataAccessLog(NewMyDataAccessLog),
-    MyDataRegistry(NewMyDataRegistry),
-    MyDataRegistryUpdate {
+    Data(Box<NewMyDataData>),
+    Purchase(NewMyDataPurchase),
+    Subscription(NewMyDataSubscription),
+    Revenue(NewMyDataRevenue),
+    AccessLog(NewMyDataAccessLog),
+    Registry(NewMyDataRegistry),
+    RegistryUpdate {
         mydata_id: String,
         owner: String,
         unregistered_at: i64,
         transaction_id: String,
     },
-    MyDataConfig(NewMyDataConfig),
-    MyDataContentUpdate {
+    Config(NewMyDataConfig),
+    ContentUpdate {
         mydata_id: String,
         last_updated: i64,
         transaction_id: String,
     },
-    MyDataAccessRevoke {
+    AccessRevoke {
         mydata_id: String,
         user: String,
         access_type: String,
@@ -72,42 +72,42 @@ pub enum MyDataRow {
         revoked_by: String,
         transaction_id: String,
     },
-    MyDataBroadPool(NewMyDataBroadPool),
-    MyDataSubPool(NewMyDataSubPool),
-    MyDataListingSubPoolsReplace {
+    BroadPool(NewMyDataBroadPool),
+    SubPool(NewMyDataSubPool),
+    ListingSubPoolsReplace {
         listing_id: String,
         rows: Vec<NewMyDataListingSubPool>,
     },
-    MyDataSnapshotAnchor(NewMyDataSnapshotAnchor),
-    MyDataDistributionRound(NewMyDataDistributionRound),
-    MyDataMerkleRoot(NewMyDataMerkleRoot),
-    MyDataClaim(NewMyDataClaim),
-    MyDataEscrowCreated {
+    SnapshotAnchor(NewMyDataSnapshotAnchor),
+    DistributionRound(NewMyDataDistributionRound),
+    MerkleRoot(NewMyDataMerkleRoot),
+    Claim(NewMyDataClaim),
+    EscrowCreated {
         snapshot_id: String,
         amount: i64,
         updated_at_ms: i64,
         transaction_id: String,
     },
-    MyDataEscrowFunded {
+    EscrowFunded {
         snapshot_id: String,
         amount: i64,
         total_funded: i64,
         updated_at_ms: i64,
         transaction_id: String,
     },
-    MyDataEscrowPublished {
+    EscrowPublished {
         snapshot_id: String,
         claim_deadline_ms: i64,
         updated_at_ms: i64,
         transaction_id: String,
     },
-    MyDataEscrowClaimed {
+    EscrowClaimed {
         snapshot_id: String,
         amount: i64,
         updated_at_ms: i64,
         transaction_id: String,
     },
-    MyDataEscrowReclaimed {
+    EscrowReclaimed {
         snapshot_id: String,
         amount: i64,
         reclaimed_at_ms: i64,
@@ -118,37 +118,31 @@ pub enum MyDataRow {
 impl MyDataRow {
     fn from_social(row: crate::handlers::SocialEventRow) -> Option<Self> {
         match row {
-            crate::handlers::SocialEventRow::MyDataData(d) => Some(MyDataRow::MyDataData(d)),
-            crate::handlers::SocialEventRow::MyDataPurchase(p) => {
-                Some(MyDataRow::MyDataPurchase(p))
-            }
+            crate::handlers::SocialEventRow::MyDataData(d) => Some(MyDataRow::Data(Box::new(d))),
+            crate::handlers::SocialEventRow::MyDataPurchase(p) => Some(MyDataRow::Purchase(p)),
             crate::handlers::SocialEventRow::MyDataSubscription(s) => {
-                Some(MyDataRow::MyDataSubscription(s))
+                Some(MyDataRow::Subscription(s))
             }
-            crate::handlers::SocialEventRow::MyDataRevenue(r) => Some(MyDataRow::MyDataRevenue(r)),
-            crate::handlers::SocialEventRow::MyDataAccessLog(a) => {
-                Some(MyDataRow::MyDataAccessLog(a))
-            }
-            crate::handlers::SocialEventRow::MyDataRegistry(reg) => {
-                Some(MyDataRow::MyDataRegistry(reg))
-            }
+            crate::handlers::SocialEventRow::MyDataRevenue(r) => Some(MyDataRow::Revenue(r)),
+            crate::handlers::SocialEventRow::MyDataAccessLog(a) => Some(MyDataRow::AccessLog(a)),
+            crate::handlers::SocialEventRow::MyDataRegistry(reg) => Some(MyDataRow::Registry(reg)),
             crate::handlers::SocialEventRow::MyDataRegistryUpdate {
                 mydata_id,
                 owner,
                 unregistered_at,
                 transaction_id,
-            } => Some(MyDataRow::MyDataRegistryUpdate {
+            } => Some(MyDataRow::RegistryUpdate {
                 mydata_id,
                 owner,
                 unregistered_at,
                 transaction_id,
             }),
-            crate::handlers::SocialEventRow::MyDataConfig(c) => Some(MyDataRow::MyDataConfig(c)),
+            crate::handlers::SocialEventRow::MyDataConfig(c) => Some(MyDataRow::Config(c)),
             crate::handlers::SocialEventRow::MyDataContentUpdate {
                 mydata_id,
                 last_updated,
                 transaction_id,
-            } => Some(MyDataRow::MyDataContentUpdate {
+            } => Some(MyDataRow::ContentUpdate {
                 mydata_id,
                 last_updated,
                 transaction_id,
@@ -160,7 +154,7 @@ impl MyDataRow {
                 revoked_at,
                 revoked_by,
                 transaction_id,
-            } => Some(MyDataRow::MyDataAccessRevoke {
+            } => Some(MyDataRow::AccessRevoke {
                 mydata_id,
                 user,
                 access_type,
@@ -168,29 +162,25 @@ impl MyDataRow {
                 revoked_by,
                 transaction_id,
             }),
-            crate::handlers::SocialEventRow::MyDataBroadPool(b) => {
-                Some(MyDataRow::MyDataBroadPool(b))
-            }
-            crate::handlers::SocialEventRow::MyDataSubPool(s) => Some(MyDataRow::MyDataSubPool(s)),
+            crate::handlers::SocialEventRow::MyDataBroadPool(b) => Some(MyDataRow::BroadPool(b)),
+            crate::handlers::SocialEventRow::MyDataSubPool(s) => Some(MyDataRow::SubPool(s)),
             crate::handlers::SocialEventRow::MyDataListingSubPoolsReplace { listing_id, rows } => {
-                Some(MyDataRow::MyDataListingSubPoolsReplace { listing_id, rows })
+                Some(MyDataRow::ListingSubPoolsReplace { listing_id, rows })
             }
             crate::handlers::SocialEventRow::MyDataSnapshotAnchor(a) => {
-                Some(MyDataRow::MyDataSnapshotAnchor(a))
+                Some(MyDataRow::SnapshotAnchor(a))
             }
             crate::handlers::SocialEventRow::MyDataDistributionRound(d) => {
-                Some(MyDataRow::MyDataDistributionRound(d))
+                Some(MyDataRow::DistributionRound(d))
             }
-            crate::handlers::SocialEventRow::MyDataMerkleRoot(m) => {
-                Some(MyDataRow::MyDataMerkleRoot(m))
-            }
-            crate::handlers::SocialEventRow::MyDataClaim(c) => Some(MyDataRow::MyDataClaim(c)),
+            crate::handlers::SocialEventRow::MyDataMerkleRoot(m) => Some(MyDataRow::MerkleRoot(m)),
+            crate::handlers::SocialEventRow::MyDataClaim(c) => Some(MyDataRow::Claim(c)),
             crate::handlers::SocialEventRow::MyDataEscrowCreated {
                 snapshot_id,
                 amount,
                 updated_at_ms,
                 transaction_id,
-            } => Some(MyDataRow::MyDataEscrowCreated {
+            } => Some(MyDataRow::EscrowCreated {
                 snapshot_id,
                 amount,
                 updated_at_ms,
@@ -202,7 +192,7 @@ impl MyDataRow {
                 total_funded,
                 updated_at_ms,
                 transaction_id,
-            } => Some(MyDataRow::MyDataEscrowFunded {
+            } => Some(MyDataRow::EscrowFunded {
                 snapshot_id,
                 amount,
                 total_funded,
@@ -214,7 +204,7 @@ impl MyDataRow {
                 claim_deadline_ms,
                 updated_at_ms,
                 transaction_id,
-            } => Some(MyDataRow::MyDataEscrowPublished {
+            } => Some(MyDataRow::EscrowPublished {
                 snapshot_id,
                 claim_deadline_ms,
                 updated_at_ms,
@@ -225,7 +215,7 @@ impl MyDataRow {
                 amount,
                 updated_at_ms,
                 transaction_id,
-            } => Some(MyDataRow::MyDataEscrowClaimed {
+            } => Some(MyDataRow::EscrowClaimed {
                 snapshot_id,
                 amount,
                 updated_at_ms,
@@ -236,7 +226,7 @@ impl MyDataRow {
                 amount,
                 reclaimed_at_ms,
                 transaction_id,
-            } => Some(MyDataRow::MyDataEscrowReclaimed {
+            } => Some(MyDataRow::EscrowReclaimed {
                 snapshot_id,
                 amount,
                 reclaimed_at_ms,
@@ -274,11 +264,11 @@ impl Processor for MyDataHandler {
             > = HashMap::new();
             for row in object_rows {
                 match row {
-                    MyDataRow::MyDataData(mut data) => {
+                    MyDataRow::Data(mut data) => {
                         data.mydata_id = mydata::listing_id(&data.mydata_id);
-                        object_data.insert(data.mydata_id.clone(), data);
+                        object_data.insert(data.mydata_id.clone(), *data);
                     }
-                    MyDataRow::MyDataRegistry(mut registry) => {
+                    MyDataRow::Registry(mut registry) => {
                         registry.mydata_id = mydata::listing_id(&registry.mydata_id);
                         object_registry.insert(registry.mydata_id.clone(), registry);
                     }
@@ -326,7 +316,7 @@ impl Processor for MyDataHandler {
                                     let object = object_data.remove(&key);
                                     let merged = mydata::one_time_listing_row(data, object);
                                     emitted_data.insert(merged.mydata_id.clone());
-                                    values.push(MyDataRow::MyDataData(merged));
+                                    values.push(MyDataRow::Data(Box::new(merged)));
                                 }
                                 crate::handlers::SocialEventRow::MyDataRegistry(registry) => {
                                     let key = mydata::listing_id(&registry.mydata_id);
@@ -335,13 +325,11 @@ impl Processor for MyDataHandler {
                                     }
                                     let registry = object_registry.remove(&key).unwrap_or(registry);
                                     emitted_registry.insert(key);
-                                    values.push(MyDataRow::MyDataRegistry(registry));
+                                    values.push(MyDataRow::Registry(registry));
                                 }
                                 other => {
                                     if let Some(mut row) = MyDataRow::from_social(other) {
-                                        if let MyDataRow::MyDataSubscription(subscription) =
-                                            &mut row
-                                        {
+                                        if let MyDataRow::Subscription(subscription) = &mut row {
                                             let key = (
                                                 common::normalize_hex_address(
                                                     &subscription.mydata_id,
@@ -364,12 +352,12 @@ impl Processor for MyDataHandler {
             }
             for (id, data) in object_data {
                 if emitted_data.insert(id) {
-                    values.push(MyDataRow::MyDataData(data));
+                    values.push(MyDataRow::Data(Box::new(data)));
                 }
             }
             for (id, registry) in object_registry {
                 if emitted_registry.insert(id) {
-                    values.push(MyDataRow::MyDataRegistry(registry));
+                    values.push(MyDataRow::Registry(registry));
                 }
             }
         }
@@ -383,7 +371,7 @@ impl Handler for MyDataHandler {
         let mut total = 0;
         for row in values {
             match row {
-                MyDataRow::MyDataData(d) => {
+                MyDataRow::Data(d) => {
                     let access_configuration_kind = d.access_configuration_kind.clone();
                     let owner = d.owner.clone();
                     let media_type = d.media_type.clone();
@@ -407,7 +395,7 @@ impl Handler for MyDataHandler {
                     let transaction_id = d.transaction_id.clone();
                     let mydata_id = d.mydata_id.clone();
                     total += diesel::insert_into(mydata_data::table)
-                        .values(d)
+                        .values(&**d)
                         .on_conflict(mydata_data::mydata_id)
                         .do_update()
                         .set((
@@ -442,7 +430,7 @@ impl Handler for MyDataHandler {
                     )
                     .await?;
                 }
-                MyDataRow::MyDataPurchase(p) => {
+                MyDataRow::Purchase(p) => {
                     let mut purchase = p.clone();
                     if purchase.organization_id.is_none() {
                         purchase.organization_id =
@@ -462,7 +450,7 @@ impl Handler for MyDataHandler {
                     )
                     .await?;
                 }
-                MyDataRow::MyDataSubscription(s) => {
+                MyDataRow::Subscription(s) => {
                     if s.subscription_end <= 0 {
                         tracing::warn!(
                             mydata_id = %s.mydata_id,
@@ -477,7 +465,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataRevenue(r) => {
+                MyDataRow::Revenue(r) => {
                     let mut to_address = r.to_address.clone();
                     if to_address.is_empty() {
                         to_address = mydata_data::table
@@ -518,13 +506,13 @@ impl Handler for MyDataHandler {
                     )
                     .await?;
                 }
-                MyDataRow::MyDataAccessLog(a) => {
+                MyDataRow::AccessLog(a) => {
                     total += diesel::insert_into(mydata_access_logs::table)
                         .values(a)
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataRegistry(reg) => {
+                MyDataRow::Registry(reg) => {
                     let owner = reg.owner.clone();
                     let registered_at = reg.registered_at;
                     let transaction_id = reg.transaction_id.clone();
@@ -542,7 +530,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataRegistryUpdate {
+                MyDataRow::RegistryUpdate {
                     mydata_id,
                     owner,
                     unregistered_at,
@@ -560,13 +548,13 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataConfig(c) => {
+                MyDataRow::Config(c) => {
                     total += diesel::insert_into(mydata_config::table)
                         .values(c)
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataContentUpdate {
+                MyDataRow::ContentUpdate {
                     mydata_id,
                     last_updated,
                     transaction_id,
@@ -580,7 +568,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataAccessRevoke {
+                MyDataRow::AccessRevoke {
                     mydata_id,
                     user,
                     access_type,
@@ -616,7 +604,7 @@ impl Handler for MyDataHandler {
                             .await?;
                     }
                 }
-                MyDataRow::MyDataBroadPool(b) => {
+                MyDataRow::BroadPool(b) => {
                     total += diesel::insert_into(mydata_broad_pools::table)
                         .values(b)
                         .on_conflict(mydata_broad_pools::pool_id)
@@ -634,7 +622,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataSubPool(s) => {
+                MyDataRow::SubPool(s) => {
                     total += diesel::insert_into(mydata_sub_pools::table)
                         .values(s)
                         .on_conflict(mydata_sub_pools::sub_pool_id)
@@ -652,7 +640,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataListingSubPoolsReplace { listing_id, rows } => {
+                MyDataRow::ListingSubPoolsReplace { listing_id, rows } => {
                     total += diesel::delete(mydata_listing_sub_pools::table)
                         .filter(mydata_listing_sub_pools::listing_id.eq(listing_id))
                         .execute(conn)
@@ -664,7 +652,7 @@ impl Handler for MyDataHandler {
                             .await?;
                     }
                 }
-                MyDataRow::MyDataSnapshotAnchor(a) => {
+                MyDataRow::SnapshotAnchor(a) => {
                     total += diesel::insert_into(mydata_snapshot_anchors::table)
                         .values(a)
                         .on_conflict((
@@ -675,7 +663,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataDistributionRound(d) => {
+                MyDataRow::DistributionRound(d) => {
                     total += diesel::insert_into(mydata_distribution_rounds::table)
                         .values(d)
                         .on_conflict(mydata_distribution_rounds::snapshot_id)
@@ -701,7 +689,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataMerkleRoot(m) => {
+                MyDataRow::MerkleRoot(m) => {
                     total += diesel::insert_into(mydata_merkle_roots::table)
                         .values(m)
                         .on_conflict(mydata_merkle_roots::snapshot_id)
@@ -719,7 +707,7 @@ impl Handler for MyDataHandler {
                         .execute(conn)
                         .await?;
                 }
-                MyDataRow::MyDataClaim(c) => {
+                MyDataRow::Claim(c) => {
                     let snapshot_id = c.snapshot_id.clone();
                     let claimant = c.claimant.clone();
                     let platform_address = c.platform_address.clone();
@@ -747,7 +735,7 @@ impl Handler for MyDataHandler {
                     )
                     .await?;
                 }
-                MyDataRow::MyDataEscrowCreated {
+                MyDataRow::EscrowCreated {
                     snapshot_id,
                     amount,
                     updated_at_ms,
@@ -770,7 +758,7 @@ impl Handler for MyDataHandler {
                     .bind::<Text, _>(transaction_id)
                     .execute(conn).await?;
                 }
-                MyDataRow::MyDataEscrowFunded {
+                MyDataRow::EscrowFunded {
                     snapshot_id,
                     amount: _,
                     total_funded,
@@ -789,7 +777,7 @@ impl Handler for MyDataHandler {
                     .execute(conn)
                     .await?;
                 }
-                MyDataRow::MyDataEscrowPublished {
+                MyDataRow::EscrowPublished {
                     snapshot_id,
                     claim_deadline_ms,
                     updated_at_ms,
@@ -805,7 +793,7 @@ impl Handler for MyDataHandler {
                     .bind::<Text, _>(transaction_id)
                     .execute(conn).await?;
                 }
-                MyDataRow::MyDataEscrowClaimed {
+                MyDataRow::EscrowClaimed {
                     snapshot_id,
                     amount: _,
                     updated_at_ms,
@@ -824,7 +812,7 @@ impl Handler for MyDataHandler {
                     .bind::<Text, _>(transaction_id)
                     .execute(conn).await?;
                 }
-                MyDataRow::MyDataEscrowReclaimed {
+                MyDataRow::EscrowReclaimed {
                     snapshot_id,
                     amount: _,
                     reclaimed_at_ms,

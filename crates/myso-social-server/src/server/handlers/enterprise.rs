@@ -261,7 +261,7 @@ pub async fn list_profile_org_invitations(
         .list_org_invitations_for_invitee(
             &address,
             query.limit().clamp(1, 100),
-            query.offset().max(0).min(100_000),
+            query.offset().clamp(0, 100_000),
         )
         .await?;
     Ok(Json(rows))

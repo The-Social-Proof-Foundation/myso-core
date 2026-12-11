@@ -8,8 +8,8 @@ use serde::Deserialize;
 use super::common;
 use super::SocialEventRow;
 use myso_indexer_alt_social_schema::models::{
-    NewLicenseInstance, NewLicenseTemplateVersion, NewMediaAsset, NewMediaAssetLicenseOfferDisable,
-    NewMediaAssetAncestrySnapshot, NewMediaAssetDerivativeEdge, NewMediaAssetResolvedObligation,
+    NewLicenseInstance, NewLicenseTemplateVersion, NewMediaAsset, NewMediaAssetAncestrySnapshot,
+    NewMediaAssetDerivativeEdge, NewMediaAssetLicenseOfferDisable, NewMediaAssetResolvedObligation,
     NewMediaAssetResolvedPolicy,
 };
 
@@ -249,7 +249,7 @@ pub fn handle_graph_media_asset_event(
                 .ancestry_hash
                 .as_ref()
                 .and_then(bytes_from_json)
-                .map(|b| hex::encode(b));
+                .map(hex::encode);
             let ancestor_ids: Vec<String> =
                 ev.ancestor_ids.iter().filter_map(id_from_json).collect();
             let mut rows = vec![

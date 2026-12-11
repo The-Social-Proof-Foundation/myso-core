@@ -354,7 +354,7 @@
       ],
       "return_": []
     },
-    "withdraw_myso_to_burn": {
+    "withdraw_ecosystem_fees": {
       "source_index": 4,
       "index": 4,
       "doc": null,
@@ -404,11 +404,54 @@
           }
         },
         {
-          "name": "amount_to_burn",
-          "type_": "u64"
+          "name": "amounts",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "orderbook",
+                "name": "balances"
+              },
+              "name": "Balances",
+              "type_arguments": []
+            }
+          }
         }
       ],
       "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "balance"
+            },
+            "name": "Balance",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "NamedTypeParameter": "BaseAsset"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "balance"
+            },
+            "name": "Balance",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "NamedTypeParameter": "QuoteAsset"
+                }
+              }
+            ]
+          }
+        },
         {
           "Datatype": {
             "module": {

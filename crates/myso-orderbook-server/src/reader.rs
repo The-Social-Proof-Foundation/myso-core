@@ -129,7 +129,7 @@ impl Reader {
         &self,
         start_time: i64,
         end_time: i64,
-        pool_ids: &Vec<String>,
+        pool_ids: &[String],
         volume_in_base: bool,
     ) -> Result<Vec<(String, i64)>, OrderbookError> {
         let column_to_query = if volume_in_base {
@@ -140,7 +140,7 @@ impl Reader {
 
         let query = schema::order_fills::table
             .filter(schema::order_fills::checkpoint_timestamp_ms.between(start_time, end_time))
-            .filter(schema::order_fills::pool_id.eq_any(pool_ids.clone()))
+            .filter(schema::order_fills::pool_id.eq_any(pool_ids.to_vec()))
             .select((schema::order_fills::pool_id, column_to_query));
 
         Ok(self.results(query).await?)
@@ -150,7 +150,7 @@ impl Reader {
         &self,
         start_time: i64,
         end_time: i64,
-        pool_ids: &Vec<String>,
+        pool_ids: &[String],
         balance_manager_id: &str,
         volume_in_base: bool,
     ) -> Result<Vec<OrderFillSummary>, OrderbookError> {
@@ -167,7 +167,7 @@ impl Reader {
                 schema::order_fills::taker_balance_manager_id,
                 column_to_query,
             ))
-            .filter(schema::order_fills::pool_id.eq_any(pool_ids.clone()))
+            .filter(schema::order_fills::pool_id.eq_any(pool_ids.to_vec()))
             .filter(schema::order_fills::checkpoint_timestamp_ms.between(start_time, end_time))
             .filter(
                 schema::order_fills::maker_balance_manager_id

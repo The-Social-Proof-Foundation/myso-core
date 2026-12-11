@@ -217,7 +217,7 @@
         "u64"
       ]
     },
-    "fee_is_deep": {
+    "fee_is_myso": {
       "source_index": 5,
       "index": 5,
       "doc": null,
@@ -462,7 +462,7 @@
           "type_": "u64"
         },
         {
-          "name": "fee_is_deep",
+          "name": "fee_is_myso",
           "type_": "bool"
         },
         {
@@ -548,7 +548,7 @@
           "type_": "bool"
         },
         {
-          "name": "taker_fee_is_deep",
+          "name": "taker_fee_is_myso",
           "type_": "bool"
         }
       ],
@@ -1038,7 +1038,7 @@
             "doc": null,
             "type_": "u64"
           },
-          "fee_is_deep": {
+          "fee_is_myso": {
             "index": 5,
             "doc": null,
             "type_": "bool"

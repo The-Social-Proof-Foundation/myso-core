@@ -9,9 +9,8 @@ use myso_pg_db::Db;
 use crate::error::SocialError;
 use crate::reader::types::{
     InsuranceConfigInfo, InsuranceConfigurationResponse, InsuranceOverview, InsurancePolicyInfo,
-    InsurancePolicyRow,
-    InsuranceRouterConfigInfo, InsuranceVaultExposureRow, InsuranceVaultInfo, InsuranceVaultRow,
-    InsuranceVaultTransactionRow,
+    InsurancePolicyRow, InsuranceRouterConfigInfo, InsuranceVaultExposureRow, InsuranceVaultInfo,
+    InsuranceVaultRow, InsuranceVaultTransactionRow,
 };
 
 pub(crate) async fn get_insurance_configuration(

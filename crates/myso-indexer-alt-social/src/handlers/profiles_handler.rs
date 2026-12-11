@@ -1147,7 +1147,7 @@ mod tests {
     fn username_sale_rows_use_registry_safe_commit_passes() {
         let seller_profile_id = addr_hex(1);
         let buyer_profile_id = addr_hex(2);
-        let rows = vec![
+        let rows = [
             ProfileRow::UsernameListingStatusUpdate {
                 username: "premium1".to_string(),
                 status: "sold".to_string(),
@@ -1202,8 +1202,10 @@ mod tests {
 
     #[test]
     fn username_sale_commit_passes_sets_after_registry() {
-        assert!(COMMIT_PASS_REGISTRY_UPSERT < COMMIT_PASS_USERNAME_SET);
-        assert!(COMMIT_PASS_USERNAME_SET < COMMIT_PASS_OTHER);
+        const {
+            assert!(COMMIT_PASS_REGISTRY_UPSERT < COMMIT_PASS_USERNAME_SET);
+            assert!(COMMIT_PASS_USERNAME_SET < COMMIT_PASS_OTHER);
+        }
     }
 
     #[tokio::test]

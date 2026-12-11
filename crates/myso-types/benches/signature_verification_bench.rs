@@ -51,11 +51,19 @@ impl Account {
         match scheme {
             Scheme::Ed25519 => {
                 let key = MySoKeyPair::Ed25519(get_account_key_pair().1);
-                Self { address: (&key.public()).into(), key, multisig_pk: None }
+                Self {
+                    address: (&key.public()).into(),
+                    key,
+                    multisig_pk: None,
+                }
             }
             Scheme::MlDsa65 => {
                 let key = mldsa();
-                Self { address: (&key.public()).into(), key, multisig_pk: None }
+                Self {
+                    address: (&key.public()).into(),
+                    key,
+                    multisig_pk: None,
+                }
             }
             Scheme::SocialMlDsa65 => {
                 let key = mldsa();
@@ -68,7 +76,11 @@ impl Account {
                     1,
                 )
                 .unwrap();
-                Self { address: (&pk).into(), key, multisig_pk: Some(pk) }
+                Self {
+                    address: (&pk).into(),
+                    key,
+                    multisig_pk: Some(pk),
+                }
             }
         }
     }
@@ -78,7 +90,9 @@ impl Account {
         let sig: GenericSignature = Signature::new_secure(&intent_msg, &self.key).into();
         let sig = match &self.multisig_pk {
             None => sig,
-            Some(pk) => GenericSignature::MultiSig(MultiSig::combine(vec![sig], pk.clone()).unwrap()),
+            Some(pk) => {
+                GenericSignature::MultiSig(MultiSig::combine(vec![sig], pk.clone()).unwrap())
+            }
         };
         Transaction::from_generic_sig_data(intent_msg.value, vec![sig])
     }
@@ -117,7 +131,13 @@ fn signature_bench(c: &mut Criterion) {
         let tx = account.sign(account.transfer());
         for (label, params) in [
             ("flag_off", VerifyParams::default()),
-            ("flag_on", VerifyParams { require_pq_authorization: true, ..Default::default() }),
+            (
+                "flag_on",
+                VerifyParams {
+                    require_pq_authorization: true,
+                    ..Default::default()
+                },
+            ),
         ] {
             if matches!(scheme, Scheme::Ed25519) && label == "flag_on" {
                 continue; // Refused before any cryptography.

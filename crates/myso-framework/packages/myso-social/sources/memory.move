@@ -49,6 +49,8 @@ module social_contracts::memory {
         bcs,
         event,
         derived_object,
+        hash,
+        address,
         permissioned_group::{Self, PermissionedGroup, ExtensionPermissionsAdmin},
     };
 
@@ -237,8 +239,12 @@ module social_contracts::memory {
     const EOwnerRotationWrongWallet: u64 = 112;
     const EOwnerRotationNotFullyReverted: u64 = 113;
     const EOwnerRotationNotAccepted: u64 = 114;
+    const EPublicKeyAddressMismatch: u64 = 115;
 
-    const ED25519_PUBLIC_KEY_LENGTH: u64 = 32;
+    /// Sub-agents sign with ML-DSA-65 so they keep authorizing once the network requires
+    /// post-quantum signatures.
+    const MLDSA65_PUBLIC_KEY_LENGTH: u64 = 1952;
+    const MLDSA65_SIGNATURE_SCHEME_FLAG: u8 = 0x07;
     /// Default bootstrap values for MemoryConfig
     const MAX_ORGANIZATIONS_PER_USER: u8 = 8;
     const ORG_CATEGORY_UPDATE_COOLDOWN_MS: u64 = 604800000;
@@ -970,6 +976,14 @@ module social_contracts::memory {
 
     public fun register_child(): u8 { REGISTER_CHILD }
     public fun register_peer(): u8 { REGISTER_PEER }
+
+    /// The MySo address of an ML-DSA-65 public key: `blake2b256(0x07 || public_key)`.
+    public fun mldsa65_address(public_key: &vector<u8>): address {
+        assert!(vector::length(public_key) == MLDSA65_PUBLIC_KEY_LENGTH, EInvalidPublicKeyLength);
+        let mut preimage = vector[MLDSA65_SIGNATURE_SCHEME_FLAG];
+        vector::append(&mut preimage, *public_key);
+        address::from_bytes(hash::blake2b256(&preimage))
+    }
 
     public fun derive_sub_agent_address(account: &MemoryAccount, derived_address: address): address {
         derived_object::derive_address(object::id(account), SubAgentKey { derived_address })
@@ -3662,7 +3676,8 @@ module social_contracts::memory {
         assert_valid_identity_class(identity_class);
         assert_valid_register_scope(register_scope);
         assert!(table::contains(&account.organizations, organization_id), EOrganizationNotFound);
-        assert!(vector::length(&public_key) == ED25519_PUBLIC_KEY_LENGTH, EInvalidPublicKeyLength);
+        // The agent signs as `derived_address`, so its registered key must be that address's key.
+        assert!(mldsa65_address(&public_key) == derived_address, EPublicKeyAddressMismatch);
         assert!(string::length(&label) <= config.max_label_length, ELabelTooLong);
         assert_scope_allowed_for_delegate(option::none(), platform_scope);
 

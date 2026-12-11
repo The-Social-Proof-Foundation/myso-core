@@ -25,10 +25,10 @@ module social_contracts::memory_tests {
     const ADMIN: address = @0xAD;
     const USER1: address = @0x1;
     const USER2: address = @0x2;
-    const AGENT_ADDR: address = @0xA11CE;
-    const AGENT2_ADDR: address = @0xA12CE;
-    const AGENT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-    const AGENT2_PUBKEY: vector<u8> = x"0202020202020202020202020202020202020202020202020202020202020202";
+    fun agent_addr(): address { memory_test_helpers::mldsa_addr(1) }
+    fun agent2_addr(): address { memory_test_helpers::mldsa_addr(2) }
+    fun agent_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
+    fun agent2_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(2) }
     const WRONG_PLATFORM: address = @0xDEAD;
 
     fun init_env(scenario: &mut test_scenario::Scenario) {
@@ -179,8 +179,8 @@ module social_contracts::memory_tests {
         {
             register_test_agent(
                 &mut scenario,
-                AGENT_ADDR,
-                AGENT_PUBKEY,
+                agent_addr(),
+                agent_pubkey(),
                 memory::cap_memory_read(),
                 0,
                 option::none(),
@@ -196,8 +196,8 @@ module social_contracts::memory_tests {
         {
             register_test_agent(
                 &mut scenario,
-                AGENT2_ADDR,
-                AGENT2_PUBKEY,
+                agent2_addr(),
+                agent2_pubkey(),
                 0,
                 0,
                 option::none(),
@@ -208,7 +208,7 @@ module social_contracts::memory_tests {
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let mut agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let mut agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             memory::update_sub_agent_label(
@@ -237,7 +237,7 @@ module social_contracts::memory_tests {
         test_scenario::next_tx(&mut scenario, USER1);
         {
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             memory::revoke_sub_agent(
@@ -276,8 +276,8 @@ module social_contracts::memory_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                AGENT_PUBKEY,
-                AGENT_ADDR,
+                agent_pubkey(),
+                agent_addr(),
                 string::utf8(b"agent"),
                 memory::class_delegated_ai(),
                 0,
@@ -314,8 +314,93 @@ module social_contracts::memory_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                AGENT2_PUBKEY,
-                AGENT_ADDR,
+                agent_pubkey(),
+                agent_addr(),
+                string::utf8(b"agent2"),
+                memory::class_delegated_ai(),
+                0,
+                memory::cap_memory_read(),
+                memory::cap_memory_read(),
+                3,
+                0,
+                option::none(),
+                option::none(),
+                option::none(),
+                &clock,
+                test_scenario::ctx(&mut scenario),
+            );
+
+            test_scenario::return_shared(org);
+            test_scenario::return_shared(memory_account);
+            test_scenario::return_shared(clock);
+        test_scenario::return_shared(memory_config);
+        };
+
+        test_scenario::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 115, location = social_contracts::memory)]
+    fun test_public_key_must_match_derived_address() {
+        let mut scenario = test_scenario::begin(ADMIN);
+        init_env(&mut scenario);
+
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            memory_test_helpers::create_default_org_in_tx(&mut scenario);
+        };
+
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
+            let mut org = memory_test_helpers::take_created_org(&mut scenario);
+            let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+
+            memory::register_sub_agent(
+                &memory_config,
+                &mut memory_account,
+                &mut org,
+                agent2_pubkey(),
+                agent_addr(),
+                string::utf8(b"agent"),
+                memory::class_delegated_ai(),
+                0,
+                memory::cap_memory_read(),
+                memory::cap_memory_read(),
+                3,
+                0,
+                option::none(),
+                option::none(),
+                option::none(),
+                &clock,
+                test_scenario::ctx(&mut scenario),
+            );
+
+            test_scenario::return_shared(org);
+            test_scenario::return_shared(memory_account);
+            test_scenario::return_shared(clock);
+        test_scenario::return_shared(memory_config);
+        };
+
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            memory_test_helpers::create_default_org_in_tx(&mut scenario);
+        };
+
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
+            let mut org = memory_test_helpers::take_created_org(&mut scenario);
+            let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
+            let clock = test_scenario::take_shared<Clock>(&scenario);
+
+            memory::register_sub_agent(
+                &memory_config,
+                &mut memory_account,
+                &mut org,
+                agent2_pubkey(),
+                agent_addr(),
                 string::utf8(b"agent2"),
                 memory::class_delegated_ai(),
                 0,
@@ -353,8 +438,8 @@ module social_contracts::memory_tests {
         {
             register_test_agent(
                 &mut scenario,
-                AGENT_ADDR,
-                AGENT_PUBKEY,
+                agent_addr(),
+                agent_pubkey(),
                 memory::cap_memory_read(),
                 0,
                 option::none(),
@@ -382,7 +467,7 @@ module social_contracts::memory_tests {
             test_scenario::return_shared(clock);
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
@@ -421,15 +506,15 @@ module social_contracts::memory_tests {
         {
             register_test_agent(
                 &mut scenario,
-                AGENT_ADDR,
-                AGENT_PUBKEY,
+                agent_addr(),
+                agent_pubkey(),
                 memory::cap_memory_read(),
                 0,
                 option::some(WRONG_PLATFORM),
             );
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
@@ -468,15 +553,15 @@ module social_contracts::memory_tests {
         {
             register_test_agent(
                 &mut scenario,
-                AGENT_ADDR,
-                AGENT_PUBKEY,
+                agent_addr(),
+                agent_pubkey(),
                 memory::cap_post_publish(),
                 memory::cap_post_publish(),
                 option::none(),
             );
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
 
@@ -505,14 +590,14 @@ module social_contracts::memory_tests {
         {
             register_test_agent_with_spend(
                 &mut scenario,
-                AGENT_ADDR,
-                AGENT_PUBKEY,
+                agent_addr(),
+                agent_pubkey(),
                 memory::cap_post_publish(),
                 option::some(1_000),
             );
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
 
@@ -542,14 +627,14 @@ module social_contracts::memory_tests {
         {
             register_test_agent_with_spend(
                 &mut scenario,
-                AGENT_ADDR,
-                AGENT_PUBKEY,
+                agent_addr(),
+                agent_pubkey(),
                 memory::cap_post_publish(),
                 option::some(100),
             );
         };
 
-        test_scenario::next_tx(&mut scenario, AGENT_ADDR);
+        test_scenario::next_tx(&mut scenario, agent_addr());
         {
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
 

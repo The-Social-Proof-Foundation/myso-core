@@ -39,6 +39,7 @@ use orderbook_indexer::handlers::conditional_order_insufficient_funds_handler::C
 
 use fastcrypto::hash::{HashFunction, Sha256};
 use insta::assert_json_snapshot;
+use move_core_types::identifier::Identifier;
 use myso_indexer_alt_framework::pipeline::concurrent::Handler;
 use myso_indexer_alt_framework::pipeline::Processor;
 use myso_indexer_alt_framework::store::Store;
@@ -50,7 +51,6 @@ use myso_pg_db::DbArgs;
 use myso_storage::blob::Blob;
 use myso_types::full_checkpoint_content::Checkpoint;
 use myso_types::full_checkpoint_content::CheckpointData;
-use move_core_types::identifier::Identifier;
 use myso_types::{ORDERBOOK_ADDRESS, ORDERBOOK_PACKAGE_ID};
 use orderbook_indexer::OrderbookEnv;
 use serde_json::Value;
@@ -437,7 +437,7 @@ where
 
     // Check results by comparing database tables with snapshots
     for table in tables_to_check {
-        let rows = read_table(&table, &url).await?;
+        let rows = read_table(table, &url).await?;
 
         // Only create snapshots if using mock database
         if temp_db_opt.is_some() {
@@ -499,13 +499,18 @@ fn readdress_upstream_events(checkpoint: &mut Checkpoint) {
             }
             event.type_.address = ORDERBOOK_ADDRESS;
             event.package_id = ORDERBOOK_PACKAGE_ID;
-            upgrade_layout(event.type_.module.as_str(), event.type_.name.as_str(), &mut event.contents);
+            upgrade_layout(
+                event.type_.module.as_str(),
+                event.type_.name.as_str(),
+                &mut event.contents,
+            );
             rename_native_coin(&mut event.contents);
         }
     }
 }
 
-const NATIVE_COIN_PREFIX: &str = "0000000000000000000000000000000000000000000000000000000000000002::";
+const NATIVE_COIN_PREFIX: &str =
+    "0000000000000000000000000000000000000000000000000000000000000002::";
 /// Module and struct of the upstream chain's native coin, as recorded in the fixtures.
 const UPSTREAM_NATIVE_COIN: &str = "sui::SUI";
 const MYSO_NATIVE_COIN: &str = "myso::MYSO";
@@ -655,7 +660,7 @@ fn get_checkpoints_in_folder(folder: &Path) -> Result<Vec<String>, anyhow::Error
     }
 
     // Sort files to ensure deterministic processing order across different systems
-    (&mut *files).sort();
+    files.sort();
 
     Ok(files)
 }

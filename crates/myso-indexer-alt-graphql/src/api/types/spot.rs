@@ -571,14 +571,14 @@ impl SpotRoute {
         self.inner
             .claim_object_id
             .as_ref()
-            .and_then(|id| MySoAddress::from_str(id).ok().map(MySoAddress::from))
+            .and_then(|id| MySoAddress::from_str(id).ok())
     }
 
     async fn target_market_id(&self) -> Option<MySoAddress> {
         self.inner
             .target_market_id
             .as_ref()
-            .and_then(|id| MySoAddress::from_str(id).ok().map(MySoAddress::from))
+            .and_then(|id| MySoAddress::from_str(id).ok())
     }
 
     async fn link_kind(&self) -> Option<&str> {

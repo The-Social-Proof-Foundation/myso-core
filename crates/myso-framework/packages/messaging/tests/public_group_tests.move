@@ -172,6 +172,13 @@ fun set_member_cap(ts: &mut Scenario, by: address, cap: u64) {
     ts::return_shared(group);
 }
 
+fun assert_member_count(ts: &mut Scenario, expected: u64) {
+    ts.next_tx(ALICE);
+    let group = ts.take_shared<PermissionedGroup<Messaging>>();
+    assert_eq!(public_group::member_count(&group), expected);
+    ts::return_shared(group);
+}
+
 fun finish(ts: Scenario, clock: Clock) {
     clock.destroy_for_testing();
     ts.end();
@@ -194,6 +201,7 @@ fun create_sets_defaults() {
         public_group::posting_all_members(),
     );
     assert_eq!(public_group::member_cap(&group_manager, &group), 0);
+    assert_eq!(public_group::member_count(&group), 1);
     assert!(group.has_permission<Messaging, MessagingSender>(ALICE));
     ts::return_shared(group_manager);
     ts::return_shared(group);
@@ -309,6 +317,27 @@ fun join_leave_rejoin() {
     finish(ts, clock);
 }
 
+#[test]
+fun member_count_tracks_join_leave_ban() {
+    let (mut ts, clock) = setup();
+    join(&mut ts, BOB, &clock);
+    join(&mut ts, CAROL, &clock);
+    join(&mut ts, DAVE, &clock);
+    assert_member_count(&mut ts, 4);
+
+    leave(&mut ts, BOB);
+    assert_member_count(&mut ts, 3);
+
+    ban(&mut ts, ALICE, CAROL, public_group::permanent_ban(), &clock);
+    assert_member_count(&mut ts, 2);
+
+    // Banning someone who isn't a member doesn't change the count.
+    ban(&mut ts, ALICE, BOB, public_group::permanent_ban(), &clock);
+    assert_member_count(&mut ts, 2);
+
+    finish(ts, clock);
+}
+
 #[test, expected_failure(abort_code = public_group::EAlreadyMember)]
 fun join_twice_fails() {
     let (mut ts, clock) = setup();
@@ -336,12 +365,8 @@ fun approval_join_mode_rejected() {
 fun member_cap_enforced() {
     let (mut ts, clock) = setup();
 
-    ts.next_tx(ALICE);
-    let group = ts.take_shared<PermissionedGroup<Messaging>>();
-    let cap = group.member_count() + 1;
-    ts::return_shared(group);
-
-    set_member_cap(&mut ts, ALICE, cap);
+    // The cap counts people only: ALICE plus BOB fills a cap of 2.
+    set_member_cap(&mut ts, ALICE, 2);
     join(&mut ts, BOB, &clock);
     join(&mut ts, CAROL, &clock);
     finish(ts, clock);
@@ -552,6 +577,72 @@ fun mute_and_unmute() {
     ts::return_shared(group);
 
     set_muted(&mut ts, ALICE, BOB, false);
+    ts.next_tx(ALICE);
+    let group = ts.take_shared<PermissionedGroup<Messaging>>();
+    assert!(group.has_permission<Messaging, MessagingSender>(BOB));
+    ts::return_shared(group);
+
+    finish(ts, clock);
+}
+
+#[test]
+fun mute_survives_leave_and_rejoin() {
+    let (mut ts, clock) = setup();
+    join(&mut ts, BOB, &clock);
+    set_muted(&mut ts, ALICE, BOB, true);
+    leave(&mut ts, BOB);
+    join(&mut ts, BOB, &clock);
+
+    ts.next_tx(ALICE);
+    let group_manager = ts.take_shared<GroupManager>();
+    let group = ts.take_shared<PermissionedGroup<Messaging>>();
+    assert!(public_group::is_muted(&group_manager, &group, BOB));
+    assert!(group.has_permission<Messaging, MessagingReader>(BOB));
+    assert!(!group.has_permission<Messaging, MessagingSender>(BOB));
+    ts::return_shared(group_manager);
+    ts::return_shared(group);
+
+    set_muted(&mut ts, ALICE, BOB, false);
+    ts.next_tx(ALICE);
+    let group_manager = ts.take_shared<GroupManager>();
+    let group = ts.take_shared<PermissionedGroup<Messaging>>();
+    assert!(!public_group::is_muted(&group_manager, &group, BOB));
+    assert!(group.has_permission<Messaging, MessagingSender>(BOB));
+    ts::return_shared(group_manager);
+    ts::return_shared(group);
+
+    finish(ts, clock);
+}
+
+#[test]
+fun mute_non_member_applies_on_join() {
+    let (mut ts, clock) = setup();
+    set_muted(&mut ts, ALICE, BOB, true);
+
+    ts.next_tx(ALICE);
+    let group = ts.take_shared<PermissionedGroup<Messaging>>();
+    assert!(!group.is_member(BOB));
+    ts::return_shared(group);
+
+    join(&mut ts, BOB, &clock);
+    ts.next_tx(ALICE);
+    let group = ts.take_shared<PermissionedGroup<Messaging>>();
+    assert!(group.has_permission<Messaging, MessagingReader>(BOB));
+    assert!(!group.has_permission<Messaging, MessagingSender>(BOB));
+    ts::return_shared(group);
+
+    finish(ts, clock);
+}
+
+#[test]
+fun unmute_after_leaving_clears_mute() {
+    let (mut ts, clock) = setup();
+    join(&mut ts, BOB, &clock);
+    set_muted(&mut ts, ALICE, BOB, true);
+    leave(&mut ts, BOB);
+    set_muted(&mut ts, ALICE, BOB, false);
+    join(&mut ts, BOB, &clock);
+
     ts.next_tx(ALICE);
     let group = ts.take_shared<PermissionedGroup<Messaging>>();
     assert!(group.has_permission<Messaging, MessagingSender>(BOB));

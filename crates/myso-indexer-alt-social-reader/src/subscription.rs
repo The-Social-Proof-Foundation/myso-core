@@ -389,11 +389,11 @@ pub(crate) async fn check_profile_subscription_access(
     .await
     .optional()?;
 
-    if let Some(owner_row) = owner_row {
-        if either_profile_blocked(conn, subscriber, &owner_row.profile_owner).await? {
-            metrics.requests_succeeded.inc();
-            return Ok(false);
-        }
+    if let Some(owner_row) = owner_row
+        && either_profile_blocked(conn, subscriber, &owner_row.profile_owner).await?
+    {
+        metrics.requests_succeeded.inc();
+        return Ok(false);
     }
 
     let now_ms = chrono::Utc::now().timestamp_millis();

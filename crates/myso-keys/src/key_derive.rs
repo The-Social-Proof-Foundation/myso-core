@@ -34,13 +34,11 @@ pub const DEFAULT_ACCOUNT_KEY_SCHEME: SignatureScheme = SignatureScheme::MLDSA65
 /// Warning to show when a new account key uses a classical scheme.
 pub fn classical_account_key_warning(scheme: SignatureScheme) -> Option<&'static str> {
     match scheme {
-        SignatureScheme::ED25519 | SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => {
-            Some(
-                "Warning: this is a classical (non-post-quantum) key. Once the network enables \
+        SignatureScheme::ED25519 | SignatureScheme::Secp256k1 | SignatureScheme::Secp256r1 => Some(
+            "Warning: this is a classical (non-post-quantum) key. Once the network enables \
                  post-quantum-only authorization it can no longer authorize transactions. Use \
                  mldsa65, or add an ML-DSA-65 address alias for this address before then.",
-            )
-        }
+        ),
         _ => None,
     }
 }

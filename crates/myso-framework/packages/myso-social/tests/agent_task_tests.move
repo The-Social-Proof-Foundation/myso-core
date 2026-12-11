@@ -31,13 +31,13 @@ module social_contracts::agent_task_tests {
     public fun admin(): address { @0xAD }
     public fun buyer(): address { @0xB1 }
     public fun seller(): address { @0x5E }
-    public fun buyer_agent_addr(): address { @0xB1A }
-    public fun seller_agent_addr(): address { @0x5EA }
-    public fun seller_agent2_addr(): address { @0x5EB }
+    public fun buyer_agent_addr(): address { memory_test_helpers::mldsa_addr(0xb1) }
+    public fun seller_agent_addr(): address { memory_test_helpers::mldsa_addr(0x5e) }
+    public fun seller_agent2_addr(): address { memory_test_helpers::mldsa_addr(0x5f) }
 
-    const BUYER_AGENT_KEY: vector<u8> = x"b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1";
-    const SELLER_AGENT_KEY: vector<u8> = x"5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e";
-    const SELLER_AGENT2_KEY: vector<u8> = x"5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f";
+    fun buyer_agent_key(): vector<u8> { memory_test_helpers::mldsa_pk(0xb1) }
+    fun seller_agent_key(): vector<u8> { memory_test_helpers::mldsa_pk(0x5e) }
+    fun seller_agent2_key(): vector<u8> { memory_test_helpers::mldsa_pk(0x5f) }
 
     public fun one_myso(): u64 { 1_000_000_000 }
     public fun hour(): u64 { 3_600_000 }
@@ -97,14 +97,14 @@ module social_contracts::agent_task_tests {
         let buyer_account = account_id_of(sc, buyer());
         let seller_account = account_id_of(sc, seller());
         let buyer_agent = register_agent(
-            sc, buyer(), buyer_account, buyer_agent_addr(), BUYER_AGENT_KEY, buyer_caps, buyer_spend_cap,
+            sc, buyer(), buyer_account, buyer_agent_addr(), buyer_agent_key(), buyer_caps, buyer_spend_cap,
         );
         let seller_agent = register_agent(
-            sc, seller(), seller_account, seller_agent_addr(), SELLER_AGENT_KEY,
+            sc, seller(), seller_account, seller_agent_addr(), seller_agent_key(),
             memory::cap_task_trade(), option::none(),
         );
         let seller_agent2 = register_agent(
-            sc, seller(), seller_account, seller_agent2_addr(), SELLER_AGENT2_KEY,
+            sc, seller(), seller_account, seller_agent2_addr(), seller_agent2_key(),
             memory::cap_task_trade(), option::none(),
         );
         Fixture {

@@ -35,7 +35,7 @@ const PLATFORM_MODULES: &[&str] = &["platform"];
 
 #[derive(Debug, Clone)]
 pub enum PlatformRow {
-    Platform(NewPlatform),
+    Platform(Box<NewPlatform>),
     PlatformConfig(NewPlatformConfig),
     PlatformUpdate {
         platform_id: String,
@@ -435,7 +435,7 @@ impl Handler for PlatformHandler {
                 }
                 PlatformRow::Platform(p) => {
                     total += diesel::insert_into(platforms::table)
-                        .values(p)
+                        .values(&**p)
                         .on_conflict(platforms::platform_id)
                         .do_nothing()
                         .execute(conn)

@@ -28,7 +28,7 @@ impl EventCategory {
         }
     }
 
-    pub fn from_str(s: &str) -> Self {
+    pub fn parse(s: &str) -> Self {
         match s {
             "sports" => Self::Sports,
             "election" => Self::Election,

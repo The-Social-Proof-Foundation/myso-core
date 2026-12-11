@@ -84,7 +84,7 @@ pub fn evaluate_provably(
         return ReviewDecision::LinkedToExisting;
     }
     let options_len = f.suggested_options.len();
-    if options_len < 2 || options_len > 10 {
+    if !(2..=10).contains(&options_len) {
         return ReviewDecision::Rejected(RejectReason::InvalidOptions);
     }
     let unique: std::collections::HashSet<_> = f.suggested_options.iter().collect();

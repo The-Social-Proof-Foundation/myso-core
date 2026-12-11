@@ -1127,7 +1127,10 @@ impl MySoClientCommands {
                     None => context.active_address()?,
                 };
                 let alias = context.get_identity_address(Some(alias))?;
-                ensure!(alias != sender, "The alias must be a different (ML-DSA-65) address.");
+                ensure!(
+                    alias != sender,
+                    "The alias must be a different (ML-DSA-65) address."
+                );
                 // Only a PQ-ready alias helps: an ML-DSA-65 key (`isPqReady` in the SDKs).
                 let alias_key = context
                     .config
@@ -1169,14 +1172,20 @@ impl MySoClientCommands {
                             )],
                         )
                         .await?;
-                    let gas_payment = client.transaction_builder().input_refs(&payment.gas).await?;
+                    let gas_payment = client
+                        .transaction_builder()
+                        .input_refs(&payment.gas)
+                        .await?;
                     let enable = dry_run_or_execute_or_serialize(
                         sender,
                         tx_kind,
                         context,
                         gas_payment,
                         gas_data.clone(),
-                        TxProcessingArgs { sender: Some(sender), ..Default::default() },
+                        TxProcessingArgs {
+                            sender: Some(sender),
+                            ..Default::default()
+                        },
                     )
                     .await?;
                     if let MySoClientCommandResult::TransactionBlock(response) = &enable {
@@ -1195,7 +1204,10 @@ impl MySoClientCommands {
                         }
                         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                     }
-                    ensure!(readable, "Address aliases were enabled, but the aliases object isn't readable yet; run add-pq-alias again.");
+                    ensure!(
+                        readable,
+                        "Address aliases were enabled, but the aliases object isn't readable yet; run add-pq-alias again."
+                    );
                 }
 
                 let tx_kind = client
@@ -1211,14 +1223,20 @@ impl MySoClientCommands {
                         ],
                     )
                     .await?;
-                let gas_payment = client.transaction_builder().input_refs(&payment.gas).await?;
+                let gas_payment = client
+                    .transaction_builder()
+                    .input_refs(&payment.gas)
+                    .await?;
                 dry_run_or_execute_or_serialize(
                     sender,
                     tx_kind,
                     context,
                     gas_payment,
                     gas_data,
-                    TxProcessingArgs { sender: Some(sender), ..processing },
+                    TxProcessingArgs {
+                        sender: Some(sender),
+                        ..processing
+                    },
                 )
                 .await?
             }

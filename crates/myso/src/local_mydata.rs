@@ -546,9 +546,9 @@ mod tests {
         let ks = ObjectID::random();
         write_key_server_config_yaml(
             file.path(),
-            ObjectID::from(MYDATA_PACKAGE_ID),
-            ObjectID::from(MYSO_SOCIAL_PACKAGE_ID),
-            ObjectID::from(MYSO_MESSAGING_PACKAGE_ID),
+            MYDATA_PACKAGE_ID,
+            MYSO_SOCIAL_PACKAGE_ID,
+            MYSO_MESSAGING_PACKAGE_ID,
             ks,
             57588,
         )
@@ -562,14 +562,14 @@ mod tests {
             "expected exactly one key_server_object_id entry: {yaml}"
         );
         assert!(yaml.contains("package_ids:"));
-        assert!(yaml.contains(&ObjectID::from(MYSO_SOCIAL_PACKAGE_ID).to_string()));
-        assert!(yaml.contains(&ObjectID::from(MYSO_MESSAGING_PACKAGE_ID).to_string()));
+        assert!(yaml.contains(&MYSO_SOCIAL_PACKAGE_ID.to_string()));
+        assert!(yaml.contains(&MYSO_MESSAGING_PACKAGE_ID.to_string()));
         assert!(yaml.contains("ts_sdk_version_requirement: '>=0.0.4'"));
     }
 
     #[test]
     fn is_key_server_parent_type_canonical_accepts_parent_rejects_field() {
-        let mydata = ObjectID::from(MYDATA_PACKAGE_ID);
+        let mydata = MYDATA_PACKAGE_ID;
         let parent = format!("{mydata}::key_server::KeyServer");
         let field = format!("0x2::dynamic_field::Field<u64,{mydata}::key_server::KeyServerV1>");
         assert!(is_key_server_parent_type_canonical(&parent));

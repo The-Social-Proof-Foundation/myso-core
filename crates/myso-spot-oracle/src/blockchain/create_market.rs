@@ -560,8 +560,7 @@ async fn build_and_submit_create_market(
     let digest = response.digest.to_string();
     let market_object_id =
         find_market_id_in_tx_events(response.events.as_ref(), Some(market_key_hash))
-            .or_else(|| find_created_type(&response.object_changes, "SpotMarket"))
-            .or_else(|| None);
+            .or_else(|| find_created_type(&response.object_changes, "SpotMarket"));
     let market_object_id = match market_object_id {
         Some(id) => id,
         None => lookup_market_by_key_hash(args, market_key_hash)

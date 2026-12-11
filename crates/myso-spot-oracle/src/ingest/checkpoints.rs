@@ -120,8 +120,8 @@ async fn run_stream_once(state: Arc<AppState>, streaming_url: &str) -> anyhow::R
 
 async fn process_checkpoint(state: &AppState, checkpoint: &Checkpoint) -> anyhow::Result<usize> {
     let mut enqueued = 0usize;
-    let social_package = ObjectID::from_hex_literal(&state.args.social_package_id)
-        .unwrap_or_else(|_| ObjectID::ZERO);
+    let social_package =
+        ObjectID::from_hex_literal(&state.args.social_package_id).unwrap_or(ObjectID::ZERO);
 
     for tx in &checkpoint.transactions {
         let Some(events) = &tx.events else {

@@ -74,7 +74,7 @@ impl EventProvider for IcalFeedProvider {
             let ev = DiscoveredEvent {
                 external_id,
                 label,
-                category: EventCategory::from_str(category),
+                category: EventCategory::parse(category),
                 start_at: vevent.start_at,
                 end_at,
                 keywords,

@@ -30,9 +30,11 @@ pub fn verify_signature(
     public_key_bytes: &[u8],
     scheme: SignatureScheme,
 ) -> Result<(), WalletAuthError> {
-    if signature_bytes.len() != 64 {
+    if signature_bytes.len() != scheme.signature_length() {
         return Err(WalletAuthError::InvalidSignatureFormat(format!(
-            "Expected 64 bytes, got {}",
+            "Expected {} bytes for {}, got {}",
+            scheme.signature_length(),
+            scheme,
             signature_bytes.len()
         )));
     }
@@ -47,7 +49,7 @@ pub fn verify_signature(
         )));
     }
 
-    let mut serialized_sig = Vec::with_capacity(1 + 64 + expected_len);
+    let mut serialized_sig = Vec::with_capacity(1 + signature_bytes.len() + expected_len);
     serialized_sig.push(scheme.flag());
     serialized_sig.extend_from_slice(signature_bytes);
     serialized_sig.extend_from_slice(public_key_bytes);

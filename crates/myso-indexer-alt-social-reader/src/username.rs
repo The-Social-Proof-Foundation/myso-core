@@ -50,7 +50,7 @@ pub fn canonical_username_key(input: &str) -> Result<String, InvalidUsername> {
         if b >= 128 {
             return Err(InvalidUsername::InvalidCharset);
         }
-        let lower = if b >= b'A' && b <= b'Z' { b + 32 } else { b };
+        let lower = b.to_ascii_lowercase();
         let ok =
             lower.is_ascii_lowercase() || lower.is_ascii_digit() || lower == b'_' || lower == b'.';
         if !ok {

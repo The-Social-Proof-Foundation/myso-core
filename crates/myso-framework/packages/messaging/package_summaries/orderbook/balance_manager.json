@@ -19,19 +19,11 @@
     },
     {
       "address": "myso",
-      "name": "dynamic_field"
-    },
-    {
-      "address": "myso",
       "name": "event"
     },
     {
       "address": "myso",
       "name": "object"
-    },
-    {
-      "address": "myso",
-      "name": "transfer"
     },
     {
       "address": "myso",
@@ -44,10 +36,6 @@
     {
       "address": "orderbook",
       "name": "registry"
-    },
-    {
-      "address": "std",
-      "name": "option"
     },
     {
       "address": "std",
@@ -390,278 +378,9 @@
         }
       ]
     },
-    "set_referral": {
+    "balance": {
       "source_index": 5,
       "index": 5,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `set_balance_manager_referral` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "_balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_trade_cap",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeCap",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "set_balance_manager_referral": {
-      "source_index": 6,
-      "index": 6,
-      "doc": " Set the referral for the balance manager.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "trade_cap",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeCap",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "unset_referral": {
-      "source_index": 7,
-      "index": 7,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `unset_balance_manager_referral` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "_balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_trade_cap",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeCap",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "unset_balance_manager_referral": {
-      "source_index": 8,
-      "index": 8,
-      "doc": " Unset the referral for the balance manager.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "pool_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "trade_cap",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeCap",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "balance": {
-      "source_index": 9,
-      "index": 9,
       "doc": " Returns the balance of a Coin in a balance manager.",
       "attributes": [],
       "visibility": "Public",
@@ -697,8 +416,8 @@
       ]
     },
     "mint_trade_cap": {
-      "source_index": 10,
-      "index": 10,
+      "source_index": 6,
+      "index": 6,
       "doc": " Mint a `TradeCap`, only owner can mint a `TradeCap`.",
       "attributes": [],
       "visibility": "Public",
@@ -756,8 +475,8 @@
       ]
     },
     "mint_deposit_cap": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 7,
+      "index": 7,
       "doc": " Mint a `DepositCap`, only owner can mint.",
       "attributes": [],
       "visibility": "Public",
@@ -815,8 +534,8 @@
       ]
     },
     "mint_withdraw_cap": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 8,
+      "index": 8,
       "doc": " Mint a `WithdrawCap`, only owner can mint.",
       "attributes": [],
       "visibility": "Public",
@@ -874,8 +593,8 @@
       ]
     },
     "revoke_trade_cap": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 9,
+      "index": 9,
       "doc": " Revoke a `TradeCap`. Only the owner can revoke a `TradeCap`.\n Can also be used to revoke `DepositCap` and `WithdrawCap`.",
       "attributes": [],
       "visibility": "Public",
@@ -940,8 +659,8 @@
       "return_": []
     },
     "generate_proof_as_owner": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 10,
+      "index": 10,
       "doc": " Generate a `TradeProof` by the owner. The owner does not require a capability\n and can generate TradeProofs without the risk of equivocation.",
       "attributes": [],
       "visibility": "Public",
@@ -999,8 +718,8 @@
       ]
     },
     "generate_proof_as_trader": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 11,
+      "index": 11,
       "doc": " Generate a `TradeProof` with a `TradeCap`.\n Risk of equivocation since `TradeCap` is an owned object.",
       "attributes": [],
       "visibility": "Public",
@@ -1076,8 +795,8 @@
       ]
     },
     "deposit": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 12,
+      "index": 12,
       "doc": " Deposit funds to a balance manager. Only owner can call this directly.",
       "attributes": [],
       "visibility": "Public",
@@ -1149,8 +868,8 @@
       "return_": []
     },
     "deposit_with_cap": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 13,
+      "index": 13,
       "doc": " Deposit funds into a balance manager by a `DepositCap` owner.",
       "attributes": [],
       "visibility": "Public",
@@ -1240,8 +959,8 @@
       "return_": []
     },
     "withdraw_with_cap": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 14,
+      "index": 14,
       "doc": " Withdraw funds from a balance manager by a `WithdrawCap` owner.",
       "attributes": [],
       "visibility": "Public",
@@ -1333,8 +1052,8 @@
       ]
     },
     "withdraw": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 15,
+      "index": 15,
       "doc": " Withdraw funds from a balance_manager. Only owner can call this directly.\n If withdraw_all is true, amount is ignored and full balance withdrawn.\n If withdraw_all is false, withdraw_amount will be withdrawn.",
       "attributes": [],
       "visibility": "Public",
@@ -1408,8 +1127,8 @@
       ]
     },
     "withdraw_all": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 16,
+      "index": 16,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -1479,8 +1198,8 @@
       ]
     },
     "register_manager": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 17,
+      "index": 17,
       "doc": null,
       "attributes": [
         {
@@ -1541,8 +1260,8 @@
       "return_": []
     },
     "register_balance_manager": {
-      "source_index": 22,
-      "index": 22,
+      "source_index": 18,
+      "index": 18,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -1606,146 +1325,9 @@
       ],
       "return_": []
     },
-    "get_referral_id": {
-      "source_index": 23,
-      "index": 23,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `get_balance_manager_referral_id` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "_balance_manager",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "myso",
-                      "name": "object"
-                    },
-                    "name": "ID",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "get_balance_manager_referral_id": {
-      "source_index": 24,
-      "index": 24,
-      "doc": " Get the referral id from the balance manager.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "pool_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "std",
-              "name": "option"
-            },
-            "name": "Option",
-            "type_arguments": [
-              {
-                "phantom": false,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "myso",
-                      "name": "object"
-                    },
-                    "name": "ID",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
     "validate_proof": {
-      "source_index": 25,
-      "index": 25,
+      "source_index": 19,
+      "index": 19,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -1792,8 +1374,8 @@
       "return_": []
     },
     "owner": {
-      "source_index": 26,
-      "index": 26,
+      "source_index": 20,
+      "index": 20,
       "doc": " Returns the owner of the balance_manager.",
       "attributes": [],
       "visibility": "Public",
@@ -1824,8 +1406,8 @@
       ]
     },
     "id": {
-      "source_index": 27,
-      "index": 27,
+      "source_index": 21,
+      "index": 21,
       "doc": " Returns the owner of the balance_manager.",
       "attributes": [],
       "visibility": "Public",
@@ -1864,230 +1446,9 @@
         }
       ]
     },
-    "referral_owner": {
-      "source_index": 28,
-      "index": 28,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `balance_manager_referral_owner` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "_referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "address"
-      ]
-    },
-    "balance_manager_referral_owner": {
-      "source_index": 29,
-      "index": 29,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "address"
-      ]
-    },
-    "balance_manager_referral_pool_id": {
-      "source_index": 30,
-      "index": 30,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "object"
-            },
-            "name": "ID",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "mint_referral": {
-      "source_index": 31,
-      "index": 31,
-      "doc": " Mint a `OrderbookReferral` and share it.",
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "pool_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "object"
-            },
-            "name": "ID",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "assert_referral_owner": {
-      "source_index": 32,
-      "index": 32,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Package",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
     "deposit_with_proof": {
-      "source_index": 33,
-      "index": 33,
+      "source_index": 22,
+      "index": 22,
       "doc": " Deposit funds to a balance_manager. Pool will call this to deposit funds.",
       "attributes": [],
       "visibility": "Package",
@@ -2159,8 +1520,8 @@
       "return_": []
     },
     "deposit_permissionless": {
-      "source_index": 34,
-      "index": 34,
+      "source_index": 23,
+      "index": 23,
       "doc": " Deposit funds to a balance_manager. Pool will call this to deposit funds.\n This function is used by withdraw_settled_amounts_permissionless to deposit funds.",
       "attributes": [],
       "visibility": "Package",
@@ -2214,8 +1575,8 @@
       "return_": []
     },
     "generate_proof_as_depositor": {
-      "source_index": 35,
-      "index": 35,
+      "source_index": 24,
+      "index": 24,
       "doc": " Generate a `TradeProof` by a `DepositCap` owner.",
       "attributes": [],
       "visibility": "Package",
@@ -2291,8 +1652,8 @@
       ]
     },
     "generate_proof_as_withdrawer": {
-      "source_index": 36,
-      "index": 36,
+      "source_index": 25,
+      "index": 25,
       "doc": " Generate a `TradeProof` by a `WithdrawCap` owner.",
       "attributes": [],
       "visibility": "Package",
@@ -2368,8 +1729,8 @@
       ]
     },
     "withdraw_with_proof": {
-      "source_index": 37,
-      "index": 37,
+      "source_index": 26,
+      "index": 26,
       "doc": " Withdraw funds from a balance_manager. Pool will call this to withdraw funds.",
       "attributes": [],
       "visibility": "Package",
@@ -2447,8 +1808,8 @@
       ]
     },
     "delete": {
-      "source_index": 38,
-      "index": 38,
+      "source_index": 27,
+      "index": 27,
       "doc": " Deletes a balance_manager.\n This is used for deleting temporary balance_managers for direct swap with pool.",
       "attributes": [],
       "visibility": "Package",
@@ -2472,8 +1833,8 @@
       "return_": []
     },
     "trader": {
-      "source_index": 39,
-      "index": 39,
+      "source_index": 28,
+      "index": 28,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -2504,8 +1865,8 @@
       ]
     },
     "emit_balance_event": {
-      "source_index": 40,
-      "index": 40,
+      "source_index": 29,
+      "index": 29,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -2555,8 +1916,8 @@
       "return_": []
     },
     "mint_trade_cap_internal": {
-      "source_index": 41,
-      "index": 41,
+      "source_index": 30,
+      "index": 30,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2614,8 +1975,8 @@
       ]
     },
     "mint_deposit_cap_internal": {
-      "source_index": 42,
-      "index": 42,
+      "source_index": 31,
+      "index": 31,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2673,8 +2034,8 @@
       ]
     },
     "mint_withdraw_cap_internal": {
-      "source_index": 43,
-      "index": 43,
+      "source_index": 32,
+      "index": 32,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2732,8 +2093,8 @@
       ]
     },
     "validate_owner": {
-      "source_index": 44,
-      "index": 44,
+      "source_index": 33,
+      "index": 33,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2780,8 +2141,8 @@
       "return_": []
     },
     "validate_trader": {
-      "source_index": 45,
-      "index": 45,
+      "source_index": 34,
+      "index": 34,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2828,8 +2189,8 @@
       "return_": []
     },
     "validate_deposit_cap": {
-      "source_index": 46,
-      "index": 46,
+      "source_index": 35,
+      "index": 35,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2876,8 +2237,8 @@
       "return_": []
     },
     "validate_withdraw_cap": {
-      "source_index": 47,
-      "index": 47,
+      "source_index": 36,
+      "index": 36,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3114,38 +2475,8 @@
         }
       }
     },
-    "ReferralKey": {
-      "index": 4,
-      "doc": " Referral identifier.",
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop",
-        "Store"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": true,
-        "fields": {
-          "pos0": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          }
-        }
-      }
-    },
     "TradeCap": {
-      "index": 5,
+      "index": 4,
       "doc": " Owners of a `TradeCap` need to get a `TradeProof` to trade across pools in a single PTB (drops after).",
       "attributes": [],
       "abilities": [
@@ -3188,7 +2519,7 @@
       }
     },
     "DepositCap": {
-      "index": 6,
+      "index": 5,
       "doc": " `DepositCap` is used to deposit funds to a balance_manager by a non-owner.",
       "attributes": [],
       "abilities": [
@@ -3231,7 +2562,7 @@
       }
     },
     "WithdrawCap": {
-      "index": 7,
+      "index": 6,
       "doc": " WithdrawCap is used to withdraw funds from a balance_manager by a non-owner.",
       "attributes": [],
       "abilities": [
@@ -3273,181 +2604,8 @@
         }
       }
     },
-    "OrderbookReferral": {
-      "index": 8,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This struct is deprecated, replaced by `OrderbookPoolReferral`."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "abilities": [
-        "Key",
-        "Store"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "UID",
-                "type_arguments": []
-              }
-            }
-          },
-          "owner": {
-            "index": 1,
-            "doc": null,
-            "type_": "address"
-          }
-        }
-      }
-    },
-    "OrderbookPoolReferral": {
-      "index": 9,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Key",
-        "Store"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "UID",
-                "type_arguments": []
-              }
-            }
-          },
-          "owner": {
-            "index": 1,
-            "doc": null,
-            "type_": "address"
-          },
-          "pool_id": {
-            "index": 2,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          }
-        }
-      }
-    },
-    "OrderbookReferralCreatedEvent": {
-      "index": 10,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "referral_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "owner": {
-            "index": 1,
-            "doc": null,
-            "type_": "address"
-          }
-        }
-      }
-    },
-    "OrderbookReferralSetEvent": {
-      "index": 11,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "referral_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "balance_manager_id": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          }
-        }
-      }
-    },
     "TradeProof": {
-      "index": 12,
+      "index": 7,
       "doc": " BalanceManager owner and `TradeCap` owners can generate a `TradeProof`.\n `TradeProof` is used to validate the balance_manager when trading on Orderbook.",
       "attributes": [],
       "abilities": [

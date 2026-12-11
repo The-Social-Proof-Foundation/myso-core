@@ -89,7 +89,7 @@ impl EventProvider for YamlSeedProvider {
             let ev = DiscoveredEvent {
                 external_id: seed.id,
                 label: seed.label,
-                category: EventCategory::from_str(&seed.category),
+                category: EventCategory::parse(&seed.category),
                 start_at: None,
                 end_at,
                 keywords,

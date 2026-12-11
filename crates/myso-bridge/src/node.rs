@@ -36,13 +36,11 @@ use crate::utils::{
 use alloy::primitives::Address as EthAddress;
 use alloy::signers::local::PrivateKeySigner;
 use arc_swap::ArcSwap;
-use fastcrypto::traits::KeyPair;
 use myso_types::Identifier;
 use myso_types::bridge::{
     BRIDGE_COMMITTEE_MODULE_NAME, BRIDGE_LIMITER_MODULE_NAME, BRIDGE_MODULE_NAME,
     BRIDGE_TREASURY_MODULE_NAME,
 };
-use myso_types::crypto::MySoKeyPair;
 use myso_types::event::EventID;
 use mysten_metrics::spawn_logged_monitored_task;
 use std::collections::{BTreeMap, HashMap};
@@ -391,16 +389,7 @@ async fn start_client_components(
         && deposit_config.enabled
     {
         let deposit_key = client_config.key.copy();
-        let secp_key = match &deposit_key {
-            MySoKeyPair::Secp256k1(kp) => kp.copy(),
-            _ => {
-                anyhow::bail!(
-                    "Deposits require Secp256k1 bridge client key; current key is not Secp256k1"
-                );
-            }
-        };
-
-        let address_manager = Arc::new(DepositAddressManager::new(secp_key, store.clone()));
+        let address_manager = Arc::new(DepositAddressManager::new(&deposit_key, store.clone()));
 
         let eth_chain_id = client_config
             .eth_client

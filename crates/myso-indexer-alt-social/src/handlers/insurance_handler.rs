@@ -39,24 +39,24 @@ const INSURANCE_MODULES: &[&str] = &["insurance"];
 
 #[derive(Debug, Clone)]
 pub enum InsuranceRow {
-    InsuranceConfig(InsuranceConfigSnapshot),
-    InsuranceRouterConfig(NewInsuranceRouterConfig),
-    InsuranceVault(NewInsuranceVault),
-    InsuranceVaultTransaction(NewInsuranceVaultTransaction),
-    InsuranceVaultBalanceUpdate {
+    Config(InsuranceConfigSnapshot),
+    RouterConfig(NewInsuranceRouterConfig),
+    Vault(NewInsuranceVault),
+    VaultTransaction(NewInsuranceVaultTransaction),
+    VaultBalanceUpdate {
         vault_id: String,
         new_balance: i64,
     },
-    InsurancePolicy(NewInsurancePolicy),
-    InsurancePolicyEvent(NewInsurancePolicyEvent),
-    InsuranceMarketExposure(NewInsuranceMarketExposure),
-    InsuranceUserExposure(NewInsuranceUserExposure),
-    InsuranceEventLog(NewInsuranceEventLog),
-    InsurancePolicyStatusUpdate {
+    Policy(NewInsurancePolicy),
+    PolicyEvent(NewInsurancePolicyEvent),
+    MarketExposure(NewInsuranceMarketExposure),
+    UserExposure(NewInsuranceUserExposure),
+    EventLog(NewInsuranceEventLog),
+    PolicyStatusUpdate {
         policy_id: String,
         status: i16,
     },
-    InsurancePolicyEventFromPolicy {
+    PolicyEventFromPolicy {
         policy_id: String,
         event_type: String,
         refunded_amount: Option<i64>,
@@ -66,9 +66,9 @@ pub enum InsuranceRow {
         updated_at: i64,
         transaction_id: String,
     },
-    InsuranceCoverageRoute(NewInsuranceCoverageRoute),
-    InsuranceRouteFill(NewInsuranceRouteFill),
-    InsuranceVaultOperationalUpdate {
+    CoverageRoute(NewInsuranceCoverageRoute),
+    RouteFill(NewInsuranceRouteFill),
+    VaultOperationalUpdate {
         vault_id: String,
         max_exposure_per_option: i64,
         enabled: bool,
@@ -84,41 +84,37 @@ impl InsuranceRow {
     fn from_social(row: crate::handlers::SocialEventRow) -> Option<Self> {
         match row {
             crate::handlers::SocialEventRow::InsuranceConfig(snapshot) => {
-                Some(InsuranceRow::InsuranceConfig(snapshot))
+                Some(InsuranceRow::Config(snapshot))
             }
             crate::handlers::SocialEventRow::InsuranceRouterConfig(c) => {
-                Some(InsuranceRow::InsuranceRouterConfig(c))
+                Some(InsuranceRow::RouterConfig(c))
             }
-            crate::handlers::SocialEventRow::InsuranceVault(v) => {
-                Some(InsuranceRow::InsuranceVault(v))
-            }
+            crate::handlers::SocialEventRow::InsuranceVault(v) => Some(InsuranceRow::Vault(v)),
             crate::handlers::SocialEventRow::InsuranceVaultTransaction(t) => {
-                Some(InsuranceRow::InsuranceVaultTransaction(t))
+                Some(InsuranceRow::VaultTransaction(t))
             }
             crate::handlers::SocialEventRow::InsuranceVaultBalanceUpdate {
                 vault_id,
                 new_balance,
-            } => Some(InsuranceRow::InsuranceVaultBalanceUpdate {
+            } => Some(InsuranceRow::VaultBalanceUpdate {
                 vault_id,
                 new_balance,
             }),
-            crate::handlers::SocialEventRow::InsurancePolicy(p) => {
-                Some(InsuranceRow::InsurancePolicy(p))
-            }
+            crate::handlers::SocialEventRow::InsurancePolicy(p) => Some(InsuranceRow::Policy(p)),
             crate::handlers::SocialEventRow::InsurancePolicyEvent(pe) => {
-                Some(InsuranceRow::InsurancePolicyEvent(pe))
+                Some(InsuranceRow::PolicyEvent(pe))
             }
             crate::handlers::SocialEventRow::InsuranceMarketExposure(me) => {
-                Some(InsuranceRow::InsuranceMarketExposure(me))
+                Some(InsuranceRow::MarketExposure(me))
             }
             crate::handlers::SocialEventRow::InsuranceUserExposure(ue) => {
-                Some(InsuranceRow::InsuranceUserExposure(ue))
+                Some(InsuranceRow::UserExposure(ue))
             }
             crate::handlers::SocialEventRow::InsuranceEventLog(log) => {
-                Some(InsuranceRow::InsuranceEventLog(log))
+                Some(InsuranceRow::EventLog(log))
             }
             crate::handlers::SocialEventRow::InsurancePolicyStatusUpdate { policy_id, status } => {
-                Some(InsuranceRow::InsurancePolicyStatusUpdate { policy_id, status })
+                Some(InsuranceRow::PolicyStatusUpdate { policy_id, status })
             }
             crate::handlers::SocialEventRow::InsurancePolicyEventFromPolicy {
                 policy_id,
@@ -129,7 +125,7 @@ impl InsuranceRow {
                 reserve_released,
                 timestamp_ms,
                 transaction_id,
-            } => Some(InsuranceRow::InsurancePolicyEventFromPolicy {
+            } => Some(InsuranceRow::PolicyEventFromPolicy {
                 policy_id,
                 event_type,
                 refunded_amount,
@@ -140,10 +136,10 @@ impl InsuranceRow {
                 transaction_id,
             }),
             crate::handlers::SocialEventRow::InsuranceCoverageRoute(r) => {
-                Some(InsuranceRow::InsuranceCoverageRoute(r))
+                Some(InsuranceRow::CoverageRoute(r))
             }
             crate::handlers::SocialEventRow::InsuranceRouteFill(r) => {
-                Some(InsuranceRow::InsuranceRouteFill(r))
+                Some(InsuranceRow::RouteFill(r))
             }
             crate::handlers::SocialEventRow::InsuranceVaultOperationalUpdate {
                 vault_id,
@@ -154,7 +150,7 @@ impl InsuranceRow {
                 max_exposure_per_user,
                 base_rate_bps_per_day,
                 utilization_multiplier_bps,
-            } => Some(InsuranceRow::InsuranceVaultOperationalUpdate {
+            } => Some(InsuranceRow::VaultOperationalUpdate {
                 vault_id,
                 max_exposure_per_option,
                 enabled,
@@ -401,7 +397,7 @@ impl Handler for InsuranceHandler {
 
         for row in values {
             match row {
-                InsuranceRow::InsuranceConfig(snapshot) => {
+                InsuranceRow::Config(snapshot) => {
                     let merged = finalize_insurance_config(&running_latest, snapshot);
                     total += diesel::insert_into(insurance_config::table)
                         .values(&merged)
@@ -409,13 +405,13 @@ impl Handler for InsuranceHandler {
                         .await?;
                     running_latest = merged;
                 }
-                InsuranceRow::InsuranceRouterConfig(c) => {
+                InsuranceRow::RouterConfig(c) => {
                     total += diesel::insert_into(insurance_router_config::table)
                         .values(c)
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceVault(v) => {
+                InsuranceRow::Vault(v) => {
                     total += diesel::insert_into(insurance_vaults::table)
                         .values(v)
                         .on_conflict(insurance_vaults::vault_id)
@@ -443,13 +439,13 @@ impl Handler for InsuranceHandler {
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceVaultTransaction(t) => {
+                InsuranceRow::VaultTransaction(t) => {
                     total += diesel::insert_into(insurance_vault_transactions::table)
                         .values(t)
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceVaultBalanceUpdate {
+                InsuranceRow::VaultBalanceUpdate {
                     vault_id,
                     new_balance,
                 } => {
@@ -463,7 +459,7 @@ impl Handler for InsuranceHandler {
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsurancePolicy(p) => {
+                InsuranceRow::Policy(p) => {
                     total += diesel::insert_into(insurance_policies::table)
                         .values(p)
                         .on_conflict(insurance_policies::policy_id)
@@ -471,31 +467,31 @@ impl Handler for InsuranceHandler {
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsurancePolicyEvent(pe) => {
+                InsuranceRow::PolicyEvent(pe) => {
                     total += diesel::insert_into(insurance_policy_events::table)
                         .values(pe)
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceMarketExposure(me) => {
+                InsuranceRow::MarketExposure(me) => {
                     total += diesel::insert_into(insurance_market_exposures::table)
                         .values(me)
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceUserExposure(ue) => {
+                InsuranceRow::UserExposure(ue) => {
                     total += diesel::insert_into(insurance_user_exposures::table)
                         .values(ue)
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceEventLog(log) => {
+                InsuranceRow::EventLog(log) => {
                     total += diesel::insert_into(insurance_events::table)
                         .values(log)
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsurancePolicyStatusUpdate { policy_id, status } => {
+                InsuranceRow::PolicyStatusUpdate { policy_id, status } => {
                     let now = chrono::Utc::now().naive_utc();
                     total += diesel::update(insurance_policies::table)
                         .filter(insurance_policies::policy_id.eq(policy_id))
@@ -506,7 +502,7 @@ impl Handler for InsuranceHandler {
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsurancePolicyEventFromPolicy {
+                InsuranceRow::PolicyEventFromPolicy {
                     policy_id,
                     event_type,
                     refunded_amount,
@@ -572,13 +568,13 @@ impl Handler for InsuranceHandler {
                             .await?;
                     }
                 }
-                InsuranceRow::InsuranceCoverageRoute(r) => {
+                InsuranceRow::CoverageRoute(r) => {
                     total += diesel::insert_into(insurance_coverage_routes::table)
                         .values(r)
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceRouteFill(r) => {
+                InsuranceRow::RouteFill(r) => {
                     total += diesel::insert_into(insurance_route_fills::table)
                         .values(r)
                         .on_conflict(insurance_route_fills::event_id)
@@ -586,7 +582,7 @@ impl Handler for InsuranceHandler {
                         .execute(conn)
                         .await?;
                 }
-                InsuranceRow::InsuranceVaultOperationalUpdate {
+                InsuranceRow::VaultOperationalUpdate {
                     vault_id,
                     max_exposure_per_option,
                     enabled,

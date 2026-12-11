@@ -40,15 +40,15 @@ const SPOT_MODULES: &[&str] = &["social_proof_of_truth", "spot"];
 
 #[derive(Debug, Clone)]
 pub enum SpotRow {
-    SpotBet(NewSpotBet),
-    SpotResolution(NewSpotResolution),
-    SpotPayout(NewSpotPayout),
-    SpotRefund(NewSpotRefund),
-    SpotEventLog(NewSpotEventLog),
-    SpotConfig(NewSpotConfig),
-    SpotBetWithdrawal(NewSpotBetWithdrawal),
-    SpotRecordUpsert(NewSpotRecord),
-    SpotRecordUpdate {
+    Bet(NewSpotBet),
+    Resolution(NewSpotResolution),
+    Payout(NewSpotPayout),
+    Refund(NewSpotRefund),
+    EventLog(NewSpotEventLog),
+    Config(NewSpotConfig),
+    BetWithdrawal(NewSpotBetWithdrawal),
+    RecordUpsert(NewSpotRecord),
+    RecordUpdate {
         post_id: String,
         status: i16,
         outcome: Option<i16>,
@@ -57,7 +57,7 @@ pub enum SpotRow {
         market_object_id: Option<String>,
         creator_fee_total: Option<i64>,
     },
-    SpotRecordGovernanceUpdate {
+    RecordGovernanceUpdate {
         spot_record_id: String,
         post_id: String,
         active_proposal_id: Option<String>,
@@ -66,13 +66,13 @@ pub enum SpotRow {
         dao_escalated_at_ms: Option<i64>,
         status: Option<i16>,
     },
-    SpotClaimUpsert(NewSpotClaim),
-    SpotMarketUpsert(NewSpotMarket),
-    SpotPostLinkUpsert(NewSpotPostLink),
-    SpotFinalize(Box<SpotFinalizeProjection>),
-    SpotClaimVerdictUpsert(NewSpotClaimVerdict),
-    SpotCreatorPayoutUpsert(NewSpotCreatorPayout),
-    SpotCreatorPayoutStatusUpdate {
+    ClaimUpsert(NewSpotClaim),
+    MarketUpsert(NewSpotMarket),
+    PostLinkUpsert(NewSpotPostLink),
+    Finalize(Box<SpotFinalizeProjection>),
+    ClaimVerdictUpsert(NewSpotClaimVerdict),
+    CreatorPayoutUpsert(NewSpotCreatorPayout),
+    CreatorPayoutStatusUpdate {
         market_object_id: String,
         payout_id: i64,
         status: String,
@@ -81,12 +81,12 @@ pub enum SpotRow {
         ecosystem_amount: Option<i64>,
         platform_amount: Option<i64>,
     },
-    SpotCreatorEarningsDailyUpsert {
+    CreatorEarningsDailyUpsert {
         creator_address: String,
         day: chrono::NaiveDate,
         amount: i64,
     },
-    SpotMarketUpdate {
+    MarketUpdate {
         market_object_id: String,
         status: i16,
         outcome: Option<i16>,
@@ -99,17 +99,17 @@ pub enum SpotRow {
 impl SpotRow {
     fn from_social(row: crate::handlers::SocialEventRow) -> Option<Self> {
         match row {
-            crate::handlers::SocialEventRow::SpotBet(bet) => Some(SpotRow::SpotBet(bet)),
-            crate::handlers::SocialEventRow::SpotResolution(r) => Some(SpotRow::SpotResolution(r)),
-            crate::handlers::SocialEventRow::SpotPayout(p) => Some(SpotRow::SpotPayout(p)),
-            crate::handlers::SocialEventRow::SpotRefund(r) => Some(SpotRow::SpotRefund(r)),
-            crate::handlers::SocialEventRow::SpotEventLog(log) => Some(SpotRow::SpotEventLog(log)),
-            crate::handlers::SocialEventRow::SpotConfig(c) => Some(SpotRow::SpotConfig(c)),
+            crate::handlers::SocialEventRow::SpotBet(bet) => Some(SpotRow::Bet(bet)),
+            crate::handlers::SocialEventRow::SpotResolution(r) => Some(SpotRow::Resolution(r)),
+            crate::handlers::SocialEventRow::SpotPayout(p) => Some(SpotRow::Payout(p)),
+            crate::handlers::SocialEventRow::SpotRefund(r) => Some(SpotRow::Refund(r)),
+            crate::handlers::SocialEventRow::SpotEventLog(log) => Some(SpotRow::EventLog(log)),
+            crate::handlers::SocialEventRow::SpotConfig(c) => Some(SpotRow::Config(c)),
             crate::handlers::SocialEventRow::SpotBetWithdrawal(w) => {
-                Some(SpotRow::SpotBetWithdrawal(w))
+                Some(SpotRow::BetWithdrawal(w))
             }
             crate::handlers::SocialEventRow::SpotRecordUpsert(record) => {
-                Some(SpotRow::SpotRecordUpsert(record))
+                Some(SpotRow::RecordUpsert(record))
             }
             crate::handlers::SocialEventRow::SpotRecordUpdate {
                 post_id,
@@ -119,7 +119,7 @@ impl SpotRow {
                 claim_object_id,
                 market_object_id,
                 creator_fee_total,
-            } => Some(SpotRow::SpotRecordUpdate {
+            } => Some(SpotRow::RecordUpdate {
                 post_id,
                 status,
                 outcome,
@@ -136,7 +136,7 @@ impl SpotRow {
                 proposed_outcome,
                 dao_escalated_at_ms,
                 status,
-            } => Some(SpotRow::SpotRecordGovernanceUpdate {
+            } => Some(SpotRow::RecordGovernanceUpdate {
                 spot_record_id,
                 post_id,
                 active_proposal_id,
@@ -146,20 +146,20 @@ impl SpotRow {
                 status,
             }),
             crate::handlers::SocialEventRow::SpotClaimUpsert(claim) => {
-                Some(SpotRow::SpotClaimUpsert(claim))
+                Some(SpotRow::ClaimUpsert(claim))
             }
             crate::handlers::SocialEventRow::SpotMarketUpsert(market) => {
-                Some(SpotRow::SpotMarketUpsert(market))
+                Some(SpotRow::MarketUpsert(market))
             }
             crate::handlers::SocialEventRow::SpotPostLinkUpsert(link) => {
-                Some(SpotRow::SpotPostLinkUpsert(link))
+                Some(SpotRow::PostLinkUpsert(link))
             }
-            crate::handlers::SocialEventRow::SpotFinalize(p) => Some(SpotRow::SpotFinalize(p)),
+            crate::handlers::SocialEventRow::SpotFinalize(p) => Some(SpotRow::Finalize(p)),
             crate::handlers::SocialEventRow::SpotClaimVerdictUpsert(v) => {
-                Some(SpotRow::SpotClaimVerdictUpsert(v))
+                Some(SpotRow::ClaimVerdictUpsert(v))
             }
             crate::handlers::SocialEventRow::SpotCreatorPayoutUpsert(payout) => {
-                Some(SpotRow::SpotCreatorPayoutUpsert(payout))
+                Some(SpotRow::CreatorPayoutUpsert(payout))
             }
             crate::handlers::SocialEventRow::SpotCreatorPayoutStatusUpdate {
                 market_object_id,
@@ -169,7 +169,7 @@ impl SpotRow {
                 reclaimed_at_ms,
                 ecosystem_amount,
                 platform_amount,
-            } => Some(SpotRow::SpotCreatorPayoutStatusUpdate {
+            } => Some(SpotRow::CreatorPayoutStatusUpdate {
                 market_object_id,
                 payout_id,
                 status,
@@ -182,7 +182,7 @@ impl SpotRow {
                 creator_address,
                 day,
                 amount,
-            } => Some(SpotRow::SpotCreatorEarningsDailyUpsert {
+            } => Some(SpotRow::CreatorEarningsDailyUpsert {
                 creator_address,
                 day,
                 amount,
@@ -194,7 +194,7 @@ impl SpotRow {
                 last_resolution_at_ms,
                 resolution_timestamp_ms,
                 creator_fee_total,
-            } => Some(SpotRow::SpotMarketUpdate {
+            } => Some(SpotRow::MarketUpdate {
                 market_object_id,
                 status,
                 outcome,
@@ -264,7 +264,7 @@ impl Handler for SpotHandler {
         let mut total = 0;
         for row in values {
             match row {
-                SpotRow::SpotBet(bet) => {
+                SpotRow::Bet(bet) => {
                     let mut bet = bet.clone();
                     if bet.organization_id.is_none() {
                         bet.organization_id =
@@ -286,43 +286,43 @@ impl Handler for SpotHandler {
                     )
                     .await?;
                 }
-                SpotRow::SpotResolution(r) => {
+                SpotRow::Resolution(r) => {
                     total += diesel::insert_into(spot_resolutions::table)
                         .values(r)
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotPayout(p) => {
+                SpotRow::Payout(p) => {
                     total += diesel::insert_into(spot_payouts::table)
                         .values(p)
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotRefund(r) => {
+                SpotRow::Refund(r) => {
                     total += diesel::insert_into(spot_refunds::table)
                         .values(r)
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotEventLog(log) => {
+                SpotRow::EventLog(log) => {
                     total += diesel::insert_into(spot_events::table)
                         .values(log)
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotConfig(c) => {
+                SpotRow::Config(c) => {
                     total += diesel::insert_into(spot_config::table)
                         .values(c)
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotBetWithdrawal(w) => {
+                SpotRow::BetWithdrawal(w) => {
                     total += diesel::insert_into(spot_bet_withdrawals::table)
                         .values(w)
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotRecordUpsert(record) => {
+                SpotRow::RecordUpsert(record) => {
                     let betting_options = record
                         .betting_options
                         .clone()
@@ -352,7 +352,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotRecordUpdate {
+                SpotRow::RecordUpdate {
                     post_id,
                     status,
                     outcome,
@@ -375,7 +375,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotRecordGovernanceUpdate {
+                SpotRow::RecordGovernanceUpdate {
                     spot_record_id: _,
                     post_id,
                     active_proposal_id,
@@ -403,7 +403,7 @@ impl Handler for SpotHandler {
                             .await?;
                     }
                 }
-                SpotRow::SpotClaimUpsert(claim) => {
+                SpotRow::ClaimUpsert(claim) => {
                     total += diesel::insert_into(spot_claims::table)
                         .values(claim)
                         .on_conflict(spot_claims::claim_object_id)
@@ -417,7 +417,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotMarketUpsert(market) => {
+                SpotRow::MarketUpsert(market) => {
                     total += diesel::insert_into(spot_markets::table)
                         .values(market)
                         .on_conflict(spot_markets::market_object_id)
@@ -445,7 +445,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotPostLinkUpsert(link) => {
+                SpotRow::PostLinkUpsert(link) => {
                     total += diesel::insert_into(spot_post_links::table)
                         .values(link)
                         .on_conflict((spot_post_links::post_id, spot_post_links::claim_index))
@@ -463,7 +463,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotFinalize(p) => {
+                SpotRow::Finalize(p) => {
                     total += diesel::update(posts::table)
                         .filter(posts::post_id.eq(&p.post_id))
                         .set((
@@ -527,7 +527,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotClaimVerdictUpsert(verdict) => {
+                SpotRow::ClaimVerdictUpsert(verdict) => {
                     total += diesel::insert_into(spot_claim_verdicts::table)
                         .values(verdict)
                         .on_conflict((
@@ -550,7 +550,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotCreatorPayoutUpsert(payout) => {
+                SpotRow::CreatorPayoutUpsert(payout) => {
                     total += diesel::insert_into(spot_creator_payouts::table)
                         .values(payout)
                         .on_conflict((
@@ -568,7 +568,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotCreatorPayoutStatusUpdate {
+                SpotRow::CreatorPayoutStatusUpdate {
                     market_object_id,
                     payout_id,
                     status,
@@ -591,7 +591,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotCreatorEarningsDailyUpsert {
+                SpotRow::CreatorEarningsDailyUpsert {
                     creator_address,
                     day,
                     amount,
@@ -619,7 +619,7 @@ impl Handler for SpotHandler {
                         .execute(conn)
                         .await?;
                 }
-                SpotRow::SpotMarketUpdate {
+                SpotRow::MarketUpdate {
                     market_object_id,
                     status,
                     outcome,

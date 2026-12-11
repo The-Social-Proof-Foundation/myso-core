@@ -1231,9 +1231,7 @@ fn profile_assoc_sql(associated_col: &str) -> String {
 /// Filled + remaining mint progress from pool totals (same formula as social_graph).
 fn reservation_progress(total_reserved: i64, required_threshold: i64) -> (f64, f64) {
     let filled = if required_threshold > 0 {
-        (total_reserved as f64 / required_threshold as f64 * 100.0)
-            .min(100.0)
-            .max(0.0)
+        (total_reserved as f64 / required_threshold as f64 * 100.0).clamp(0.0, 100.0)
     } else {
         0.0
     };
@@ -1509,7 +1507,11 @@ pub(crate) async fn get_spt_user_position_history(
     pool_ids.sort();
     pool_ids.dedup();
     if pool_ids.is_empty() {
-        return Ok(SptPositionHistory { positions, prices: Vec::new(), truncated });
+        return Ok(SptPositionHistory {
+            positions,
+            prices: Vec::new(),
+            truncated,
+        });
     }
 
     let prices_query = r#"
@@ -1542,5 +1544,9 @@ pub(crate) async fn get_spt_user_position_history(
         .await?;
     let ranged_prices = prices.iter().filter(|p| p.time_ms >= start_ms).count() as i64;
     truncated = truncated || ranged_prices >= POSITION_PRICE_MAX_ROWS;
-    Ok(SptPositionHistory { positions, prices, truncated })
+    Ok(SptPositionHistory {
+        positions,
+        prices,
+        truncated,
+    })
 }

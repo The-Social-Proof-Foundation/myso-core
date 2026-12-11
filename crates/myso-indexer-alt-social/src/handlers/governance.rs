@@ -740,13 +740,11 @@ fn process_proposal_submitted_event(
         submission_time: u64,
     }
     let ev: Ev = deserialize_gov_ev("ProposalSubmittedEvent", event_id, data)?;
-    let Some(proposal_scope) = require_registry_id(
+    let proposal_scope = require_registry_id(
         governance_registry_id.clone(),
         event_id,
         "ProposalSubmitted",
-    ) else {
-        return None;
-    };
+    )?;
     let proposal = NewProposal {
         id: ev.proposal_id.clone(),
         title: ev.title,
@@ -1551,13 +1549,11 @@ fn process_governance_parameters_updated_event(
     }
     let ev: Ev = deserialize_gov_ev("GovernanceParametersUpdatedEvent", event_id, data)?;
     let registry_type_i16 = ev.registry_type as i16;
-    let Some(registry_id) = require_registry_id(
+    let registry_id = require_registry_id(
         governance_registry_id,
         event_id,
         "GovernanceParametersUpdated",
-    ) else {
-        return None;
-    };
+    )?;
     let update = GovernanceRegistryUpdate {
         registry_type: registry_type_i16,
         registry_id: Some(registry_id.clone()),

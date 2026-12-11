@@ -30,6 +30,16 @@ use crate::reader::types::{
 };
 use myso_pg_db::Db;
 
+/// (id, profile_id, address, username, display_name, profile_photo)
+type FollowTuple = (
+    Option<i32>,
+    Option<String>,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
 pub(crate) async fn enrich_users_with_universal_data(
     conn: &mut diesel_async::AsyncPgConnection,
     wallet_addresses: Vec<String>,
@@ -173,9 +183,7 @@ pub(crate) async fn enrich_users_with_universal_data(
             (row.total_reserved, row.required_threshold)
         {
             if required_threshold > 0 {
-                (total_reserved as f64 / required_threshold as f64 * 100.0)
-                    .min(100.0)
-                    .max(0.0)
+                (total_reserved as f64 / required_threshold as f64 * 100.0).clamp(0.0, 100.0)
             } else {
                 0.0
             }
@@ -320,9 +328,7 @@ async fn get_reservation_pool_info_for_profiles(
     for pool in pools {
         if let Some(owner_address) = pool.associated_id.strip_prefix("profile_") {
             let claimed_percentage = if profile_threshold > 0 {
-                (pool.total_reserved as f64 / profile_threshold as f64 * 100.0)
-                    .min(100.0)
-                    .max(0.0)
+                (pool.total_reserved as f64 / profile_threshold as f64 * 100.0).clamp(0.0, 100.0)
             } else {
                 0.0
             };
@@ -882,11 +888,10 @@ pub(crate) async fn get_following(
                 LIMIT $3 OFFSET $4"#,
                 order_sql,
             ),
-            format!(
-                r#"SELECT COUNT(*)::bigint as cnt
+            r#"SELECT COUNT(*)::bigint as cnt
                 FROM social_graph_relationships sgr
-                WHERE (sgr.follower_address = $1 OR sgr.follower_address = $2)"#,
-            ),
+                WHERE (sgr.follower_address = $1 OR sgr.follower_address = $2)"#
+                .to_string(),
         )
     };
 
@@ -966,14 +971,7 @@ pub(crate) async fn get_following(
         row.cnt
     };
 
-    let follows: Vec<(
-        Option<i32>,
-        Option<String>,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-    )> = follows
+    let follows: Vec<FollowTuple> = follows
         .into_iter()
         .map(|r| {
             (
@@ -1193,11 +1191,10 @@ pub(crate) async fn get_followers(
                 LIMIT $3 OFFSET $4"#,
                 order_sql,
             ),
-            format!(
-                r#"SELECT COUNT(*)::bigint as cnt
+            r#"SELECT COUNT(*)::bigint as cnt
                 FROM social_graph_relationships sgr
-                WHERE (sgr.following_address = $1 OR sgr.following_address = $2)"#,
-            ),
+                WHERE (sgr.following_address = $1 OR sgr.following_address = $2)"#
+                .to_string(),
         )
     };
 
@@ -1277,14 +1274,7 @@ pub(crate) async fn get_followers(
         row.cnt
     };
 
-    let follows: Vec<(
-        Option<i32>,
-        Option<String>,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-    )> = follows
+    let follows: Vec<FollowTuple> = follows
         .into_iter()
         .map(|r| {
             (

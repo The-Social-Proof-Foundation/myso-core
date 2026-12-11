@@ -119,10 +119,6 @@
     },
     {
       "address": "std",
-      "name": "option"
-    },
-    {
-      "address": "std",
       "name": "type_name"
     }
   ],
@@ -131,7 +127,7 @@
     "create_permissionless_pool": {
       "source_index": 0,
       "index": 0,
-      "doc": " Create a new pool. The pool is registered in the registry.\n Checks are performed to ensure the tick size, lot size,\n and min size are valid.\n The creation fee is transferred to the treasury address.\n Returns the id of the pool created",
+      "doc": " Create a new pool. The pool is registered in the registry.\n Checks are performed to ensure the tick size, lot size,\n and min size are valid.\n The creation fee is transferred to the ecosystem treasury.\n Returns the id of the pool created",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -158,6 +154,24 @@
                     "name": "registry"
                   },
                   "name": "Registry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
                   "type_arguments": []
                 }
               }
@@ -238,7 +252,7 @@
     "place_limit_order": {
       "source_index": 1,
       "index": 1,
-      "doc": " Place a limit order. Quantity is in base asset terms.\n For current version pay_with_myso must be true, so the fee will be paid with\n MYSO tokens.",
+      "doc": " Place a limit order. Quantity is in base asset terms.\n `pay_with_myso` selects native MYSO or the asset the order receives.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -279,6 +293,24 @@
                       }
                     }
                   ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
                 }
               }
             ]
@@ -374,7 +406,7 @@
           "name": "ctx",
           "type_": {
             "Reference": [
-              false,
+              true,
               {
                 "Datatype": {
                   "module": {
@@ -446,6 +478,24 @@
                       }
                     }
                   ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
                 }
               }
             ]
@@ -529,7 +579,7 @@
           "name": "ctx",
           "type_": {
             "Reference": [
-              false,
+              true,
               {
                 "Datatype": {
                   "module": {
@@ -607,6 +657,24 @@
           }
         },
         {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
           "name": "base_in",
           "type_": {
             "Datatype": {
@@ -656,6 +724,10 @@
         {
           "name": "min_quote_out",
           "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
         },
         {
           "name": "clock",
@@ -758,7 +830,7 @@
     "swap_exact_base_for_quote_with_manager": {
       "source_index": 4,
       "index": 4,
-      "doc": " Swap exact base for quote with a `balance_manager`.\n Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.",
+      "doc": " Swap exact base for quote with a `balance_manager`.\n `pay_with_myso` selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -799,6 +871,24 @@
                       }
                     }
                   ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
                 }
               }
             ]
@@ -899,6 +989,10 @@
         {
           "name": "min_quote_out",
           "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
         },
         {
           "name": "clock",
@@ -1024,6 +1118,24 @@
           }
         },
         {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
           "name": "quote_in",
           "type_": {
             "Datatype": {
@@ -1073,6 +1185,10 @@
         {
           "name": "min_base_out",
           "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
         },
         {
           "name": "clock",
@@ -1175,7 +1291,7 @@
     "swap_exact_quote_for_base_with_manager": {
       "source_index": 6,
       "index": 6,
-      "doc": " Swap exact quote for base with a `balance_manager`.\n Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.",
+      "doc": " Swap exact quote for base with a `balance_manager`.\n `pay_with_myso` selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -1216,6 +1332,24 @@
                       }
                     }
                   ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
                 }
               }
             ]
@@ -1316,6 +1450,10 @@
         {
           "name": "min_base_out",
           "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
         },
         {
           "name": "clock",
@@ -1441,6 +1579,24 @@
           }
         },
         {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
           "name": "base_in",
           "type_": {
             "Datatype": {
@@ -1510,6 +1666,10 @@
         {
           "name": "min_out",
           "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
         },
         {
           "name": "clock",
@@ -1612,7 +1772,7 @@
     "swap_exact_quantity_with_manager": {
       "source_index": 8,
       "index": 8,
-      "doc": " Swap exact quantity with a `balance_manager`.\n Assumes fees are paid in MYSO. Assumes balance manager has enough MYSO for fees.",
+      "doc": " Swap exact quantity with a `balance_manager`.\n `pay_with_myso` selects the fee asset. MYSO is charged only when that flag is true and the rounded fee is positive.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -1653,6 +1813,24 @@
                       }
                     }
                   ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
                 }
               }
             ]
@@ -1773,6 +1951,10 @@
         {
           "name": "min_out",
           "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
         },
         {
           "name": "clock",
@@ -2520,568 +2702,9 @@
       ],
       "return_": []
     },
-    "stake": {
+    "borrow_flashloan_base": {
       "source_index": 15,
       "index": 15,
-      "doc": " Stake MYSO tokens to the pool. The balance_manager must have enough MYSO\n tokens.\n The balance_manager's data is updated with the staked amount.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "trade_proof",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeProof",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "amount",
-          "type_": "u64"
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "unstake": {
-      "source_index": 16,
-      "index": 16,
-      "doc": " Unstake MYSO tokens from the pool. The balance_manager must have enough\n staked MYSO tokens.\n The balance_manager's data is updated with the unstaked amount.\n Balance is transferred to the balance_manager immediately.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "trade_proof",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeProof",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "submit_proposal": {
-      "source_index": 17,
-      "index": 17,
-      "doc": " Submit a proposal to change the taker fee, maker fee, and stake required.\n The balance_manager must have enough staked MYSO tokens to participate.\n Each balance_manager can only submit one proposal per epoch.\n If the maximum proposal is reached, the proposal with the lowest vote is\n removed.\n If the balance_manager has less voting power than the lowest voted proposal,\n the proposal is not added.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "trade_proof",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeProof",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "taker_fee",
-          "type_": "u64"
-        },
-        {
-          "name": "maker_fee",
-          "type_": "u64"
-        },
-        {
-          "name": "stake_required",
-          "type_": "u64"
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "vote": {
-      "source_index": 18,
-      "index": 18,
-      "doc": " Vote on a proposal. The balance_manager must have enough staked MYSO tokens\n to participate.\n Full voting power of the balance_manager is used.\n Voting for a new proposal will remove the vote from the previous proposal.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "trade_proof",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeProof",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "proposal_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "myso",
-                "name": "object"
-              },
-              "name": "ID",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "claim_rebates": {
-      "source_index": 19,
-      "index": 19,
-      "doc": " Claim the rewards for the balance_manager. The balance_manager must have\n rewards to claim.\n The balance_manager's data is updated with the claimed rewards.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "balance_manager",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "BalanceManager",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "trade_proof",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "TradeProof",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "borrow_flashloan_base": {
-      "source_index": 20,
-      "index": 20,
       "doc": " Borrow base assets from the Pool. A hot potato is returned,\n forcing the borrower to return the assets within the same transaction.",
       "attributes": [],
       "visibility": "Public",
@@ -3182,8 +2805,8 @@
       ]
     },
     "borrow_flashloan_quote": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 16,
+      "index": 16,
       "doc": " Borrow quote assets from the Pool. A hot potato is returned,\n forcing the borrower to return the assets within the same transaction.",
       "attributes": [],
       "visibility": "Public",
@@ -3284,8 +2907,8 @@
       ]
     },
     "return_flashloan_base": {
-      "source_index": 22,
-      "index": 22,
+      "source_index": 17,
+      "index": 17,
       "doc": " Return the flashloaned base assets to the Pool.\n FlashLoan object will only be unwrapped if the assets are returned,\n otherwise the transaction will fail.",
       "attributes": [],
       "visibility": "Public",
@@ -3369,8 +2992,8 @@
       "return_": []
     },
     "return_flashloan_quote": {
-      "source_index": 23,
-      "index": 23,
+      "source_index": 18,
+      "index": 18,
       "doc": " Return the flashloaned quote assets to the Pool.\n FlashLoan object will only be unwrapped if the assets are returned,\n otherwise the transaction will fail.",
       "attributes": [],
       "visibility": "Public",
@@ -3454,8 +3077,8 @@
       "return_": []
     },
     "add_myso_price_point": {
-      "source_index": 24,
-      "index": 24,
+      "source_index": 19,
+      "index": 19,
       "doc": " Adds a price point along with a timestamp to the myso price.\n Allows for the calculation of myso price per base asset.",
       "attributes": [],
       "visibility": "Public",
@@ -3562,760 +3185,9 @@
       ],
       "return_": []
     },
-    "burn_myso": {
-      "source_index": 25,
-      "index": 25,
-      "doc": " Burns MYSO tokens from the pool by transferring to the zero address.\n Amount to burn is within history.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64"
-      ]
-    },
-    "mint_referral": {
-      "source_index": 26,
-      "index": 26,
-      "doc": " Mint a OrderbookReferral and set the additional bps for the referral.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "multiplier",
-          "type_": "u64"
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "object"
-            },
-            "name": "ID",
-            "type_arguments": []
-          }
-        }
-      ]
-    },
-    "update_referral_multiplier": {
-      "source_index": 27,
-      "index": 27,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `update_orderbook_referral_multiplier` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "_self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_multiplier",
-          "type_": "u64"
-        }
-      ],
-      "return_": []
-    },
-    "update_orderbook_referral_multiplier": {
-      "source_index": 28,
-      "index": 28,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `update_pool_referral_multiplier` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "_self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_multiplier",
-          "type_": "u64"
-        },
-        {
-          "name": "_ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "update_pool_referral_multiplier": {
-      "source_index": 29,
-      "index": 29,
-      "doc": " Update the multiplier for the referral.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "multiplier",
-          "type_": "u64"
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "claim_referral_rewards": {
-      "source_index": 30,
-      "index": 30,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `claim_pool_referral_rewards` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "_self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "coin"
-            },
-            "name": "Coin",
-            "type_arguments": [
-              {
-                "phantom": true,
-                "argument": {
-                  "NamedTypeParameter": "BaseAsset"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "coin"
-            },
-            "name": "Coin",
-            "type_arguments": [
-              {
-                "phantom": true,
-                "argument": {
-                  "NamedTypeParameter": "QuoteAsset"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "coin"
-            },
-            "name": "Coin",
-            "type_arguments": [
-              {
-                "phantom": true,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "myso",
-                      "name": "myso"
-                    },
-                    "name": "MYSO",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "claim_pool_referral_rewards": {
-      "source_index": 31,
-      "index": 31,
-      "doc": " Claim the rewards for the referral.",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "coin"
-            },
-            "name": "Coin",
-            "type_arguments": [
-              {
-                "phantom": true,
-                "argument": {
-                  "NamedTypeParameter": "BaseAsset"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "coin"
-            },
-            "name": "Coin",
-            "type_arguments": [
-              {
-                "phantom": true,
-                "argument": {
-                  "NamedTypeParameter": "QuoteAsset"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "Datatype": {
-            "module": {
-              "address": "myso",
-              "name": "coin"
-            },
-            "name": "Coin",
-            "type_arguments": [
-              {
-                "phantom": true,
-                "argument": {
-                  "Datatype": {
-                    "module": {
-                      "address": "myso",
-                      "name": "myso"
-                    },
-                    "name": "MYSO",
-                    "type_arguments": []
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
     "create_pool_admin": {
-      "source_index": 32,
-      "index": 32,
+      "source_index": 20,
+      "index": 20,
       "doc": " Create a new pool. The pool is registered in the registry.\n Checks are performed to ensure the tick size, lot size, and min size are\n valid.\n Returns the id of the pool created",
       "attributes": [],
       "visibility": "Public",
@@ -4343,6 +3215,24 @@
                     "name": "registry"
                   },
                   "name": "Registry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
                   "type_arguments": []
                 }
               }
@@ -4420,8 +3310,8 @@
       ]
     },
     "unregister_pool_admin": {
-      "source_index": 33,
-      "index": 33,
+      "source_index": 21,
+      "index": 21,
       "doc": " Unregister a pool in case it needs to be redeployed.",
       "attributes": [],
       "visibility": "Public",
@@ -4508,8 +3398,8 @@
       "return_": []
     },
     "update_allowed_versions": {
-      "source_index": 34,
-      "index": 34,
+      "source_index": 22,
+      "index": 22,
       "doc": " Takes the registry and updates the allowed version within pool\n Only admin can update the allowed versions\n This function does not have version restrictions",
       "attributes": [],
       "visibility": "Public",
@@ -4596,8 +3486,8 @@
       "return_": []
     },
     "update_pool_allowed_versions": {
-      "source_index": 35,
-      "index": 35,
+      "source_index": 23,
+      "index": 23,
       "doc": " Takes the registry and updates the allowed version within pool\n Permissionless equivalent of `update_allowed_versions`\n This function does not have version restrictions",
       "attributes": [],
       "visibility": "Public",
@@ -4666,8 +3556,8 @@
       "return_": []
     },
     "adjust_tick_size_admin": {
-      "source_index": 36,
-      "index": 36,
+      "source_index": 24,
+      "index": 24,
       "doc": " Adjust the tick size of the pool. Only admin can adjust the tick size.",
       "attributes": [],
       "visibility": "Public",
@@ -4758,8 +3648,8 @@
       "return_": []
     },
     "adjust_min_lot_size_admin": {
-      "source_index": 37,
-      "index": 37,
+      "source_index": 25,
+      "index": 25,
       "doc": " Adjust and lot size and min size of the pool. New lot size must be smaller\n than current lot size. Only admin can adjust the min size and lot size.",
       "attributes": [],
       "visibility": "Public",
@@ -4853,9 +3743,193 @@
       ],
       "return_": []
     },
+    "set_taker_fee_admin": {
+      "source_index": 26,
+      "index": 26,
+      "doc": " Schedule this pool's taker fee for the next epoch. Bounded by the pool class:\n 1-10 bps for volatile pools, 0.1-1 bps for stable pools. Whitelisted pools stay free.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "BaseAsset",
+          "constraints": []
+        },
+        {
+          "name": "QuoteAsset",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "Pool",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "BaseAsset"
+                      }
+                    },
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "QuoteAsset"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "_cap",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "OrderbookAdminCap",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "taker_fee",
+          "type_": "u64"
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "set_maker_rebate_share_admin": {
+      "source_index": 27,
+      "index": 27,
+      "doc": " Schedule the share of each fill's taker fee that this pool credits to the filled\n maker, starting next epoch. Scaled by 1e9 and bounded to 50%-90%.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "BaseAsset",
+          "constraints": []
+        },
+        {
+          "name": "QuoteAsset",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "Pool",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "BaseAsset"
+                      }
+                    },
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "QuoteAsset"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "_cap",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "OrderbookAdminCap",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "maker_rebate_share",
+          "type_": "u64"
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "enable_ewma_state": {
-      "source_index": 38,
-      "index": 38,
+      "source_index": 28,
+      "index": 28,
       "doc": " Enable the EWMA state for the pool. This allows the pool to use\n the EWMA state for volatility calculations and additional taker fees.",
       "attributes": [],
       "visibility": "Public",
@@ -4964,8 +4038,8 @@
       "return_": []
     },
     "set_ewma_params": {
-      "source_index": 39,
-      "index": 39,
+      "source_index": 29,
+      "index": 29,
       "doc": " Set the EWMA parameters for the pool.\n Only admin can set the parameters.",
       "attributes": [],
       "visibility": "Public",
@@ -5082,8 +4156,8 @@
       "return_": []
     },
     "whitelisted": {
-      "source_index": 40,
-      "index": 40,
+      "source_index": 30,
+      "index": 30,
       "doc": " Accessor to check if the pool is whitelisted.",
       "attributes": [],
       "visibility": "Public",
@@ -5136,8 +4210,8 @@
       ]
     },
     "stable_pool": {
-      "source_index": 41,
-      "index": 41,
+      "source_index": 31,
+      "index": 31,
       "doc": " Accessor to check if the pool is a stablecoin pool.",
       "attributes": [],
       "visibility": "Public",
@@ -5190,8 +4264,8 @@
       ]
     },
     "registered_pool": {
-      "source_index": 42,
-      "index": 42,
+      "source_index": 32,
+      "index": 32,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -5243,10 +4317,100 @@
         "bool"
       ]
     },
+    "execution_taker_fee": {
+      "source_index": 33,
+      "index": 33,
+      "doc": " Taker fee a fill in this transaction would charge: the pool's fee for this\n epoch (including a scheduled change at an epoch boundary) plus the EWMA add-on.\n A whitelisted pool stays at zero, so the add-on cannot create a fee.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "BaseAsset",
+          "constraints": []
+        },
+        {
+          "name": "QuoteAsset",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "Pool",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "BaseAsset"
+                      }
+                    },
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "QuoteAsset"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
     "get_quote_quantity_out": {
-      "source_index": 43,
-      "index": 43,
-      "doc": " Dry run to determine the quote quantity out for a given base quantity.\n Uses MYSO token as fee.",
+      "source_index": 34,
+      "index": 34,
+      "doc": " Dry run to determine the quote quantity out for a given base quantity.\n Uses MYSO token as fee. The MYSO amount is the fee this trader would pay\n in this transaction.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -5313,6 +4477,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
@@ -5322,8 +4504,8 @@
       ]
     },
     "get_base_quantity_out": {
-      "source_index": 44,
-      "index": 44,
+      "source_index": 35,
+      "index": 35,
       "doc": " Dry run to determine the base quantity out for a given quote quantity.\n Uses MYSO token as fee.",
       "attributes": [],
       "visibility": "Public",
@@ -5391,6 +4573,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
@@ -5399,10 +4599,10 @@
         "u64"
       ]
     },
-    "get_quote_quantity_out_input_fee": {
-      "source_index": 45,
-      "index": 45,
-      "doc": " Dry run to determine the quote quantity out for a given base quantity.\n Uses input token as fee.",
+    "get_quote_quantity_out_trading_asset_fee": {
+      "source_index": 36,
+      "index": 36,
+      "doc": " Dry run to determine the quote quantity out for a given base quantity.\n Fees are deducted from the received quote.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -5469,6 +4669,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
@@ -5477,10 +4695,10 @@
         "u64"
       ]
     },
-    "get_base_quantity_out_input_fee": {
-      "source_index": 46,
-      "index": 46,
-      "doc": " Dry run to determine the base quantity out for a given quote quantity.\n Uses input token as fee.",
+    "get_base_quantity_out_trading_asset_fee": {
+      "source_index": 37,
+      "index": 37,
+      "doc": " Dry run to determine the base quantity out for a given quote quantity.\n Fees are deducted from the received base.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -5542,6 +4760,24 @@
                     "name": "clock"
                   },
                   "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
                   "type_arguments": []
                 }
               }
@@ -5556,9 +4792,9 @@
       ]
     },
     "get_quantity_out": {
-      "source_index": 47,
-      "index": 47,
-      "doc": " Dry run to determine the quantity out for a given base or quote quantity.\n Only one out of base or quote quantity should be non-zero.\n Returns the (base_quantity_out, quote_quantity_out, myso_quantity_required)\n Uses MYSO token as fee.",
+      "source_index": 38,
+      "index": 38,
+      "doc": " Dry run to determine the quantity out for a given base or quote quantity.\n Only one out of base or quote quantity should be non-zero.\n Returns the (base_quantity_out, quote_quantity_out, myso_quantity_required)\n Uses MYSO token as fee. The third value is the MYSO this trader would owe\n in this transaction, after the EWMA add-on and any epoch change.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -5611,6 +4847,141 @@
         {
           "name": "quote_quantity",
           "type_": "u64"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    "filled_amounts": {
+      "source_index": 39,
+      "index": 39,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "base_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "quote_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "first",
+          "type_": "u64"
+        },
+        {
+          "name": "second",
+          "type_": "u64"
+        }
+      ],
+      "return_": [
+        "u64",
+        "u64"
+      ]
+    },
+    "book_quantity_out": {
+      "source_index": 40,
+      "index": 40,
+      "doc": " Match against the book. A MYSO price is read only when this order pays a native MYSO fee.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "BaseAsset",
+          "constraints": []
+        },
+        {
+          "name": "QuoteAsset",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "Pool",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "BaseAsset"
+                      }
+                    },
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "QuoteAsset"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "base_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "quote_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
         },
         {
           "name": "clock",
@@ -5637,10 +5008,10 @@
         "u64"
       ]
     },
-    "get_quantity_out_input_fee": {
-      "source_index": 48,
-      "index": 48,
-      "doc": " Dry run to determine the quantity out for a given base or quote quantity.\n Only one out of base or quote quantity should be non-zero.\n Returns the (base_quantity_out, quote_quantity_out, myso_quantity_required)\n Uses input token as fee.",
+    "get_quantity_out_trading_asset_fee": {
+      "source_index": 41,
+      "index": 41,
+      "doc": " Dry run for a fee paid from the received asset.\n Returns net output. The third value is always zero.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -5711,17 +5082,424 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
         "u64",
         "u64",
         "u64"
+      ]
+    },
+    "net_output": {
+      "source_index": 42,
+      "index": 42,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "gross",
+          "type_": "u64"
+        },
+        {
+          "name": "taker_fee",
+          "type_": "u64"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "quote_pay_with_myso": {
+      "source_index": 43,
+      "index": 43,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "quote_fee_asset": {
+      "source_index": 44,
+      "index": 44,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "quote_fee_amount": {
+      "source_index": 45,
+      "index": 45,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "quote_gross_base_out": {
+      "source_index": 46,
+      "index": 46,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "quote_net_base_out": {
+      "source_index": 47,
+      "index": 47,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "quote_gross_quote_out": {
+      "source_index": 48,
+      "index": 48,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "quote_net_quote_out": {
+      "source_index": 49,
+      "index": 49,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "quote_myso_required": {
+      "source_index": 50,
+      "index": 50,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "TradeQuote",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "quote_swap": {
+      "source_index": 51,
+      "index": 51,
+      "doc": " Quote a swap in this transaction.\n Exactly one of `base_quantity` and `quote_quantity` is non-zero.\n Net output uses the fee execution would charge now: epoch parameters and the\n EWMA add-on. That net is what\n `min_out` is compared against when the swap runs in this same transaction.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "BaseAsset",
+          "constraints": []
+        },
+        {
+          "name": "QuoteAsset",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "Pool",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "BaseAsset"
+                      }
+                    },
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "QuoteAsset"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "base_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "quote_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "orderbook",
+              "name": "pool"
+            },
+            "name": "TradeQuote",
+            "type_arguments": []
+          }
+        }
       ]
     },
     "get_base_quantity_in": {
-      "source_index": 49,
-      "index": 49,
+      "source_index": 52,
+      "index": 52,
       "doc": " Dry run to determine the base quantity needed to sell to receive a target quote quantity.\n Returns (base_quantity_in, actual_quote_quantity_out, myso_quantity_required)\n Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size.",
       "attributes": [],
       "visibility": "Public",
@@ -5793,6 +5571,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
@@ -5802,8 +5598,8 @@
       ]
     },
     "get_quote_quantity_in": {
-      "source_index": 50,
-      "index": 50,
+      "source_index": 53,
+      "index": 53,
       "doc": " Dry run to determine the quote quantity needed to buy a target base quantity.\n Returns (actual_base_quantity_out, quote_quantity_in, myso_quantity_required)\n Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size.",
       "attributes": [],
       "visibility": "Public",
@@ -5875,6 +5671,128 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    "quantity_in_with_execution_fee": {
+      "source_index": 54,
+      "index": 54,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "BaseAsset",
+          "constraints": []
+        },
+        {
+          "name": "QuoteAsset",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "pool"
+                  },
+                  "name": "Pool",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "BaseAsset"
+                      }
+                    },
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "NamedTypeParameter": "QuoteAsset"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "target_base_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "target_quote_quantity",
+          "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
@@ -5884,8 +5802,8 @@
       ]
     },
     "mid_price": {
-      "source_index": 51,
-      "index": 51,
+      "source_index": 55,
+      "index": 55,
       "doc": " Returns the mid price of the pool.",
       "attributes": [],
       "visibility": "Public",
@@ -5956,8 +5874,8 @@
       ]
     },
     "account_open_orders": {
-      "source_index": 52,
-      "index": 52,
+      "source_index": 56,
+      "index": 56,
       "doc": " Returns the order_id for all open order for the balance_manager in the pool.",
       "attributes": [],
       "visibility": "Public",
@@ -6042,8 +5960,8 @@
       ]
     },
     "get_level2_range": {
-      "source_index": 53,
-      "index": 53,
+      "source_index": 57,
+      "index": 57,
       "doc": " Returns the (price_vec, quantity_vec) for the level2 order book.\n The price_low and price_high are inclusive, all orders within the range are\n returned.\n is_bid is true for bids and false for asks.",
       "attributes": [],
       "visibility": "Public",
@@ -6131,8 +6049,8 @@
       ]
     },
     "get_level2_ticks_from_mid": {
-      "source_index": 54,
-      "index": 54,
+      "source_index": 58,
+      "index": 58,
       "doc": " Returns the (price_vec, quantity_vec) for the level2 order book.\n Ticks are the maximum number of ticks to return starting from best bid and\n best ask.\n (bid_price, bid_quantity, ask_price, ask_quantity) are returned as 4\n vectors.\n The price vectors are sorted in descending order for bids and ascending\n order for asks.",
       "attributes": [],
       "visibility": "Public",
@@ -6218,8 +6136,8 @@
       ]
     },
     "vault_balances": {
-      "source_index": 55,
-      "index": 55,
+      "source_index": 59,
+      "index": 59,
       "doc": " Get all balances held in this pool.",
       "attributes": [],
       "visibility": "Public",
@@ -6274,8 +6192,8 @@
       ]
     },
     "get_pool_id_by_asset": {
-      "source_index": 56,
-      "index": 56,
+      "source_index": 60,
+      "index": 60,
       "doc": " Get the ID of the pool given the asset types.",
       "attributes": [],
       "visibility": "Public",
@@ -6324,8 +6242,8 @@
       ]
     },
     "get_order": {
-      "source_index": 57,
-      "index": 57,
+      "source_index": 61,
+      "index": 61,
       "doc": " Get the Order struct",
       "attributes": [],
       "visibility": "Public",
@@ -6391,8 +6309,8 @@
       ]
     },
     "get_orders": {
-      "source_index": 58,
-      "index": 58,
+      "source_index": 62,
+      "index": 62,
       "doc": " Get multiple orders given a vector of order_ids.",
       "attributes": [],
       "visibility": "Public",
@@ -6462,8 +6380,8 @@
       ]
     },
     "get_account_order_details": {
-      "source_index": 59,
-      "index": 59,
+      "source_index": 63,
+      "index": 63,
       "doc": " Return a copy of all orders that are in the book for this account.",
       "attributes": [],
       "visibility": "Public",
@@ -6545,8 +6463,8 @@
       ]
     },
     "get_order_myso_price": {
-      "source_index": 60,
-      "index": 60,
+      "source_index": 64,
+      "index": 64,
       "doc": " Return the MYSO price for the pool.",
       "attributes": [],
       "visibility": "Public",
@@ -6608,9 +6526,9 @@
       ]
     },
     "get_order_myso_required": {
-      "source_index": 61,
-      "index": 61,
-      "doc": " Returns the myso required for an order if it's taker or maker given quantity\n and price\n Does not account for discounted taker fees\n Returns (myso_required_taker, myso_required_maker)",
+      "source_index": 65,
+      "index": 65,
+      "doc": " Returns the myso required for an order if it's taker or maker given quantity\n and price\n Does not include the EWMA add-on\n Returns (myso_required_taker, myso_required_maker)",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -6671,8 +6589,8 @@
       ]
     },
     "locked_balance": {
-      "source_index": 62,
-      "index": 62,
+      "source_index": 66,
+      "index": 66,
       "doc": " Returns the locked balance for the balance_manager in the pool\n Returns (base_quantity, quote_quantity, myso_quantity)",
       "attributes": [],
       "visibility": "Public",
@@ -6745,8 +6663,8 @@
       ]
     },
     "can_place_limit_order": {
-      "source_index": 63,
-      "index": 63,
+      "source_index": 67,
+      "index": 67,
       "doc": " Check if a limit order can be placed based on balance manager balances.\n Returns true if the balance manager has sufficient balance (accounting for fees) to place the order, false otherwise.\n Assumes the limit order is a taker order as a worst case scenario.",
       "attributes": [],
       "visibility": "Public",
@@ -6848,6 +6766,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
@@ -6855,9 +6791,9 @@
       ]
     },
     "can_place_market_order": {
-      "source_index": 64,
-      "index": 64,
-      "doc": " Check if a market order can be placed based on balance manager balances.\n Returns true if the balance manager has sufficient balance (accounting for fees) to place the order, false otherwise.\n Does not account for discounted taker fees",
+      "source_index": 68,
+      "index": 68,
+      "doc": " Check if a market order can be placed based on balance manager balances.\n Returns true if the balance manager has sufficient balance (accounting for fees) to place the order, false otherwise.\n The taker fee includes the EWMA add-on and an epoch change.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -6950,6 +6886,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
         }
       ],
       "return_": [
@@ -6957,8 +6911,8 @@
       ]
     },
     "check_market_order_params": {
-      "source_index": 65,
-      "index": 65,
+      "source_index": 69,
+      "index": 69,
       "doc": " Check if a market order can be placed based on pool book params.\n Returns true if the order parameters are valid, false otherwise.",
       "attributes": [],
       "visibility": "Public",
@@ -7015,8 +6969,8 @@
       ]
     },
     "check_limit_order_params": {
-      "source_index": 66,
-      "index": 66,
+      "source_index": 70,
+      "index": 70,
       "doc": " Check if a limit order can be placed based on pool book params.\n Returns true if the order parameters are valid, false otherwise.",
       "attributes": [],
       "visibility": "Public",
@@ -7099,9 +7053,9 @@
       ]
     },
     "pool_trade_params": {
-      "source_index": 67,
-      "index": 67,
-      "doc": " Returns the trade params for the pool.\n Returns (taker_fee, maker_fee, stake_required)",
+      "source_index": 71,
+      "index": 71,
+      "doc": " Returns the trade params in effect this epoch:\n (taker_fee, maker_fee, maker_rebate_share), each scaled by 1e9.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -7155,9 +7109,9 @@
       ]
     },
     "pool_trade_params_next": {
-      "source_index": 68,
-      "index": 68,
-      "doc": " Returns the currently leading trade params for the next epoch for the pool",
+      "source_index": 72,
+      "index": 72,
+      "doc": " Returns the trade params scheduled for the next epoch:\n (taker_fee, maker_fee, maker_rebate_share), each scaled by 1e9.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -7211,8 +7165,8 @@
       ]
     },
     "pool_book_params": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 73,
+      "index": 73,
       "doc": " Returns the tick size, lot size, and min size for the pool.",
       "attributes": [],
       "visibility": "Public",
@@ -7267,8 +7221,8 @@
       ]
     },
     "account_exists": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 74,
+      "index": 74,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -7339,8 +7293,8 @@
       ]
     },
     "account": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 75,
+      "index": 75,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -7419,63 +7373,9 @@
         }
       ]
     },
-    "quorum": {
-      "source_index": 72,
-      "index": 72,
-      "doc": " Returns the quorum needed to pass proposal in the current epoch",
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64"
-      ]
-    },
     "id": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 76,
+      "index": 76,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -7536,240 +7436,6 @@
         }
       ]
     },
-    "get_referral_balances": {
-      "source_index": 74,
-      "index": 74,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "deprecated",
-            [
-              {
-                "Assigned": [
-                  "note",
-                  "This function is deprecated, use `get_pool_referral_balances` instead."
-                ]
-              }
-            ]
-          ]
-        }
-      ],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "_self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "_referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64",
-        "u64",
-        "u64"
-      ]
-    },
-    "get_pool_referral_balances": {
-      "source_index": 75,
-      "index": 75,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64",
-        "u64",
-        "u64"
-      ]
-    },
-    "pool_referral_multiplier": {
-      "source_index": 76,
-      "index": 76,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [
-        {
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "self",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "pool"
-                  },
-                  "name": "Pool",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "BaseAsset"
-                      }
-                    },
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "NamedTypeParameter": "QuoteAsset"
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "referral",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
-                  },
-                  "name": "OrderbookPoolReferral",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": [
-        "u64"
-      ]
-    },
     "create_pool": {
       "source_index": 77,
       "index": 77,
@@ -7800,6 +7466,24 @@
                     "name": "registry"
                   },
                   "name": "Registry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
                   "type_arguments": []
                 }
               }
@@ -8324,6 +8008,24 @@
           }
         },
         {
+          "name": "fee_route",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "registry"
+                  },
+                  "name": "FeeRecipient",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
           "name": "balance_manager",
           "type_": {
             "Reference": [
@@ -8417,7 +8119,7 @@
           "name": "ctx",
           "type_": {
             "Reference": [
-              false,
+              true,
               {
                 "Datatype": {
                   "module": {
@@ -8445,10 +8147,10 @@
         }
       ]
     },
-    "process_referral_fees": {
+    "pay_ecosystem_fees": {
       "source_index": 84,
       "index": 84,
-      "doc": null,
+      "doc": " Pays one trade's fees not credited to makers to the ecosystem wallet: one coin per asset with a balance.",
       "attributes": [],
       "visibility": "Private",
       "entry": false,
@@ -8474,7 +8176,7 @@
                     "address": "orderbook",
                     "name": "pool"
                   },
-                  "name": "Pool",
+                  "name": "PoolInner",
                   "type_arguments": [
                     {
                       "phantom": true,
@@ -8495,53 +8197,93 @@
           }
         },
         {
-          "name": "order_info",
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "name": "amounts",
           "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "orderbook",
-                    "name": "order_info"
-                  },
-                  "name": "OrderInfo",
-                  "type_arguments": []
-                }
-              }
-            ]
+            "Datatype": {
+              "module": {
+                "address": "orderbook",
+                "name": "balances"
+              },
+              "name": "Balances",
+              "type_arguments": []
+            }
           }
         },
         {
-          "name": "balance_manager",
+          "name": "ctx",
           "type_": {
             "Reference": [
               true,
               {
                 "Datatype": {
                   "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
+                    "address": "myso",
+                    "name": "tx_context"
                   },
-                  "name": "BalanceManager",
+                  "name": "TxContext",
                   "type_arguments": []
                 }
               }
             ]
           }
+        }
+      ],
+      "return_": []
+    },
+    "pay_fee": {
+      "source_index": 85,
+      "index": 85,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "fee",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "balance"
+              },
+              "name": "Balance",
+              "type_arguments": [
+                {
+                  "phantom": true,
+                  "argument": {
+                    "NamedTypeParameter": "T"
+                  }
+                }
+              ]
+            }
+          }
         },
         {
-          "name": "trade_proof",
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "name": "ctx",
           "type_": {
             "Reference": [
-              false,
+              true,
               {
                 "Datatype": {
                   "module": {
-                    "address": "orderbook",
-                    "name": "balance_manager"
+                    "address": "myso",
+                    "name": "tx_context"
                   },
-                  "name": "TradeProof",
+                  "name": "TxContext",
                   "type_arguments": []
                 }
               }
@@ -8552,8 +8294,8 @@
       "return_": []
     },
     "update_ewma_state": {
-      "source_index": 85,
-      "index": 85,
+      "source_index": 86,
+      "index": 86,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8838,6 +8580,20 @@
             "index": 6,
             "doc": null,
             "type_": "bool"
+          },
+          "ecosystem_treasury": {
+            "index": 7,
+            "doc": " Bound Social treasury identity; the payout wallet is resolved per transaction.",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
           }
         }
       }
@@ -8890,28 +8646,33 @@
             "doc": null,
             "type_": "u64"
           },
-          "tick_size": {
+          "maker_rebate_share": {
             "index": 3,
-            "doc": null,
+            "doc": " Share of each fill's taker fee credited to the filled maker, scaled by 1e9.",
             "type_": "u64"
           },
-          "lot_size": {
+          "tick_size": {
             "index": 4,
             "doc": null,
             "type_": "u64"
           },
-          "min_size": {
+          "lot_size": {
             "index": 5,
             "doc": null,
             "type_": "u64"
           },
-          "whitelisted_pool": {
+          "min_size": {
             "index": 6,
+            "doc": null,
+            "type_": "u64"
+          },
+          "whitelisted_pool": {
+            "index": 7,
             "doc": null,
             "type_": "bool"
           },
           "treasury_address": {
-            "index": 7,
+            "index": 8,
             "doc": null,
             "type_": "address"
           }
@@ -8979,27 +8740,15 @@
         }
       }
     },
-    "MysoBurned": {
+    "UnrebatedFeesAccrued": {
       "index": 4,
-      "doc": null,
+      "doc": " Emitted once per trade that charged fees: the part of those fees not credited to makers,\n paid to the ecosystem wallet in the same transaction.",
       "attributes": [],
       "abilities": [
         "Copy",
-        "Drop",
-        "Store"
+        "Drop"
       ],
-      "type_parameters": [
-        {
-          "phantom": true,
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "phantom": true,
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
+      "type_parameters": [],
       "fields": {
         "positional_fields": false,
         "fields": {
@@ -9017,306 +8766,106 @@
               }
             }
           },
-          "myso_burned": {
+          "recipient": {
             "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "base_type": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "type_name"
+                },
+                "name": "TypeName",
+                "type_arguments": []
+              }
+            }
+          },
+          "quote_type": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "type_name"
+                },
+                "name": "TypeName",
+                "type_arguments": []
+              }
+            }
+          },
+          "base_amount": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "quote_amount": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "myso_amount": {
+            "index": 6,
             "doc": null,
             "type_": "u64"
           }
         }
       }
     },
-    "ReferralRewards": {
+    "TradeQuote": {
       "index": 5,
       "doc": null,
       "attributes": [],
       "abilities": [
-        "Store"
-      ],
-      "type_parameters": [
-        {
-          "phantom": true,
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "phantom": true,
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "multiplier": {
-            "index": 0,
-            "doc": null,
-            "type_": "u64"
-          },
-          "base": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "balance"
-                },
-                "name": "Balance",
-                "type_arguments": [
-                  {
-                    "phantom": true,
-                    "argument": {
-                      "NamedTypeParameter": "BaseAsset"
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "quote": {
-            "index": 2,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "balance"
-                },
-                "name": "Balance",
-                "type_arguments": [
-                  {
-                    "phantom": true,
-                    "argument": {
-                      "NamedTypeParameter": "QuoteAsset"
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "myso": {
-            "index": 3,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "balance"
-                },
-                "name": "Balance",
-                "type_arguments": [
-                  {
-                    "phantom": true,
-                    "argument": {
-                      "Datatype": {
-                        "module": {
-                          "address": "myso",
-                          "name": "myso"
-                        },
-                        "name": "MYSO",
-                        "type_arguments": []
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "ReferralClaimedEvent": {
-      "index": 6,
-      "doc": null,
-      "attributes": [
-        {
-          "Parameterized": [
-            "allow",
-            [
-              {
-                "Name": "unused_field"
-              }
-            ]
-          ]
-        },
-        {
-          "Name": "deprecated"
-        }
-      ],
-      "abilities": [
         "Copy",
-        "Drop",
-        "Store"
-      ],
-      "type_parameters": [
-        {
-          "phantom": true,
-          "name": "BaseAsset",
-          "constraints": []
-        },
-        {
-          "phantom": true,
-          "name": "QuoteAsset",
-          "constraints": []
-        }
-      ],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "referral_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "owner": {
-            "index": 1,
-            "doc": null,
-            "type_": "address"
-          },
-          "base_amount": {
-            "index": 2,
-            "doc": null,
-            "type_": "u64"
-          },
-          "quote_amount": {
-            "index": 3,
-            "doc": null,
-            "type_": "u64"
-          },
-          "myso_amount": {
-            "index": 4,
-            "doc": null,
-            "type_": "u64"
-          }
-        }
-      }
-    },
-    "ReferralClaimed": {
-      "index": 7,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop",
-        "Store"
+        "Drop"
       ],
       "type_parameters": [],
       "fields": {
         "positional_fields": false,
         "fields": {
-          "pool_id": {
+          "pay_with_myso": {
             "index": 0,
             "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
+            "type_": "bool"
           },
-          "referral_id": {
+          "fee_asset": {
             "index": 1,
             "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
+            "type_": "u8"
           },
-          "owner": {
+          "fee_amount": {
             "index": 2,
             "doc": null,
-            "type_": "address"
+            "type_": "u64"
           },
-          "base_amount": {
+          "gross_base_out": {
             "index": 3,
             "doc": null,
             "type_": "u64"
           },
-          "quote_amount": {
+          "net_base_out": {
             "index": 4,
             "doc": null,
             "type_": "u64"
           },
-          "myso_amount": {
+          "gross_quote_out": {
             "index": 5,
             "doc": null,
             "type_": "u64"
-          }
-        }
-      }
-    },
-    "ReferralFeeEvent": {
-      "index": 8,
-      "doc": null,
-      "attributes": [],
-      "abilities": [
-        "Copy",
-        "Drop",
-        "Store"
-      ],
-      "type_parameters": [],
-      "fields": {
-        "positional_fields": false,
-        "fields": {
-          "pool_id": {
-            "index": 0,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
           },
-          "referral_id": {
-            "index": 1,
-            "doc": null,
-            "type_": {
-              "Datatype": {
-                "module": {
-                  "address": "myso",
-                  "name": "object"
-                },
-                "name": "ID",
-                "type_arguments": []
-              }
-            }
-          },
-          "base_fee": {
-            "index": 2,
+          "net_quote_out": {
+            "index": 6,
             "doc": null,
             "type_": "u64"
           },
-          "quote_fee": {
-            "index": 3,
-            "doc": null,
-            "type_": "u64"
-          },
-          "myso_fee": {
-            "index": 4,
+          "myso_required": {
+            "index": 7,
             "doc": null,
             "type_": "u64"
           }

@@ -22,24 +22,23 @@ use myso_indexer_alt_framework::types::full_checkpoint_content::Checkpoint;
 use myso_indexer_alt_framework::FieldCount;
 use myso_indexer_alt_social_schema::models::{
     derive_poc_redirect_from_manifest, NewComment, NewCompositionAnalysisRecord, NewDeletionEvent,
-    NewFingerprintObservation, NewLicenseInstance,
-    NewLicenseTemplateVersion, NewMediaAsset, NewMediaAssetAncestrySnapshot,
-    NewMediaAssetDerivativeEdge, NewMediaAssetGovernanceLink, NewMediaAssetLicenseOfferDisable, NewMediaAssetResolvedObligation,
-    NewMediaAssetResolvedPolicy, NewMediaAssetRightsUpdate, NewMediaAssetUsage, NewModerationEvent,
-    NewPocAnalysisResult, NewPocConfiguration, NewPocCreatorIdentityLink, NewPocDispute,
-    NewPocDisputeVote, NewPocRevenueRedirection, NewPocUsernameBeneficiary,
-    NewPocUsernameBeneficiaryEvent, NewPocVaultClaim, NewPocVaultDeposit, NewPost,
-    NewPostAccessPurchase, NewPostTransfer, NewPostUsageDecisionEvent, NewPromotedPost,
-    NewPromotionBudgetEvent, NewPromotionStatusEvent, NewPromotionView, NewReaction,
-    NewReactionCount, NewReport, NewRepost, NewRevenueManifestRecord, NewSubscriptionAccessLog,
-    NewTip, NewUnifiedRevenue, REVENUE_TYPE_PROMOTION_ECOSYSTEM_FEE,
-    REVENUE_TYPE_PROMOTION_PLATFORM_FEE, REVENUE_TYPE_PROMOTION_VIEWER_NET,
+    NewFingerprintObservation, NewLicenseInstance, NewLicenseTemplateVersion, NewMediaAsset,
+    NewMediaAssetAncestrySnapshot, NewMediaAssetDerivativeEdge, NewMediaAssetGovernanceLink,
+    NewMediaAssetLicenseOfferDisable, NewMediaAssetResolvedObligation, NewMediaAssetResolvedPolicy,
+    NewMediaAssetRightsUpdate, NewMediaAssetUsage, NewModerationEvent, NewPocAnalysisResult,
+    NewPocConfiguration, NewPocCreatorIdentityLink, NewPocDispute, NewPocDisputeVote,
+    NewPocRevenueRedirection, NewPocUsernameBeneficiary, NewPocUsernameBeneficiaryEvent,
+    NewPocVaultClaim, NewPocVaultDeposit, NewPost, NewPostAccessPurchase, NewPostTransfer,
+    NewPostUsageDecisionEvent, NewPromotedPost, NewPromotionBudgetEvent, NewPromotionStatusEvent,
+    NewPromotionView, NewReaction, NewReactionCount, NewReport, NewRepost,
+    NewRevenueManifestRecord, NewSubscriptionAccessLog, NewTip, NewUnifiedRevenue,
+    REVENUE_TYPE_PROMOTION_ECOSYSTEM_FEE, REVENUE_TYPE_PROMOTION_PLATFORM_FEE,
+    REVENUE_TYPE_PROMOTION_VIEWER_NET,
 };
 use myso_indexer_alt_social_schema::schema::{
-    comments, composition_analysis_records, ecosystem_treasury,
-    fingerprint_observations, license_instances, license_template_versions,
-    media_asset_ancestry_snapshots, media_asset_derivative_edges, media_asset_governance_links,
-    media_asset_license_offer_disables,
+    comments, composition_analysis_records, ecosystem_treasury, fingerprint_observations,
+    license_instances, license_template_versions, media_asset_ancestry_snapshots,
+    media_asset_derivative_edges, media_asset_governance_links, media_asset_license_offer_disables,
     media_asset_resolved_obligations, media_asset_resolved_policies, media_asset_rights_updates,
     media_asset_usages, media_assets, poc_analysis_results, poc_config, poc_creator_identity_links,
     poc_dispute_votes, poc_disputes, poc_revenue_redirections, poc_username_beneficiary_events,
@@ -78,7 +77,7 @@ const POC_MODULES: &[&str] = &[
 
 #[derive(Debug, Clone)]
 pub enum PostRow {
-    Post(NewPost),
+    Post(Box<NewPost>),
     Comment(NewComment),
     Reaction(NewReaction),
     RemoveReaction {
@@ -1305,7 +1304,7 @@ impl Handler for PostsHandler {
         for row in values {
             match row {
                 PostRow::Post(p) => {
-                    let mut post = p.clone();
+                    let mut post = (**p).clone();
                     resolve_attribution_organization_id(
                         conn,
                         &mut post.organization_id,

@@ -7,6 +7,10 @@
   "immediate_dependencies": [
     {
       "address": "orderbook",
+      "name": "constants"
+    },
+    {
+      "address": "orderbook",
       "name": "math"
     }
   ],
@@ -385,9 +389,115 @@
       ],
       "return_": []
     },
-    "non_zero_value": {
+    "apply_fee_rate": {
       "source_index": 11,
       "index": 11,
+      "doc": " Scale a notional by the fee rate. Received-asset mode then applies the 1.25× premium.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "balances",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "balances"
+                  },
+                  "name": "Balances",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_rate",
+          "type_": "u64"
+        },
+        {
+          "name": "received_asset",
+          "type_": "bool"
+        }
+      ],
+      "return_": []
+    },
+    "sub_base": {
+      "source_index": 12,
+      "index": 12,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "balances",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "balances"
+                  },
+                  "name": "Balances",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "amount",
+          "type_": "u64"
+        }
+      ],
+      "return_": []
+    },
+    "sub_quote": {
+      "source_index": 13,
+      "index": 13,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "balances",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "balances"
+                  },
+                  "name": "Balances",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "amount",
+          "type_": "u64"
+        }
+      ],
+      "return_": []
+    },
+    "non_zero_value": {
+      "source_index": 14,
+      "index": 14,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -416,6 +526,40 @@
       "return_": [
         "u64"
       ]
+    },
+    "sub_myso": {
+      "source_index": 15,
+      "index": 15,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "balances"
+                  },
+                  "name": "Balances",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "amount",
+          "type_": "u64"
+        }
+      ],
+      "return_": []
     }
   },
   "structs": {

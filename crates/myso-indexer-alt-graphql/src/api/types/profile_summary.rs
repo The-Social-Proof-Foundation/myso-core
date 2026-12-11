@@ -164,9 +164,7 @@ impl ProfileSummary {
 
     /// Selected badge info (when present).
     async fn selected_badge(&self, ctx: &Context<'_>) -> Option<SelectedBadge> {
-        if self.inner.selected_badge_id.is_none() {
-            return None;
-        }
+        self.inner.selected_badge_id.as_ref()?;
         let enriched = load_enriched(ctx, &self.inner.owner_address).await?;
         enriched.selected_badge.as_ref().map(SelectedBadge::from)
     }

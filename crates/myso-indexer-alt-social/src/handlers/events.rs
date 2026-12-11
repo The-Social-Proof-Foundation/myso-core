@@ -4102,9 +4102,8 @@ pub fn parse_event_contents(
     event_name: &str,
     contents: &[u8],
 ) -> Result<serde_json::Value, EventParseError> {
-    parse_event_contents_inner(module, event_name, contents).map_err(|e| {
+    parse_event_contents_inner(module, event_name, contents).inspect_err(|e| {
         tracing::debug!(%module, %event_name, error = %e.error, hex_preview = %e.contents_hex_preview(32), "event parse failed");
-        e
     })
 }
 
@@ -8812,7 +8811,7 @@ fn parse_upgrade_event(
     event_name: &str,
     contents: &[u8],
 ) -> Result<Option<serde_json::Value>, EventParseError> {
-    let result = match event_name {
+    match event_name {
         "UpgradeEvent" => {
             let ev = bcs::from_bytes::<BcsUpgradeEvent>(contents)
                 .map_err(|e| bcs_parse_err(e, contents))?;
@@ -8833,8 +8832,7 @@ fn parse_upgrade_event(
             })))
         }
         _ => Ok(None),
-    };
-    result
+    }
 }
 
 #[cfg(test)]
@@ -9206,8 +9204,8 @@ mod tests {
             .expect("parse RouterConfigUpdatedEvent");
         assert_eq!(json["paused"], false);
         assert_eq!(json["max_route_legs"], 4);
-        assert!(!json.get("router_enabled").is_some());
-        assert!(!json.get("router_paused").is_some());
+        assert!(json.get("router_enabled").is_none());
+        assert!(json.get("router_paused").is_none());
 
         let rows = crate::handlers::insurance::handle_insurance_event(
             "RouterConfigUpdatedEvent",
@@ -10206,7 +10204,7 @@ mod tests {
         let bytes = bcs::to_bytes(&ev).expect("bcs");
         let back: BcsTipEvent = bcs::from_bytes(&bytes).expect("bcs from_bytes");
         assert_eq!(back.amount, 5_000_000_000);
-        assert_eq!(back.is_post, true);
+        assert!(back.is_post);
         let json = parse_event_contents("post", "TipEvent", &bytes).expect("parse");
         assert_eq!(json["amount"], 5_000_000_000_i64);
         assert_eq!(json["is_post"], true);
@@ -10908,10 +10906,15 @@ mod tests {
             timestamp: 5,
         };
         let bytes = bcs::to_bytes(&ev).expect("bcs");
-        let json = parse_event_contents("media_asset", "MediaAssetUsedEvent", &bytes).expect("parse");
-        let rows =
-            crate::handlers::media_asset::handle_media_asset_event("MediaAssetUsedEvent", &json, "tx:0", None)
-                .expect("rows");
+        let json =
+            parse_event_contents("media_asset", "MediaAssetUsedEvent", &bytes).expect("parse");
+        let rows = crate::handlers::media_asset::handle_media_asset_event(
+            "MediaAssetUsedEvent",
+            &json,
+            "tx:0",
+            None,
+        )
+        .expect("rows");
         assert_eq!(rows.len(), 1);
         assert!(json["asset_id"].as_str().unwrap().ends_with("d3"));
     }
@@ -11094,7 +11097,11 @@ mod tests {
             ancestry_hash: vec![0xaa],
             timestamp: 9,
         };
-        let rows = media_rows("media_asset", "AncestryUpdatedEvent", &bcs::to_bytes(&ancestry).unwrap());
+        let rows = media_rows(
+            "media_asset",
+            "AncestryUpdatedEvent",
+            &bcs::to_bytes(&ancestry).unwrap(),
+        );
         match &rows[0] {
             crate::handlers::SocialEventRow::MediaAssetAncestrySnapshot(a) => {
                 assert!(a.media_asset_id.ends_with("f1"));
@@ -11121,7 +11128,10 @@ mod tests {
         );
         assert!(matches!(
             &rows[0],
-            crate::handlers::SocialEventRow::MediaAssetEconomicsUpdate { economics_version: 4, .. }
+            crate::handlers::SocialEventRow::MediaAssetEconomicsUpdate {
+                economics_version: 4,
+                ..
+            }
         ));
 
         let disabled = BcsMediaAssetLicenseOfferDisabledEvent {

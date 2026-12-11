@@ -31,7 +31,7 @@ pub async fn submit_refund_unresolved(state: Arc<AppState>, job: &SpotJob) -> an
         .context("market not found")?;
 
     if matches!(
-        crate::types::MarketStatus::from_str(&market.status),
+        crate::types::MarketStatus::parse(&market.status),
         Some(
             crate::types::MarketStatus::Resolved
                 | crate::types::MarketStatus::Refunded

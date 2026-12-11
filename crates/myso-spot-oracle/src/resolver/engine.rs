@@ -36,7 +36,7 @@ pub async fn resolve_market(state: Arc<AppState>, job: &SpotJob) -> anyhow::Resu
         .await?
         .ok_or_else(|| anyhow::anyhow!("market not found"))?;
 
-    let status = MarketStatus::from_str(&market.status);
+    let status = MarketStatus::parse(&market.status);
     match status {
         Some(
             MarketStatus::Resolved

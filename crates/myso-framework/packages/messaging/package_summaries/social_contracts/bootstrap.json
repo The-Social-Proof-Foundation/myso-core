@@ -39,6 +39,10 @@
     },
     {
       "address": "social_contracts",
+      "name": "agent_task"
+    },
+    {
+      "address": "social_contracts",
       "name": "ai_credit"
     },
     {
@@ -52,6 +56,10 @@
     {
       "address": "social_contracts",
       "name": "insurance"
+    },
+    {
+      "address": "social_contracts",
+      "name": "jury"
     },
     {
       "address": "social_contracts",
@@ -344,6 +352,24 @@
                 "type_arguments": []
               }
             }
+          }
+        }
+      }
+    },
+    "OrderbookFeeRoute": {
+      "index": 1,
+      "doc": " Proves to the orderbook registry that the treasury binding comes from this module.",
+      "attributes": [],
+      "abilities": [
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "dummy_field": {
+            "index": 0,
+            "type_": "bool"
           }
         }
       }

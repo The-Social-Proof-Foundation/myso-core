@@ -3,7 +3,7 @@
     "address": "social_contracts",
     "name": "governance"
   },
-  "doc": " Governance module for the MySocial network\n Manages the decentralized governance system with delegate council and community assembly\n Implements proposal submission, voting, and execution processes\n\n Delegate panel refresh runs inside [`try_update_delegate_panel_if_due`], which is invoked from\n `update_delegate_panel` and piggybacked on delegate-election flows (nominations,\n `vote_for_delegate` / `clear_vote_for_delegate`), proposal submission, delegate **proposal** review\n votes ([`run_delegate_review_vote`]), and community **finalize** ([`finalize_community_voting_internals`]).\n Community voting entries ([`community_vote_on_proposal`]) intentionally do not trigger refresh.\n A refresh applies when the epoch has reached at least one full `delegate_term_epochs` boundary and\n that boundary has not been applied yet (catch-up: e.g. epoch 93 applies boundary 90 if still pending).\n Refresh is lazy until one of those transactions runs while eligible; use a keeper if you need a\n strict wall-clock guarantee when governance is idle.",
+  "doc": " Governance module for the MySocial network\n Manages the decentralized governance system with delegate council and community assembly\n Implements proposal submission, voting, and execution processes\n\n Delegate panel refresh runs inside [`try_update_delegate_panel_if_due`], which is invoked from\n `update_delegate_panel` and piggybacked on delegate-election flows (nominations,\n `vote_for_delegate` / `clear_vote_for_delegate`), proposal submission, delegate **proposal** review\n votes ([`run_delegate_review_vote`]), and community **finalize** ([`finalize_community_voting_internals`]).\n Community voting entries ([`community_vote_on_proposal`]) intentionally do not trigger refresh.\n A refresh applies when the epoch has reached at least one full `delegate_term_epochs` boundary and\n that boundary has not been applied yet (catch-up: e.g. epoch 93 applies boundary 90 if still pending).\n Refresh is lazy until one of those transactions runs while eligible; use a keeper if you need a\n strict wall-clock guarantee when governance is idle.\n\n The seated council of one registry may unanimously void a nominee before that refresh is due\n ([`reject_nominee`]). Voiding drops the nominee record, leaves a tombstone in `nominee_addresses`,\n and bars renomination until the next applied panel. Community votes are cycle-scoped\n (`DelegateVoteMark.cycle_id`); the veto does not walk voters. Seating preserves the winning\n generation on `Delegate.vote_generation` so stale marks stay inactive after election.",
   "immediate_dependencies": [
     {
       "address": "mydata",
@@ -55,11 +55,23 @@
     },
     {
       "address": "social_contracts",
+      "name": "jury"
+    },
+    {
+      "address": "social_contracts",
       "name": "profile"
     },
     {
       "address": "social_contracts",
       "name": "upgrade"
+    },
+    {
+      "address": "std",
+      "name": "bcs"
+    },
+    {
+      "address": "std",
+      "name": "hash"
     },
     {
       "address": "std",
@@ -293,9 +305,43 @@
       ],
       "return_": []
     },
-    "initialize_registry_tables": {
+    "assert_has_profile": {
       "source_index": 4,
       "index": 4,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": []
+    },
+    "initialize_registry_tables": {
+      "source_index": 5,
+      "index": 5,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -342,8 +388,8 @@
       "return_": []
     },
     "update_governance_parameters_internal": {
-      "source_index": 5,
-      "index": 5,
+      "source_index": 6,
+      "index": 6,
       "doc": " Update governance parameters (internal function)\n This function does not perform authorization checks - callers must verify permissions",
       "attributes": [],
       "visibility": "Private",
@@ -436,8 +482,8 @@
       "return_": []
     },
     "update_platform_governance_parameters": {
-      "source_index": 6,
-      "index": 6,
+      "source_index": 7,
+      "index": 7,
       "doc": " Update governance parameters for platform registries\n Can only be called by the platform module (which verifies platform ownership)\n This function is package-private to prevent direct calls that bypass platform ownership verification",
       "attributes": [],
       "visibility": "Package",
@@ -534,8 +580,8 @@
       "return_": []
     },
     "update_governance_parameters": {
-      "source_index": 7,
-      "index": 7,
+      "source_index": 8,
+      "index": 8,
       "doc": " Update governance parameters for ecosystem/proof-of-creativity registries\n Can only be called by governance admin",
       "attributes": [],
       "visibility": "Public",
@@ -646,9 +692,9 @@
       "return_": []
     },
     "nominate_delegate": {
-      "source_index": 8,
-      "index": 8,
-      "doc": " Nominate self as a delegate\n Uses wallet-level architecture - no profile required",
+      "source_index": 9,
+      "index": 9,
+      "doc": " Nominate self as a delegate. The sender must own a profile.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
@@ -666,6 +712,24 @@
                     "name": "governance"
                   },
                   "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
                   "type_arguments": []
                 }
               }
@@ -694,9 +758,9 @@
       "return_": []
     },
     "vote_for_delegate": {
-      "source_index": 9,
-      "index": 9,
-      "doc": " Vote for or against a delegate or nominee delegate\n Positive votes support the delegate, negative votes express disapproval\n Users can change their vote at any time",
+      "source_index": 10,
+      "index": 10,
+      "doc": " Vote for or against a delegate or nominee delegate.\n Positive votes support the target, negative votes express disapproval.\n Users can change their vote at any time. The sender must own a profile.\n Only a mark whose `cycle_id` matches the target's current generation is live.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
@@ -714,6 +778,24 @@
                     "name": "governance"
                   },
                   "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
                   "type_arguments": []
                 }
               }
@@ -749,10 +831,90 @@
       ],
       "return_": []
     },
+    "apply_generation_vote": {
+      "source_index": 11,
+      "index": 11,
+      "doc": " Apply a vote against counters that belong to `generation`.\n A mark from another generation is treated as a first vote for the current generation.\n Returns `true` when the caller already has the same live vote (no-op).",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "voter_table",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "table"
+                  },
+                  "name": "Table",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": "address"
+                    },
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "social_contracts",
+                            "name": "governance"
+                          },
+                          "name": "DelegateVoteMark",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "name": "upvote",
+          "type_": "bool"
+        },
+        {
+          "name": "generation",
+          "type_": "u64"
+        },
+        {
+          "name": "upvotes",
+          "type_": {
+            "Reference": [
+              true,
+              "u64"
+            ]
+          }
+        },
+        {
+          "name": "downvotes",
+          "type_": {
+            "Reference": [
+              true,
+              "u64"
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
     "clear_vote_for_delegate": {
-      "source_index": 10,
-      "index": 10,
-      "doc": " Remove the caller's up or down vote on a delegate or nominee (neutral / undo).\n Aborts with `ENoExistingVote` if the caller has not voted on this target.",
+      "source_index": 12,
+      "index": 12,
+      "doc": " Remove the caller's up or down vote on a delegate or nominee (neutral / undo).\n Aborts with `ENoExistingVote` if the caller has no live vote for the current generation.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
@@ -801,9 +963,45 @@
       ],
       "return_": []
     },
+    "panel_refresh_due": {
+      "source_index": 13,
+      "index": 13,
+      "doc": " True when a completed `delegate_term_epochs` boundary is still unapplied, including catch-up.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "current_epoch",
+          "type_": "u64"
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
     "try_update_delegate_panel_if_due": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 14,
+      "index": 14,
       "doc": " When `ctx.epoch()` has reached a completed term boundary that has not yet been applied,\n recomputes the delegate council from incumbents and nominees. Otherwise returns immediately.",
       "attributes": [],
       "visibility": "Private",
@@ -850,8 +1048,8 @@
       "return_": []
     },
     "update_delegate_panel": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 15,
+      "index": 15,
       "doc": " Updates delegate panel at the end of a delegate term cycle (keeper / manual backstop).",
       "attributes": [],
       "visibility": "Public",
@@ -897,9 +1095,147 @@
       ],
       "return_": []
     },
+    "reject_nominee": {
+      "source_index": 16,
+      "index": 16,
+      "doc": " A seated delegate rejects a nominee. When every seated delegate has rejected, the nominee\n is voided for this cycle. Does not walk community voters or `nominee_addresses`.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "nominee_address",
+          "type_": "address"
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "withdraw_nominee_rejection": {
+      "source_index": 17,
+      "index": 17,
+      "doc": " Withdraw a rejection before unanimity. Cannot undo a completed void.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "nominee_address",
+          "type_": "address"
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "void_nominee": {
+      "source_index": 18,
+      "index": 18,
+      "doc": " Drop the nominee record for this cycle. Leaves `nominee_addresses` and community marks in place.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "nominee_address",
+          "type_": "address"
+        }
+      ],
+      "return_": []
+    },
     "submit_proposal": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 19,
+      "index": 19,
       "doc": " Universal function to submit any type of proposal\n Handles proposal types: ecosystem and proof of creativity",
       "attributes": [],
       "visibility": "Public",
@@ -1107,8 +1443,8 @@
       "return_": []
     },
     "submit_ecosystem_proposal": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 20,
+      "index": 20,
       "doc": " Submit a new proposal to the ecosystem registry\n Requires staking MYSO tokens equal to the proposal submission cost",
       "attributes": [],
       "visibility": "Public",
@@ -1285,8 +1621,8 @@
       "return_": []
     },
     "submit_proof_of_creativity_proposal": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 21,
+      "index": 21,
       "doc": " Submit a proof of creativity proposal",
       "attributes": [],
       "visibility": "Public",
@@ -1449,8 +1785,8 @@
       "return_": []
     },
     "submit_spot_resolution_proposal": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 22,
+      "index": 22,
       "doc": " Submit a SPoT resolution proposal (binary ratification of one outcome for a contested market).",
       "attributes": [],
       "visibility": "Public",
@@ -1613,8 +1949,8 @@
       "return_": []
     },
     "submit_spot_proposal_and_return_id": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 23,
+      "index": 23,
       "doc": " Package helper: submit a SPoT resolution proposal and return its ID.",
       "attributes": [],
       "visibility": "Package",
@@ -1788,8 +2124,8 @@
       ]
     },
     "submit_poc_proposal_and_return_id": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 24,
+      "index": 24,
       "doc": " Package helper: submit a PoC governance proposal and return its ID.",
       "attributes": [],
       "visibility": "Package",
@@ -1963,8 +2299,8 @@
       ]
     },
     "submit_proposal_internal": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 25,
+      "index": 25,
       "doc": " Internal function for submitting proposals",
       "attributes": [],
       "visibility": "Private",
@@ -2156,8 +2492,8 @@
       ]
     },
     "rescind_proposal": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 26,
+      "index": 26,
       "doc": " Allow a proposal owner to rescind their proposal if it's still in the delegate review stage",
       "attributes": [],
       "visibility": "Public",
@@ -2240,8 +2576,8 @@
       "return_": []
     },
     "move_to_community_voting": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 27,
+      "index": 27,
       "doc": " Move a proposal to community voting phase",
       "attributes": [],
       "visibility": "Private",
@@ -2324,9 +2660,9 @@
       "return_": []
     },
     "community_vote_on_proposal": {
-      "source_index": 22,
-      "index": 22,
-      "doc": " Community vote on a proposal with quadratic voting\n Users can cast multiple votes by paying a quadratically increasing cost.\n Platform registries must use `platform::community_vote_on_platform_governance_proposal`.",
+      "source_index": 28,
+      "index": 28,
+      "doc": " Community vote on a proposal with quadratic voting\n Users can cast multiple votes by paying a quadratically increasing cost. The sender must own a profile.\n Platform registries must use `platform::community_vote_on_platform_governance_proposal`.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
@@ -2344,6 +2680,24 @@
                     "name": "governance"
                   },
                   "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
                   "type_arguments": []
                 }
               }
@@ -2448,9 +2802,9 @@
       "return_": []
     },
     "community_vote_internal": {
-      "source_index": 23,
-      "index": 23,
-      "doc": " Caller must enforce any registry-specific voter eligibility (platform membership / blocks).",
+      "source_index": 29,
+      "index": 29,
+      "doc": " Enforces the profile requirement; callers must enforce any registry-specific voter\n eligibility (platform membership / blocks).",
       "attributes": [],
       "visibility": "Package",
       "entry": false,
@@ -2468,6 +2822,24 @@
                     "name": "governance"
                   },
                   "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
                   "type_arguments": []
                 }
               }
@@ -2572,9 +2944,9 @@
       "return_": []
     },
     "community_vote_anonymous": {
-      "source_index": 24,
-      "index": 24,
-      "doc": " Submit an anonymous encrypted vote on a proposal.\n Platform registries must use `platform::community_vote_anonymous_on_platform_governance_proposal`.",
+      "source_index": 30,
+      "index": 30,
+      "doc": " Submit an anonymous encrypted vote on a proposal. The sender must own a profile.\n Platform registries must use `platform::community_vote_anonymous_on_platform_governance_proposal`.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -2592,6 +2964,24 @@
                     "name": "governance"
                   },
                   "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
                   "type_arguments": []
                 }
               }
@@ -2669,9 +3059,9 @@
       "return_": []
     },
     "community_vote_anonymous_internal": {
-      "source_index": 25,
-      "index": 25,
-      "doc": " Caller must enforce any registry-specific voter eligibility (platform membership / blocks).",
+      "source_index": 31,
+      "index": 31,
+      "doc": " Enforces the profile requirement; callers must enforce any registry-specific voter\n eligibility (platform membership / blocks).",
       "attributes": [],
       "visibility": "Package",
       "entry": false,
@@ -2689,6 +3079,24 @@
                     "name": "governance"
                   },
                   "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
                   "type_arguments": []
                 }
               }
@@ -2766,84 +3174,6 @@
       "return_": []
     },
     "community_finalize_voting_approved_value": {
-      "source_index": 26,
-      "index": 26,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [],
-      "return_": [
-        "u8"
-      ]
-    },
-    "community_finalize_voting_reject_community_value": {
-      "source_index": 27,
-      "index": 27,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [],
-      "return_": [
-        "u8"
-      ]
-    },
-    "community_finalize_voting_reject_quorum_value": {
-      "source_index": 28,
-      "index": 28,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [],
-      "return_": [
-        "u8"
-      ]
-    },
-    "delegate_vote_outcome_reject_value": {
-      "source_index": 29,
-      "index": 29,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [],
-      "return_": [
-        "u8"
-      ]
-    },
-    "forfeit_reason_quorum_not_met_value": {
-      "source_index": 30,
-      "index": 30,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [],
-      "return_": [
-        "u8"
-      ]
-    },
-    "forfeit_reason_community_rejected_value": {
-      "source_index": 31,
-      "index": 31,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [],
-      "return_": [
-        "u8"
-      ]
-    },
-    "forfeit_reason_delegate_rejected_value": {
       "source_index": 32,
       "index": 32,
       "doc": null,
@@ -2856,9 +3186,113 @@
         "u8"
       ]
     },
-    "assert_platform_delegate_manual_reject": {
+    "community_finalize_voting_reject_community_value": {
       "source_index": 33,
       "index": 33,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "community_finalize_voting_reject_quorum_value": {
+      "source_index": 34,
+      "index": 34,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "community_finalize_voting_needs_jury_value": {
+      "source_index": 35,
+      "index": 35,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "delegate_vote_outcome_reject_value": {
+      "source_index": 36,
+      "index": 36,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "forfeit_reason_quorum_not_met_value": {
+      "source_index": 37,
+      "index": 37,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "forfeit_reason_community_rejected_value": {
+      "source_index": 38,
+      "index": 38,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "forfeit_reason_delegate_rejected_value": {
+      "source_index": 39,
+      "index": 39,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "forfeit_reason_jury_rejected_value": {
+      "source_index": 40,
+      "index": 40,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "assert_platform_delegate_manual_reject": {
+      "source_index": 41,
+      "index": 41,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -2943,8 +3377,8 @@
       ]
     },
     "assert_shared_global_registry": {
-      "source_index": 34,
-      "index": 34,
+      "source_index": 42,
+      "index": 42,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2973,8 +3407,8 @@
       "return_": []
     },
     "forfeit_proposal_pool_to_treasury_address": {
-      "source_index": 35,
-      "index": 35,
+      "source_index": 43,
+      "index": 43,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3055,8 +3489,8 @@
       "return_": []
     },
     "transition_proposal_rejected_by_delegate_council": {
-      "source_index": 36,
-      "index": 36,
+      "source_index": 44,
+      "index": 44,
       "doc": " Updates status tables only: delegate review to rejected. Caller sends pool + emits [ProposalRejectedEvent].",
       "attributes": [],
       "visibility": "Private",
@@ -3103,8 +3537,8 @@
       "return_": []
     },
     "complete_delegate_reject_to_ecosystem_treasury": {
-      "source_index": 37,
-      "index": 37,
+      "source_index": 45,
+      "index": 45,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3191,8 +3625,8 @@
       "return_": []
     },
     "complete_delegate_reject_drain_to_platform_governance": {
-      "source_index": 38,
-      "index": 38,
+      "source_index": 46,
+      "index": 46,
       "doc": " For platform: transition + forfeiture event (platform route) + [ProposalRejectedEvent]; returns pool balance for the caller to join into `Platform.treasury`.",
       "attributes": [],
       "visibility": "Package",
@@ -3290,8 +3724,8 @@
       ]
     },
     "clone_bytes": {
-      "source_index": 39,
-      "index": 39,
+      "source_index": 47,
+      "index": 47,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3317,8 +3751,8 @@
       ]
     },
     "clone_option_string": {
-      "source_index": 40,
-      "index": 40,
+      "source_index": 48,
+      "index": 48,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3386,8 +3820,8 @@
       ]
     },
     "run_delegate_review_vote": {
-      "source_index": 41,
-      "index": 41,
+      "source_index": 49,
+      "index": 49,
       "doc": " Run delegate-in-review vote logic; returns 0=still in review, 1=advanced to community, 2=must complete delegate reject (ecosystem or platform) via separate entry.",
       "attributes": [],
       "visibility": "Package",
@@ -3503,9 +3937,9 @@
       ]
     },
     "delegate_vote_on_proposal": {
-      "source_index": 42,
-      "index": 42,
-      "doc": " Ecosystem and proof-of-creativity only: `ecosystem_treasury` used when the delegate council rejects the proposal.",
+      "source_index": 50,
+      "index": 50,
+      "doc": " Global governance registries, including Spot: `ecosystem_treasury` receives a rejected proposal pool.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
@@ -3636,8 +4070,8 @@
       "return_": []
     },
     "emit_implementation_reward_to_submitter_event": {
-      "source_index": 43,
-      "index": 43,
+      "source_index": 51,
+      "index": 51,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3677,8 +4111,8 @@
       "return_": []
     },
     "finalize_community_voting_internals": {
-      "source_index": 44,
-      "index": 44,
+      "source_index": 52,
+      "index": 52,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3764,8 +4198,8 @@
       ]
     },
     "finalize_proposal": {
-      "source_index": 45,
-      "index": 45,
+      "source_index": 53,
+      "index": 53,
       "doc": " Ecosystem and proof-of-creativity: finalize after community vote; on failure, reward pool to ecosystem treasury.",
       "attributes": [],
       "visibility": "Public",
@@ -3866,8 +4300,8 @@
       "return_": []
     },
     "forfeit_proposal_pool_after_community_reject_to_platform_treasury": {
-      "source_index": 46,
-      "index": 46,
+      "source_index": 54,
+      "index": 54,
       "doc": " After community voting fails for a platform registry: move funds into this platform’s governance (treasury) balance.",
       "attributes": [],
       "visibility": "Package",
@@ -3951,8 +4385,8 @@
       ]
     },
     "anonymous_tally_votes_and_finalize_community_internals": {
-      "source_index": 47,
-      "index": 47,
+      "source_index": 55,
+      "index": 55,
       "doc": " Decrypt anonymous votes, merge tallies, and resolve community finalization. Callable from [`social_contracts::platform`] for platform registries.",
       "attributes": [],
       "visibility": "Package",
@@ -4078,8 +4512,8 @@
       ]
     },
     "finalize_proposal_anonymous": {
-      "source_index": 48,
-      "index": 48,
+      "source_index": 56,
+      "index": 56,
       "doc": " Finalize a proposal with anonymous votes by decrypting them first (ecosystem / proof-of-creativity only).",
       "attributes": [],
       "visibility": "Public",
@@ -4220,8 +4654,8 @@
       "return_": []
     },
     "mark_proposal_implemented_take_pool": {
-      "source_index": 49,
-      "index": 49,
+      "source_index": 57,
+      "index": 57,
       "doc": " Shared implementation transition + drains `reward_pool` for routing by the caller.",
       "attributes": [],
       "visibility": "Package",
@@ -4356,8 +4790,8 @@
       ]
     },
     "mark_proposal_implemented_take_pool_poc_oracle": {
-      "source_index": 50,
-      "index": 50,
+      "source_index": 58,
+      "index": 58,
       "doc": " PoC oracle may implement approved media-asset rights proposals (same package only).",
       "attributes": [],
       "visibility": "Package",
@@ -4496,8 +4930,8 @@
       ]
     },
     "mark_proposal_implemented_to_ecosystem_treasury": {
-      "source_index": 51,
-      "index": 51,
+      "source_index": 59,
+      "index": 59,
       "doc": " Mark implemented: reward the submitter with the implementation pool (ecosystem or proof-of-creativity registry).",
       "attributes": [],
       "visibility": "Public",
@@ -4625,8 +5059,8 @@
       "return_": []
     },
     "mark_proposal_implemented_platform_to_ecosystem_treasury": {
-      "source_index": 52,
-      "index": 52,
+      "source_index": 60,
+      "index": 60,
       "doc": " Mark implemented: platform registry when the linked [`Platform`] is not in the transaction — still pays the proposer.",
       "attributes": [],
       "visibility": "Public",
@@ -4754,8 +5188,8 @@
       "return_": []
     },
     "proposal_type_platform_value": {
-      "source_index": 53,
-      "index": 53,
+      "source_index": 61,
+      "index": 61,
       "doc": " Registry type discriminator for platform routing (see [`social_contracts::platform`]).",
       "attributes": [],
       "visibility": "Public",
@@ -4767,8 +5201,8 @@
       ]
     },
     "proposal_type_spot_value": {
-      "source_index": 54,
-      "index": 54,
+      "source_index": 62,
+      "index": 62,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4780,8 +5214,8 @@
       ]
     },
     "proposal_type_proof_of_creativity_value": {
-      "source_index": 55,
-      "index": 55,
+      "source_index": 63,
+      "index": 63,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4793,8 +5227,8 @@
       ]
     },
     "proposal_status": {
-      "source_index": 56,
-      "index": 56,
+      "source_index": 64,
+      "index": 64,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4825,8 +5259,8 @@
       ]
     },
     "proposal_reference_id": {
-      "source_index": 57,
-      "index": 57,
+      "source_index": 65,
+      "index": 65,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4880,8 +5314,8 @@
       ]
     },
     "status_approved_value": {
-      "source_index": 58,
-      "index": 58,
+      "source_index": 66,
+      "index": 66,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4893,8 +5327,8 @@
       ]
     },
     "status_rejected_value": {
-      "source_index": 59,
-      "index": 59,
+      "source_index": 67,
+      "index": 67,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4906,8 +5340,8 @@
       ]
     },
     "get_proposals_by_type": {
-      "source_index": 60,
-      "index": 60,
+      "source_index": 68,
+      "index": 68,
       "doc": " Get all proposals of a specific type",
       "attributes": [],
       "visibility": "Public",
@@ -4953,8 +5387,8 @@
       ]
     },
     "get_proposals_by_status": {
-      "source_index": 61,
-      "index": 61,
+      "source_index": 69,
+      "index": 69,
       "doc": " Get all proposals with a specific status",
       "attributes": [],
       "visibility": "Public",
@@ -5000,8 +5434,8 @@
       ]
     },
     "get_delegate_count": {
-      "source_index": 62,
-      "index": 62,
+      "source_index": 70,
+      "index": 70,
       "doc": " Get number of delegates",
       "attributes": [],
       "visibility": "Public",
@@ -5032,8 +5466,8 @@
       ]
     },
     "registry_type": {
-      "source_index": 63,
-      "index": 63,
+      "source_index": 71,
+      "index": 71,
       "doc": " Registry type discriminator (ecosystem, proof of creativity, platform).",
       "attributes": [],
       "visibility": "Public",
@@ -5064,8 +5498,8 @@
       ]
     },
     "get_delegate_info": {
-      "source_index": 64,
-      "index": 64,
+      "source_index": 72,
+      "index": 72,
       "doc": " Get delegate information",
       "attributes": [],
       "visibility": "Public",
@@ -5107,8 +5541,8 @@
       ]
     },
     "get_proposal_info": {
-      "source_index": 65,
-      "index": 65,
+      "source_index": 73,
+      "index": 73,
       "doc": " Get proposal information",
       "attributes": [],
       "visibility": "Public",
@@ -5230,8 +5664,8 @@
       ]
     },
     "proposal_submission_cost": {
-      "source_index": 66,
-      "index": 66,
+      "source_index": 74,
+      "index": 74,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -5262,8 +5696,8 @@
       ]
     },
     "proposal_submitter": {
-      "source_index": 67,
-      "index": 67,
+      "source_index": 75,
+      "index": 75,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -5294,8 +5728,8 @@
       ]
     },
     "treasury_balance": {
-      "source_index": 68,
-      "index": 68,
+      "source_index": 76,
+      "index": 76,
       "doc": " Get the current treasury balance",
       "attributes": [],
       "visibility": "Public",
@@ -5326,8 +5760,8 @@
       ]
     },
     "calculate_vote_cost": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 77,
+      "index": 77,
       "doc": " Calculate cost for additional votes beyond the first free vote",
       "attributes": [],
       "visibility": "Public",
@@ -5362,8 +5796,8 @@
       ]
     },
     "is_delegate": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 78,
+      "index": 78,
       "doc": " Check if an address is a delegate",
       "attributes": [],
       "visibility": "Public",
@@ -5397,9 +5831,376 @@
         "bool"
       ]
     },
+    "is_nominated": {
+      "source_index": 79,
+      "index": 79,
+      "doc": " True while `addr` has a live nomination record.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "nominee_address_tracked": {
+      "source_index": 80,
+      "index": 80,
+      "doc": " True while `addr` is still listed in `nominee_addresses`, including a void tombstone.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "nominee_rejection_count": {
+      "source_index": 81,
+      "index": 81,
+      "doc": " Seated delegates who have rejected `addr` on the live nomination cycle. `0` if none.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "nominee_barred": {
+      "source_index": 82,
+      "index": 82,
+      "doc": " True while a void bar still matches the last applied panel boundary.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "nominee_vote_counts": {
+      "source_index": 83,
+      "index": 83,
+      "doc": " Current up and down counts on a live nominee.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "u64",
+        "u64"
+      ]
+    },
+    "delegate_vote_generation": {
+      "source_index": 84,
+      "index": 84,
+      "doc": " Generation whose counters are live on a seated delegate.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "vote_mark": {
+      "source_index": 85,
+      "index": 85,
+      "doc": " Stored community mark for `voter` on `target`: `(upvote, cycle_id)`.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "target",
+          "type_": "address"
+        },
+        {
+          "name": "voter",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "bool",
+        "u64"
+      ]
+    },
+    "delegate_vote_counts": {
+      "source_index": 86,
+      "index": 86,
+      "doc": " Up and down counts on a seated delegate.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "u64",
+        "u64"
+      ]
+    },
+    "nominee_cycle_id": {
+      "source_index": 87,
+      "index": 87,
+      "doc": " Nomination cycle id, or aborts if `addr` is not a live nominee.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "nominee_scheduled_term_start_epoch": {
+      "source_index": 88,
+      "index": 88,
+      "doc": " Scheduled term start stored at nomination. Not rewritten when the term length changes.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
     "is_delegate_term_expired": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 89,
+      "index": 89,
       "doc": " Check if delegate term has expired",
       "attributes": [],
       "visibility": "Public",
@@ -5438,8 +6239,8 @@
       ]
     },
     "get_governance_parameters": {
-      "source_index": 72,
-      "index": 72,
+      "source_index": 90,
+      "index": 90,
       "doc": " Get governance parameters",
       "attributes": [],
       "visibility": "Public",
@@ -5476,8 +6277,8 @@
       ]
     },
     "reject_proposal_manually": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 91,
+      "index": 91,
       "doc": " If more than half of delegates reject, reject the proposal manually (ecosystem / proof-of-creativity only).",
       "attributes": [],
       "visibility": "Public",
@@ -5578,8 +6379,8 @@
       "return_": []
     },
     "create_platform_governance": {
-      "source_index": 74,
-      "index": 74,
+      "source_index": 92,
+      "index": 92,
       "doc": " Create a platform-specific governance registry when a platform is approved\n This function can only be called by the platform toggle_platform_approval function\n The transaction sender is seeded as the founding delegate (same pattern as `bootstrap_init`).",
       "attributes": [],
       "visibility": "Package",
@@ -5665,8 +6466,8 @@
       ]
     },
     "version": {
-      "source_index": 75,
-      "index": 75,
+      "source_index": 93,
+      "index": 93,
       "doc": " Get version of GovernanceDAO",
       "attributes": [],
       "visibility": "Public",
@@ -5697,8 +6498,8 @@
       ]
     },
     "last_delegate_panel_boundary_epoch": {
-      "source_index": 76,
-      "index": 76,
+      "source_index": 94,
+      "index": 94,
       "doc": " Largest `k * delegate_term_epochs` boundary for which a full delegate panel election has been applied.",
       "attributes": [],
       "visibility": "Public",
@@ -5729,8 +6530,8 @@
       ]
     },
     "set_version": {
-      "source_index": 77,
-      "index": 77,
+      "source_index": 95,
+      "index": 95,
       "doc": " Set version of GovernanceDAO",
       "attributes": [],
       "visibility": "Package",
@@ -5763,8 +6564,8 @@
       "return_": []
     },
     "migrate_registry": {
-      "source_index": 78,
-      "index": 78,
+      "source_index": 96,
+      "index": 96,
       "doc": " Public entry function that migrates registry to the latest version",
       "attributes": [],
       "visibility": "Public",
@@ -5828,10 +6629,226 @@
       ],
       "return_": []
     },
-    "create_spot_governance_registry": {
-      "source_index": 79,
-      "index": 79,
-      "doc": " One-time admin path for existing networks that bootstrapped before the SPoT registry existed.",
+    "create_governance_admin_cap": {
+      "source_index": 97,
+      "index": 97,
+      "doc": " Create a GovernanceAdminCap for bootstrap (package visibility only)\n This function is only callable by other modules in the same package",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "social_contracts",
+              "name": "governance"
+            },
+            "name": "GovernanceAdminCap",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "jury_state": {
+      "source_index": 98,
+      "index": 98,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "field",
+          "type_": {
+            "vector": "u8"
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "council_jury_has_jurisdiction": {
+      "source_index": 99,
+      "index": 99,
+      "doc": " True once the jury has the council step (or has already decided it): delegates can no longer\n vote, reject or rescind.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "jury_policy_of": {
+      "source_index": 100,
+      "index": 100,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "governance"
+                    },
+                    "name": "RegistryJuryPolicy",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "community_jury_available": {
+      "source_index": 101,
+      "index": 101,
+      "doc": " Whether a quorum miss or tie at the community step goes to the jury: the policy is on and the\n pool is big enough to pay jurors. Decided from the registry and proposal alone so the\n existing finalize entries need no new arguments.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "set_registry_jury_policy": {
+      "source_index": 102,
+      "index": 102,
+      "doc": " Set (or replace) a registry's jury policy. Until one is set the jury does nothing.",
       "attributes": [],
       "visibility": "Public",
       "entry": true,
@@ -5849,6 +6866,1220 @@
                     "name": "governance"
                   },
                   "name": "GovernanceAdminCap",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "council_stage_enabled",
+          "type_": "bool"
+        },
+        {
+          "name": "community_stage_enabled",
+          "type_": "bool"
+        },
+        {
+          "name": "council_window_ms",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_size",
+          "type_": "u64"
+        },
+        {
+          "name": "round2_size",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_fee_bps",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_fee_cap_mist",
+          "type_": "u64"
+        },
+        {
+          "name": "min_pool_for_jury_mist",
+          "type_": "u64"
+        },
+        {
+          "name": "quorum",
+          "type_": "u64"
+        },
+        {
+          "name": "approval_bps_council",
+          "type_": "u64"
+        },
+        {
+          "name": "approval_bps_community",
+          "type_": "u64"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "set_jury_policy_internal": {
+      "source_index": 103,
+      "index": 103,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "council_stage_enabled",
+          "type_": "bool"
+        },
+        {
+          "name": "community_stage_enabled",
+          "type_": "bool"
+        },
+        {
+          "name": "council_window_ms",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_size",
+          "type_": "u64"
+        },
+        {
+          "name": "round2_size",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_fee_bps",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_fee_cap_mist",
+          "type_": "u64"
+        },
+        {
+          "name": "min_pool_for_jury_mist",
+          "type_": "u64"
+        },
+        {
+          "name": "quorum",
+          "type_": "u64"
+        },
+        {
+          "name": "approval_bps_council",
+          "type_": "u64"
+        },
+        {
+          "name": "approval_bps_community",
+          "type_": "u64"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "live_referrer_count": {
+      "source_index": 104,
+      "index": 104,
+      "doc": " Delegates in the registry who are among the referrers of this proposal's council step.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "review",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "JuryReview",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "live_voter_count": {
+      "source_index": 105,
+      "index": 105,
+      "doc": " Current delegates who have voted approve or reject on the proposal.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "delegate_refer_to_jury": {
+      "source_index": 106,
+      "index": 106,
+      "doc": " A delegate asks the AI jury to take the council step instead of voting. When more than half\n of the current delegates have asked, anyone may escalate. Referrals never enter the delegate\n vote tables, so finalization statistics are unaffected.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "reason",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "std",
+                        "name": "string"
+                      },
+                      "name": "String",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "council_trigger": {
+      "source_index": 107,
+      "index": 107,
+      "doc": " Why the council step may go to the jury now, or aborts if it may not: a referral majority,\n every current delegate having acted without a majority, or the council window running out.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "policy",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "RegistryJuryPolicy",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "now",
+          "type_": "u64"
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "proposal_content_digest": {
+      "source_index": 108,
+      "index": 108,
+      "doc": " Content the jury judges, fixed on the case so it cannot be swapped later.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u8"
+        }
+      ]
+    },
+    "stakeholder_owners": {
+      "source_index": 109,
+      "index": 109,
+      "doc": " Everyone who has a stake in this proposal's outcome, up to the jury's exclusion limit:\n the current delegates, the submitter, any extra addresses (a platform's owner) and, at the\n community step, the voters. The limit is a cap on a case, so on a very large vote only the\n first voters are excluded.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "extra",
+          "type_": {
+            "vector": "address"
+          }
+        },
+        {
+          "name": "include_voters",
+          "type_": "bool"
+        },
+        {
+          "name": "limit",
+          "type_": "u64"
+        }
+      ],
+      "return_": [
+        {
+          "vector": "address"
+        }
+      ]
+    },
+    "add_excluded_owner": {
+      "source_index": 110,
+      "index": 110,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "out",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "vec_set"
+                  },
+                  "name": "VecSet",
+                  "type_arguments": [
+                    {
+                      "phantom": false,
+                      "argument": "address"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "addr",
+          "type_": "address"
+        },
+        {
+          "name": "limit",
+          "type_": "u64"
+        }
+      ],
+      "return_": []
+    },
+    "take_jury_fee": {
+      "source_index": 111,
+      "index": 111,
+      "doc": " Carve the jury fee out of the proposal's pool: `jury_fee_bps` of what is left, capped.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "policy",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "RegistryJuryPolicy",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "balance"
+            },
+            "name": "Balance",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "myso",
+                      "name": "myso"
+                    },
+                    "name": "MYSO",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "open_jury_for_proposal": {
+      "source_index": 112,
+      "index": 112,
+      "doc": " Anyone moves a proposal to the jury at the step that has earned it: the council step once a\n referral majority, a tie, or the council window allows it, or the community step after a vote\n that ended with no quorum or a tie.\n\n No fee is taken unless a jury can actually form for this case (enough independent owners\n outside the case's stakeholders for every round). When one cannot, the step waits, and once\n it has waited `JURY_DEFER_MAX_MS` the next call resolves it without a jury: the council step\n goes to the community vote, the community step refunds everyone. A juror shortage never\n forfeits the pool.\n\n Returns `ESCALATE_OPENED`, `ESCALATE_DEFERRED`, `ESCALATE_ADVANCED`, `ESCALATE_REFUNDED`, or\n `ESCALATE_JURY_PAUSED` when the jury is switched off and the community default (reject)\n applied; only then does the caller forfeit the pool, for `jury_default_forfeit_reason`.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "jury_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "roster",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JurorRoster",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "stage",
+          "type_": "u8"
+        },
+        {
+          "name": "sweep_to",
+          "type_": "address"
+        },
+        {
+          "name": "extra_exclusions",
+          "type_": {
+            "vector": "address"
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "ensure_jury_review": {
+      "source_index": 113,
+      "index": 113,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "field",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "stage",
+          "type_": "u8"
+        }
+      ],
+      "return_": []
+    },
+    "resolve_council_without_jury": {
+      "source_index": 114,
+      "index": 114,
+      "doc": " The council step waited the full period for a jury: the humans decide, as when a council\n jury fails. No fee was taken.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "refund_community_without_jury": {
+      "source_index": 115,
+      "index": 115,
+      "doc": " The community step waited the full period for a jury. Nothing is forfeited: the submitter\n gets the stake back now, and each voter can claim exactly what they paid until the deadline.\n The proposal ends rejected, since it never won.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "now",
+          "type_": "u64"
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "record_vote_payment": {
+      "source_index": 116,
+      "index": 116,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "voter",
+          "type_": "address"
+        },
+        {
+          "name": "amount",
+          "type_": "u64"
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "claim_vote_refund_internal": {
+      "source_index": 117,
+      "index": 117,
+      "doc": " What the sender paid to vote on a refunded proposal, taken out of the pool.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "balance"
+            },
+            "name": "Balance",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "myso",
+                      "name": "myso"
+                    },
+                    "name": "MYSO",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "claim_vote_refund": {
+      "source_index": 118,
+      "index": 118,
+      "doc": " Global registries: claim a vote refund. Platform registries use\n `platform::claim_platform_vote_refund`.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
                   "type_arguments": []
                 }
               }
@@ -5894,15 +8125,182 @@
       ],
       "return_": []
     },
-    "create_governance_admin_cap": {
-      "source_index": 80,
-      "index": 80,
-      "doc": " Create a GovernanceAdminCap for bootstrap (package visibility only)\n This function is only callable by other modules in the same package",
+    "take_unclaimed_vote_refunds": {
+      "source_index": 119,
+      "index": 119,
+      "doc": " The only way money leaves a refunded pool other than a claim: allowed once every voter has\n claimed (only rounding dust is left) or once the claim deadline has passed.",
       "attributes": [],
       "visibility": "Package",
       "entry": false,
       "type_parameters": [],
       "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "balance"
+            },
+            "name": "Balance",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "myso",
+                      "name": "myso"
+                    },
+                    "name": "MYSO",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "sweep_vote_refunds": {
+      "source_index": 120,
+      "index": 120,
+      "doc": " Global registries: send what voters did not claim (or rounding dust) to the ecosystem\n treasury. Permissionless.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ecosystem_treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
         {
           "name": "ctx",
           "type_": {
@@ -5922,17 +8320,1079 @@
           }
         }
       ],
-      "return_": [
+      "return_": []
+    },
+    "jury_default_forfeit_reason": {
+      "source_index": 121,
+      "index": 121,
+      "doc": " Why a defaulted community rejection forfeits the pool: a tie is a community rejection, a\n quorum miss is what it always was.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
         {
-          "Datatype": {
-            "module": {
-              "address": "social_contracts",
-              "name": "governance"
-            },
-            "name": "GovernanceAdminCap",
-            "type_arguments": []
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
           }
         }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "remove_from_bucket": {
+      "source_index": 122,
+      "index": 122,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "type_": "u8"
+        },
+        {
+          "name": "proposal_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        }
+      ],
+      "return_": []
+    },
+    "apply_default_community_reject": {
+      "source_index": 123,
+      "index": 123,
+      "doc": " The community step ended with the jury switched off: what the vote would have done anyway.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "now",
+          "type_": "u64"
+        }
+      ],
+      "return_": []
+    },
+    "apply_jury_case": {
+      "source_index": 124,
+      "index": 124,
+      "doc": " Apply a finished jury case to its proposal. Returns the action taken so the caller can route\n funds: `JURY_ACTION_ADVANCE` (the council step moved to the community vote),\n `JURY_ACTION_APPROVE`, `JURY_ACTION_REJECT` (the caller forfeits the pool), or\n `JURY_ACTION_DEFERRED` (nothing to route).\n\n A case that could not seat its jurors is a shortage, not a decision: its unspent fee goes back\n to the pool and the step waits for a jury again, under the same 30-day bound. A jury that\n could not decide (or timed out, or was voided) uses the step's default: the council step\n advances (humans decide), the community step rejects (what a no-quorum or tied vote did\n before). Delegate statistics are not touched: a jury decision says nothing about how\n delegates sided.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "case",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryCase",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8",
+        "u64"
+      ]
+    },
+    "escalate_to_jury": {
+      "source_index": 125,
+      "index": 125,
+      "doc": " Global registries (ecosystem, proof of creativity, SPoT): send a proposal to the jury at the\n step that has earned it. Permissionless. Unspent juror shares are swept to the ecosystem\n treasury. When no jury can form the step waits (see [`open_jury_for_proposal`]). When the\n jury is switched off at the community step, the proposal is rejected as a no-quorum or tied\n vote always was.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "jury_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "roster",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JurorRoster",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ecosystem_treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "stage",
+          "type_": "u8"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "apply_jury_decision": {
+      "source_index": 126,
+      "index": 126,
+      "doc": " Global registries: apply a finished jury case to its proposal. Permissionless.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "case",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryCase",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ecosystem_treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "defer_after_unformed_case": {
+      "source_index": 127,
+      "index": 127,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "case",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryCase",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "stage",
+          "type_": "u8"
+        },
+        {
+          "name": "field",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "now",
+          "type_": "u64"
+        }
+      ],
+      "return_": []
+    },
+    "sweep_jury_case": {
+      "source_index": 128,
+      "index": 128,
+      "doc": " Pay what the jurors did not claim back to the address the case named, once the case has ended\n and its fees are settled. Permissionless. A governance case must be applied first, so a case\n that could not form returns its fee to the proposal instead of the treasury.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "case",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryCase",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "jury_policy_enabled": {
+      "source_index": 129,
+      "index": 129,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "jury_council_state": {
+      "source_index": 130,
+      "index": 130,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_community_state": {
+      "source_index": 131,
+      "index": 131,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_stage_council_value": {
+      "source_index": 132,
+      "index": 132,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_stage_community_value": {
+      "source_index": 133,
+      "index": 133,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_action_advance_value": {
+      "source_index": 134,
+      "index": 134,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_action_approve_value": {
+      "source_index": 135,
+      "index": 135,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_action_reject_value": {
+      "source_index": 136,
+      "index": 136,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_action_deferred_value": {
+      "source_index": 137,
+      "index": 137,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "escalate_opened_value": {
+      "source_index": 138,
+      "index": 138,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "escalate_jury_paused_value": {
+      "source_index": 139,
+      "index": 139,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "escalate_deferred_value": {
+      "source_index": 140,
+      "index": 140,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "escalate_advanced_value": {
+      "source_index": 141,
+      "index": 141,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "escalate_refunded_value": {
+      "source_index": 142,
+      "index": 142,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "jury_defer_max_ms": {
+      "source_index": 143,
+      "index": 143,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u64"
+      ]
+    },
+    "vote_refund_claim_window_ms": {
+      "source_index": 144,
+      "index": 144,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u64"
+      ]
+    },
+    "jury_deferred_since_ms": {
+      "source_index": 145,
+      "index": 145,
+      "doc": " When the step first found no jury able to form; 0 if never.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "stage",
+          "type_": "u8"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "vote_refunded": {
+      "source_index": 146,
+      "index": 146,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "vote_paid_mist": {
+      "source_index": 147,
+      "index": 147,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "voter",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "vote_refund_claim_deadline_ms": {
+      "source_index": 148,
+      "index": 148,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "vote_refund_outstanding_mist": {
+      "source_index": 149,
+      "index": 149,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "proposal_pool_value": {
+      "source_index": 150,
+      "index": 150,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
       ]
     }
   },
@@ -6261,7 +9721,7 @@
           },
           "voters": {
             "index": 17,
-            "doc": null,
+            "doc": " target -> (voter -> cycle-scoped upvote mark)",
             "type_": {
               "Datatype": {
                 "module": {
@@ -6290,7 +9750,16 @@
                           },
                           {
                             "phantom": true,
-                            "argument": "bool"
+                            "argument": {
+                              "Datatype": {
+                                "module": {
+                                  "address": "social_contracts",
+                                  "name": "governance"
+                                },
+                                "name": "DelegateVoteMark",
+                                "type_arguments": []
+                              }
+                            }
                           }
                         ]
                       }
@@ -6309,12 +9778,136 @@
             "index": 19,
             "doc": " Largest epoch boundary `k * delegate_term_epochs` for which a full panel election has run (`0` = none yet).",
             "type_": "u64"
+          },
+          "next_vote_cycle": {
+            "index": 20,
+            "doc": " Next nomination cycle id (starts at 1; 0 is reserved for founding delegates).",
+            "type_": "u64"
+          },
+          "nominee_ballots": {
+            "index": 21,
+            "doc": " Seated-delegate rejection ballots keyed by nominee address.",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "table"
+                },
+                "name": "Table",
+                "type_arguments": [
+                  {
+                    "phantom": true,
+                    "argument": "address"
+                  },
+                  {
+                    "phantom": true,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "social_contracts",
+                          "name": "governance"
+                        },
+                        "name": "NomineeBallot",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "nominee_bars": {
+            "index": 22,
+            "doc": " Voided nominee -> `last_delegate_panel_boundary_epoch` captured at the void.",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "table"
+                },
+                "name": "Table",
+                "type_arguments": [
+                  {
+                    "phantom": true,
+                    "argument": "address"
+                  },
+                  {
+                    "phantom": true,
+                    "argument": "u64"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "DelegateVoteMark": {
+      "index": 2,
+      "doc": " Cycle-scoped community rating on a nominee or seated delegate.",
+      "attributes": [],
+      "abilities": [
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "upvote": {
+            "index": 0,
+            "doc": null,
+            "type_": "bool"
+          },
+          "cycle_id": {
+            "index": 1,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "NomineeBallot": {
+      "index": 3,
+      "doc": " Unanimous-rejection ballot for one nominee cycle (seated delegates only).",
+      "attributes": [],
+      "abilities": [
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "cycle_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "u64"
+          },
+          "voters": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "vec_set"
+                },
+                "name": "VecSet",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
           }
         }
       }
     },
     "Delegate": {
-      "index": 2,
+      "index": 4,
       "doc": " Delegate struct representing a member of the delegate council",
       "attributes": [],
       "abilities": [
@@ -6368,12 +9961,17 @@
             "index": 8,
             "doc": null,
             "type_": "u64"
+          },
+          "vote_generation": {
+            "index": 9,
+            "doc": " Generation those up/down counters belong to (`0` for founding; otherwise a nomination cycle).",
+            "type_": "u64"
           }
         }
       }
     },
     "NominatedDelegate": {
-      "index": 3,
+      "index": 5,
       "doc": " Nominee struct representing a user nominated but not yet active",
       "attributes": [],
       "abilities": [
@@ -6402,12 +10000,17 @@
             "index": 3,
             "doc": null,
             "type_": "u64"
+          },
+          "cycle_id": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
           }
         }
       }
     },
     "Proposal": {
-      "index": 4,
+      "index": 6,
       "doc": " Proposal struct representing a governance proposal",
       "attributes": [],
       "abilities": [
@@ -6597,7 +10200,7 @@
       }
     },
     "Vote": {
-      "index": 5,
+      "index": 7,
       "doc": " Vote struct for tracking individual votes - unused fields removed",
       "attributes": [],
       "abilities": [
@@ -6615,8 +10218,940 @@
         }
       }
     },
+    "RegistryJuryPolicy": {
+      "index": 8,
+      "doc": " How the AI jury backs up the human steps of one registry. Stored as a dynamic field on the\n registry, so adding it changes no object layout.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "council_stage_enabled": {
+            "index": 0,
+            "doc": null,
+            "type_": "bool"
+          },
+          "community_stage_enabled": {
+            "index": 1,
+            "doc": null,
+            "type_": "bool"
+          },
+          "enabled_at_ms": {
+            "index": 2,
+            "doc": " A proposal's council window runs from the later of its submission and this time, so\n proposals already waiting when the policy is switched on get a full window.",
+            "type_": "u64"
+          },
+          "council_window_ms": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "jury_size": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "round2_size": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "jury_fee_bps": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          },
+          "jury_fee_cap_mist": {
+            "index": 7,
+            "doc": " 0 means no cap.",
+            "type_": "u64"
+          },
+          "min_pool_for_jury_mist": {
+            "index": 8,
+            "doc": null,
+            "type_": "u64"
+          },
+          "quorum": {
+            "index": 9,
+            "doc": null,
+            "type_": "u64"
+          },
+          "approval_bps_council": {
+            "index": 10,
+            "doc": null,
+            "type_": "u64"
+          },
+          "approval_bps_community": {
+            "index": 11,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "JuryReview": {
+      "index": 9,
+      "doc": " One step of one proposal that the jury has taken, or may take, over.",
+      "attributes": [],
+      "abilities": [
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "stage": {
+            "index": 0,
+            "doc": null,
+            "type_": "u8"
+          },
+          "state": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "trigger": {
+            "index": 2,
+            "doc": null,
+            "type_": "u8"
+          },
+          "referrers": {
+            "index": 3,
+            "doc": " Delegates who asked for the jury instead of voting (council step only).",
+            "type_": {
+              "vector": "address"
+            }
+          },
+          "case_id": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "escalated_at_ms": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "decided_at_ms": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          },
+          "decision": {
+            "index": 7,
+            "doc": null,
+            "type_": "u8"
+          },
+          "deferred_since_ms": {
+            "index": 8,
+            "doc": " When this step first found no jury able to form; 0 if it never has. The 30-day wait is\n measured from here and never restarts.",
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "VotePayments": {
+      "index": 10,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "paid": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "table"
+                },
+                "name": "Table",
+                "type_arguments": [
+                  {
+                    "phantom": true,
+                    "argument": "address"
+                  },
+                  {
+                    "phantom": true,
+                    "argument": "u64"
+                  }
+                ]
+              }
+            }
+          },
+          "total_mist": {
+            "index": 1,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "VoteRefund": {
+      "index": 11,
+      "doc": " A community step refunded because no jury could form. Voters pull their own share, so the\n refund never loops over every voter.",
+      "attributes": [],
+      "abilities": [
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "refunded_at_ms": {
+            "index": 0,
+            "doc": null,
+            "type_": "u64"
+          },
+          "claim_deadline_ms": {
+            "index": 1,
+            "doc": null,
+            "type_": "u64"
+          },
+          "voter_pool_mist": {
+            "index": 2,
+            "doc": " What the pool held for voters when the refund happened.",
+            "type_": "u64"
+          },
+          "paid_total_mist": {
+            "index": 3,
+            "doc": " Sum of what voters paid; each claim pays `paid * voter_pool_mist / paid_total_mist`.",
+            "type_": "u64"
+          },
+          "outstanding_paid_mist": {
+            "index": 4,
+            "doc": " Paid amounts not yet claimed. Zero means only rounding dust is left in the pool.",
+            "type_": "u64"
+          },
+          "claimed": {
+            "index": 5,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "table"
+                },
+                "name": "Table",
+                "type_arguments": [
+                  {
+                    "phantom": true,
+                    "argument": "address"
+                  },
+                  {
+                    "phantom": true,
+                    "argument": "u64"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "JuryUnavailableEvent": {
+      "index": 12,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "stage": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "case_id": {
+            "index": 2,
+            "doc": " Set when a case opened but could not seat its jurors; its fee went back to the pool.",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "formable_seats": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "required_seats": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "deferred_since_ms": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "at_ms": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "ProposalRefundedJuryUnavailableEvent": {
+      "index": 13,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "submitter": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "submitter_refund_mist": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          },
+          "voter_refund_pool_mist": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "claim_deadline_ms": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "refunded_at_ms": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "VoteRefundClaimedEvent": {
+      "index": 14,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "voter": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "amount_mist": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          },
+          "claimed_at_ms": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "VoteRefundsSweptEvent": {
+      "index": 15,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "recipient": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "amount_mist": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          },
+          "swept_at_ms": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "JuryCaseRemainderSweptEvent": {
+      "index": 16,
+      "doc": " Records the exact treasury transfer (or zero remainder) from a finished jury case.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "case_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "recipient": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "amount_mist": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "JuryPolicyUpdatedEvent": {
+      "index": 17,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "registry_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "council_stage_enabled": {
+            "index": 1,
+            "doc": null,
+            "type_": "bool"
+          },
+          "community_stage_enabled": {
+            "index": 2,
+            "doc": null,
+            "type_": "bool"
+          },
+          "council_window_ms": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "jury_size": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "round2_size": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "jury_fee_bps": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          },
+          "jury_fee_cap_mist": {
+            "index": 7,
+            "doc": null,
+            "type_": "u64"
+          },
+          "min_pool_for_jury_mist": {
+            "index": 8,
+            "doc": null,
+            "type_": "u64"
+          },
+          "quorum": {
+            "index": 9,
+            "doc": null,
+            "type_": "u64"
+          },
+          "approval_bps_council": {
+            "index": 10,
+            "doc": null,
+            "type_": "u64"
+          },
+          "approval_bps_community": {
+            "index": 11,
+            "doc": null,
+            "type_": "u64"
+          },
+          "updated_at_ms": {
+            "index": 12,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "DelegateReferredToJuryEvent": {
+      "index": 18,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "delegate_address": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "reason": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "referral_count": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "majority_reached": {
+            "index": 4,
+            "doc": null,
+            "type_": "bool"
+          },
+          "referred_at_ms": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "ProposalEscalatedToJuryEvent": {
+      "index": 19,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "stage": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "trigger": {
+            "index": 2,
+            "doc": null,
+            "type_": "u8"
+          },
+          "case_id": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "jury_fee_mist": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "pool_remaining_mist": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "escalated_at_ms": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "CommunityVoteNeedsJuryEvent": {
+      "index": 20,
+      "doc": " The community vote ended with no quorum or a tie, and the registry hands that to the jury.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "trigger": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "votes_for": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          },
+          "votes_against": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "quorum_votes": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "time_ms": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "JuryDecisionAppliedEvent": {
+      "index": 21,
+      "doc": " `decision`: 0 forward (advance or approve), 1 reject. `failed` means the jury could not\n decide and the step's default applied.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "stage": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "decision": {
+            "index": 2,
+            "doc": null,
+            "type_": "u8"
+          },
+          "failed": {
+            "index": 3,
+            "doc": null,
+            "type_": "bool"
+          },
+          "case_id": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "applied_at_ms": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "ProposalRejectedByJuryEvent": {
+      "index": 22,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "proposal_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "stage": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "rejection_time": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
     "DelegateElectedEvent": {
-      "index": 6,
+      "index": 23,
       "doc": " Event emitted when a new delegate is elected",
       "attributes": [],
       "abilities": [
@@ -6656,12 +11191,31 @@
             "index": 5,
             "doc": null,
             "type_": "u64"
+          },
+          "vote_generation": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          },
+          "registry_id": {
+            "index": 7,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
           }
         }
       }
     },
     "DelegateNominatedEvent": {
-      "index": 7,
+      "index": 24,
       "doc": " Event emitted when a user is nominated to become a delegate in a future term",
       "attributes": [],
       "abilities": [
@@ -6686,12 +11240,31 @@
             "index": 2,
             "doc": null,
             "type_": "u8"
+          },
+          "cycle_id": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "registry_id": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
           }
         }
       }
     },
     "DelegateVotedEvent": {
-      "index": 8,
+      "index": 25,
       "doc": " Event emitted when a delegate or nominee is voted for/against",
       "attributes": [],
       "abilities": [
@@ -6736,12 +11309,31 @@
             "index": 6,
             "doc": null,
             "type_": "u8"
+          },
+          "cycle_id": {
+            "index": 7,
+            "doc": null,
+            "type_": "u64"
+          },
+          "registry_id": {
+            "index": 8,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
           }
         }
       }
     },
     "DelegateVoteClearedEvent": {
-      "index": 9,
+      "index": 26,
       "doc": " Event emitted when a user clears their delegate/nominee up or down vote",
       "attributes": [],
       "abilities": [
@@ -6781,12 +11373,203 @@
             "index": 5,
             "doc": null,
             "type_": "u8"
+          },
+          "cycle_id": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          },
+          "registry_id": {
+            "index": 7,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "NomineeRejectionCastEvent": {
+      "index": 27,
+      "doc": " Event emitted when a seated delegate casts a nominee rejection",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "nominee_address": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "delegate_address": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "cycle_id": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          },
+          "rejection_count": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "seated_count": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "registry_type": {
+            "index": 5,
+            "doc": null,
+            "type_": "u8"
+          },
+          "registry_id": {
+            "index": 6,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "NomineeRejectionWithdrawnEvent": {
+      "index": 28,
+      "doc": " Event emitted when a seated delegate withdraws a nominee rejection",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "nominee_address": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "delegate_address": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "cycle_id": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          },
+          "rejection_count": {
+            "index": 3,
+            "doc": null,
+            "type_": "u64"
+          },
+          "seated_count": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "registry_type": {
+            "index": 5,
+            "doc": null,
+            "type_": "u8"
+          },
+          "registry_id": {
+            "index": 6,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "NomineeVoidedEvent": {
+      "index": 29,
+      "doc": " Event emitted when the seated council unanimously voids a nominee for the current cycle",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "nominee_address": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "cycle_id": {
+            "index": 1,
+            "doc": null,
+            "type_": "u64"
+          },
+          "registry_type": {
+            "index": 2,
+            "doc": null,
+            "type_": "u8"
+          },
+          "registry_id": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "cleared_upvotes": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          },
+          "cleared_downvotes": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
           }
         }
       }
     },
     "ProposalSubmittedEvent": {
-      "index": 10,
+      "index": 30,
       "doc": " Event emitted when a proposal is submitted",
       "attributes": [],
       "abilities": [
@@ -6919,7 +11702,7 @@
       }
     },
     "DelegateVoteEvent": {
-      "index": 11,
+      "index": 31,
       "doc": " Event emitted when a delegate votes on a proposal",
       "attributes": [],
       "abilities": [
@@ -6991,7 +11774,7 @@
       }
     },
     "CommunityVoteEvent": {
-      "index": 12,
+      "index": 32,
       "doc": " Event emitted when a community member votes on a proposal",
       "attributes": [],
       "abilities": [
@@ -7045,7 +11828,7 @@
       }
     },
     "AnonymousVoteEvent": {
-      "index": 13,
+      "index": 33,
       "doc": " Event emitted when an anonymous vote is submitted",
       "attributes": [],
       "abilities": [
@@ -7091,7 +11874,7 @@
       }
     },
     "ProposalApprovedForVotingEvent": {
-      "index": 14,
+      "index": 34,
       "doc": " Event emitted when a proposal is approved by the delegate council",
       "attributes": [],
       "abilities": [
@@ -7130,7 +11913,7 @@
       }
     },
     "ProposalRejectedEvent": {
-      "index": 15,
+      "index": 35,
       "doc": " Event emitted when a proposal is rejected by the delegate council",
       "attributes": [],
       "abilities": [
@@ -7164,7 +11947,7 @@
       }
     },
     "ProposalApprovedEvent": {
-      "index": 16,
+      "index": 36,
       "doc": " Event emitted when a proposal is approved by the community",
       "attributes": [],
       "abilities": [
@@ -7208,7 +11991,7 @@
       }
     },
     "ProposalRejectedByCommunityEvent": {
-      "index": 17,
+      "index": 37,
       "doc": " Event emitted when a proposal is rejected by the community",
       "attributes": [],
       "abilities": [
@@ -7252,7 +12035,7 @@
       }
     },
     "ProposalImplementedEvent": {
-      "index": 18,
+      "index": 38,
       "doc": " Event emitted when a proposal is implemented",
       "attributes": [],
       "abilities": [
@@ -7314,7 +12097,7 @@
       }
     },
     "ProposalRewardPoolForfeitedToTreasuryEvent": {
-      "index": 19,
+      "index": 39,
       "doc": " Failed proposal pool sent to a treasury (ecosystem or platform governance) instead of the submitter.",
       "attributes": [],
       "abilities": [
@@ -7373,7 +12156,7 @@
       }
     },
     "ProposalImplementationRewardToSubmitterEvent": {
-      "index": 20,
+      "index": 40,
       "doc": " Approved proposal: reward pool sent to the submitter when marked implemented.",
       "attributes": [],
       "abilities": [
@@ -7422,7 +12205,7 @@
       }
     },
     "VoteDecryptionFailedEvent": {
-      "index": 21,
+      "index": 41,
       "doc": " Event emitted when vote decryption fails",
       "attributes": [],
       "abilities": [
@@ -7475,7 +12258,7 @@
       }
     },
     "ProposalRescindedEvent": {
-      "index": 22,
+      "index": 42,
       "doc": " Event emitted when a proposal is rescinded by its submitter",
       "attributes": [],
       "abilities": [
@@ -7519,7 +12302,7 @@
       }
     },
     "GovernanceParametersUpdatedEvent": {
-      "index": 23,
+      "index": 43,
       "doc": " Event emitted when governance parameters are updated",
       "attributes": [],
       "abilities": [
@@ -7584,7 +12367,7 @@
       }
     },
     "GovernanceRegistryCreatedEvent": {
-      "index": 24,
+      "index": 44,
       "doc": " Event emitted when a governance registry is created\n This event matches the GovernanceRegistryEvent structure expected by the indexer",
       "attributes": [],
       "abilities": [
@@ -7658,7 +12441,7 @@
       }
     },
     "DelegatePanelRefreshedEvent": {
-      "index": 25,
+      "index": 45,
       "doc": " Event emitted when a delegate panel refresh applies a completed term boundary\n (`last_delegate_panel_boundary_epoch` on the DAO).",
       "attributes": [],
       "abilities": [
@@ -7702,7 +12485,7 @@
       }
     },
     "BootstrapGovernanceRegistryIds": {
-      "index": 26,
+      "index": 46,
       "doc": " PoC + SPoT governance registry IDs returned from bootstrap for wiring into module configs.",
       "attributes": [],
       "abilities": [

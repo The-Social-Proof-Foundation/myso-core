@@ -427,13 +427,10 @@ fn process_spot_config_updated_event(
         .get("max_claim_per_post")
         .and_then(json_opt_i64)
         .unwrap_or(10);
-    let version = data
-        .get("version")
-        .and_then(|v| json_opt_i64(v))
-        .unwrap_or(0);
+    let version = data.get("version").and_then(json_opt_i64).unwrap_or(0);
     let event_timestamp_ms = data
         .get("timestamp")
-        .and_then(|v| json_opt_i64(v))
+        .and_then(json_opt_i64)
         .unwrap_or(timestamp_ms as i64);
 
     let config = NewSpotConfig {
@@ -751,11 +748,11 @@ fn process_spot_claims_finalized_event(
         .and_then(|v| v.as_array())
         .cloned()
         .unwrap_or_default();
-    for i in 0..p_indexes.len() {
+    for (i, claim_index) in p_indexes.iter().enumerate() {
         rows.push(SocialEventRow::SpotClaimVerdictUpsert(
             NewSpotClaimVerdict {
                 post_id: post_id.clone(),
-                claim_index: p_indexes[i].as_i64().unwrap_or(0),
+                claim_index: claim_index.as_i64().unwrap_or(0),
                 time_class: "past".to_string(),
                 verdict: p_verdicts.get(i).and_then(|v| v.as_i64()).unwrap_or(0) as i16,
                 semantic_claim_hash: None,

@@ -15,6 +15,10 @@
     },
     {
       "address": "orderbook",
+      "name": "constants"
+    },
+    {
+      "address": "orderbook",
       "name": "myso_price"
     }
   ],
@@ -486,7 +490,7 @@
         "bool"
       ]
     },
-    "maker_fee": {
+    "maker_rebate": {
       "source_index": 14,
       "index": 14,
       "doc": null,
@@ -518,9 +522,41 @@
         "u64"
       ]
     },
-    "maker_fee_is_myso": {
+    "maker_fee": {
       "source_index": 15,
       "index": 15,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "fill"
+                  },
+                  "name": "Fill",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "maker_fee_is_myso": {
+      "source_index": 16,
+      "index": 16,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -550,9 +586,73 @@
         "bool"
       ]
     },
+    "taker_fee_asset": {
+      "source_index": 17,
+      "index": 17,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "fill"
+                  },
+                  "name": "Fill",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "maker_fee_asset": {
+      "source_index": 18,
+      "index": 18,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "fill"
+                  },
+                  "name": "Fill",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
     "new": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 19,
+      "index": 19,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -648,8 +748,8 @@
       ]
     },
     "get_settled_maker_quantities": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 20,
+      "index": 20,
       "doc": " Calculate the quantities to settle for the maker.",
       "attributes": [],
       "visibility": "Package",
@@ -689,8 +789,8 @@
       ]
     },
     "set_fill_maker_fee": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 21,
+      "index": 21,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -737,8 +837,8 @@
       "return_": []
     },
     "set_fill_taker_fee": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 22,
+      "index": 22,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -765,6 +865,95 @@
         },
         {
           "name": "fee",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "balances"
+                  },
+                  "name": "Balances",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "taker_fee_balances": {
+      "source_index": 23,
+      "index": 23,
+      "doc": " The taker fee of this fill as a balance in the asset it was charged in.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "fill"
+                  },
+                  "name": "Fill",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "orderbook",
+              "name": "balances"
+            },
+            "name": "Balances",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "set_fill_maker_rebate": {
+      "source_index": 24,
+      "index": 24,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "self",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "orderbook",
+                    "name": "fill"
+                  },
+                  "name": "Fill",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "rebate",
           "type_": {
             "Reference": [
               false,
@@ -887,15 +1076,30 @@
             "doc": null,
             "type_": "bool"
           },
-          "maker_fee": {
+          "taker_fee_asset": {
             "index": 14,
+            "doc": null,
+            "type_": "u8"
+          },
+          "maker_rebate": {
+            "index": 15,
+            "doc": null,
+            "type_": "u64"
+          },
+          "maker_fee": {
+            "index": 16,
             "doc": null,
             "type_": "u64"
           },
           "maker_fee_is_myso": {
-            "index": 15,
+            "index": 17,
             "doc": null,
             "type_": "bool"
+          },
+          "maker_fee_asset": {
+            "index": 18,
+            "doc": null,
+            "type_": "u8"
           }
         }
       }

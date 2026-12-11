@@ -140,7 +140,7 @@ struct ProfileUpdatedEvent {
 }
 
 impl ProfileCreatedEvent {
-    fn into_model(&self, checkpoint_timestamp_ms: u64) -> NewProfile {
+    fn to_model(&self, checkpoint_timestamp_ms: u64) -> NewProfile {
         let ms = common::chain_timestamp_ms(Some(self.created_at as i64), checkpoint_timestamp_ms);
         let now = common::chain_time_from_ms(ms).naive_utc();
 
@@ -289,7 +289,7 @@ fn process_profile_created_event(
     let now = common::chain_time_from_ms(ms).naive_utc();
     let profile_id = ev.profile_id.clone();
     let owner_address = ev.owner_address.clone();
-    let profile = ev.into_model(checkpoint_timestamp_ms);
+    let profile = ev.to_model(checkpoint_timestamp_ms);
 
     let audit_event = NewProfileEvent {
         event_type: "ProfileCreated".to_string(),
@@ -1546,7 +1546,7 @@ mod tests {
             cover_photo: None,
             created_at: 1000,
         }
-        .into_model(CK_MS);
+        .to_model(CK_MS);
         assert!(profile.memory_account_id.is_none());
         assert!(profile.ai_credit_balance_id.is_none());
         enrich_new_profile_bootstrap(

@@ -131,10 +131,10 @@ pub(crate) fn process_mydata_objects_from_tx(
 
         let mydata_id = oid.to_string();
         let data_row = bcs_mydata_to_new_row(&parsed, mydata_id.clone(), tx_digest.clone());
-        rows.push(MyDataRow::MyDataData(data_row));
+        rows.push(MyDataRow::Data(Box::new(data_row)));
 
         if matches!(write_kind, WriteKind::Create | WriteKind::Unwrap) {
-            rows.push(MyDataRow::MyDataRegistry(new_mydata_registry_row(
+            rows.push(MyDataRow::Registry(new_mydata_registry_row(
                 mydata_id,
                 addr_to_string(&parsed.owner),
                 u64_to_db_i64(parsed.created_at),

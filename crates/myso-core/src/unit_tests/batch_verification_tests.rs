@@ -185,3 +185,66 @@ async fn test_async_verifier() {
 
     join_all(tasks).await;
 }
+
+/// `require_pq_authorization` is checked before every signature cache, so a classical
+/// transaction or certificate verified before activation can't come back through a hit.
+#[tokio::test]
+async fn test_pq_rule_runs_before_cache_hits() {
+    use fastcrypto_zkp::bn254::zk_login_api::ZkLoginEnv;
+    use myso_types::error::{MySoErrorKind, MySoResult, UserInputError};
+
+    let (committee, key_pairs) = Committee::new_simple_test_committee();
+    let committee = Arc::new(committee);
+    let verifier = |require_pq_authorization: bool| {
+        SignatureVerifier::new(
+            committee.clone(),
+            Arc::new(InMemoryStorage::new(vec![])),
+            SignatureVerifierMetrics::new(&Registry::new()),
+            vec![],
+            ZkLoginEnv::Test,
+            true,
+            true,
+            true,
+            true,
+            Some(30),
+            true,
+            true,
+            require_pq_authorization,
+            false,
+        )
+    };
+    let assert_refused = |result: MySoResult| {
+        let err = result.unwrap_err().into_inner();
+        assert!(
+            matches!(
+                &err,
+                MySoErrorKind::UserInputError {
+                    error: UserInputError::Unsupported(msg)
+                } if msg.contains("on this network")
+            ),
+            "expected the post-quantum refusal, got {err:?}"
+        );
+    };
+
+    let (receiver, _): (_, AccountKeyPair) = get_key_pair();
+    let (sender, sender_sec): (_, AccountKeyPair) = get_key_pair();
+    let tx = make_dummy_tx(receiver, sender, &sender_sec);
+    let cert = make_cert_with_large_committee(&committee, &key_pairs, &tx);
+
+    // Flag off: a cached entry is served without re-verifying.
+    let off = verifier(false);
+    off.cache_verified_tx_for_testing(tx.data());
+    off.verify_tx_require_no_aliases(tx.data()).unwrap();
+    assert_eq!(off.metrics.signed_data_cache_hits.get(), 1);
+    off.cache_verified_cert_for_testing(&cert);
+    off.verify_cert(cert.clone()).await.unwrap();
+
+    // Flag on: the same cached entries don't help a classical signature.
+    let on = verifier(true);
+    on.cache_verified_tx_for_testing(tx.data());
+    on.cache_verified_cert_for_testing(&cert);
+    assert_refused(on.verify_tx_require_no_aliases(tx.data()));
+    assert_eq!(on.metrics.signed_data_cache_hits.get(), 0);
+    assert_refused(on.verify_cert(cert.clone()).await.map(|_| ()));
+    assert_refused(on.verify_certs_and_checkpoints(vec![&cert], vec![]));
+}

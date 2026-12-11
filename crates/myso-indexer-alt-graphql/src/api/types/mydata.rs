@@ -346,7 +346,7 @@ impl MyDataPurchase {
         self.inner
             .platform_address
             .as_ref()
-            .and_then(|a| MySoAddress::from_str(a).ok().map(|addr| addr.into()))
+            .and_then(|a| MySoAddress::from_str(a).ok())
     }
 
     /// Purchase type ("one_time" or "subscription").
@@ -384,7 +384,7 @@ impl MyDataPurchase {
         self.inner
             .revoked_by
             .as_ref()
-            .and_then(|a| MySoAddress::from_str(a).ok().map(|addr| addr.into()))
+            .and_then(|a| MySoAddress::from_str(a).ok())
     }
 }
 
@@ -452,7 +452,7 @@ impl MyDataSubscription {
         self.inner
             .revoked_by
             .as_ref()
-            .and_then(|a| MySoAddress::from_str(a).ok().map(|addr| addr.into()))
+            .and_then(|a| MySoAddress::from_str(a).ok())
     }
 }
 
@@ -506,7 +506,7 @@ impl MyDataRevenue {
         self.inner
             .platform_address
             .as_ref()
-            .and_then(|a| MySoAddress::from_str(a).ok().map(|addr| addr.into()))
+            .and_then(|a| MySoAddress::from_str(a).ok())
     }
 
     /// Revenue type ("one_time", "subscription", "grant").
@@ -1081,7 +1081,7 @@ impl MyDataClaim {
         self.inner
             .platform_address
             .as_ref()
-            .and_then(|a| MySoAddress::from_str(a).ok().map(|addr| addr.into()))
+            .and_then(|a| MySoAddress::from_str(a).ok())
     }
 
     async fn claimed_at_ms(&self) -> i64 {

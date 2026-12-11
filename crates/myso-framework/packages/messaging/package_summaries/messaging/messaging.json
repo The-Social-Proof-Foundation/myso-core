@@ -23,6 +23,10 @@
     },
     {
       "address": "messaging",
+      "name": "kem_key"
+    },
+    {
+      "address": "messaging",
       "name": "message_log"
     },
     {
@@ -32,6 +36,10 @@
     {
       "address": "messaging",
       "name": "metadata"
+    },
+    {
+      "address": "messaging",
+      "name": "mls_device_registry"
     },
     {
       "address": "messaging",
@@ -99,6 +107,10 @@
     },
     {
       "address": "social_contracts",
+      "name": "agent_task"
+    },
+    {
+      "address": "social_contracts",
       "name": "block_list"
     },
     {
@@ -139,7 +151,7 @@
     "init": {
       "source_index": 0,
       "index": 0,
-      "doc": null,
+      "doc": " Singletons are shared from genesis via `create_genesis_objects`, not package init.\n Publish and the genesis transaction share one digest, so `object::new` during init\n is overwritten by later genesis writes.",
       "attributes": [],
       "visibility": "Private",
       "entry": false,
@@ -179,9 +191,69 @@
       ],
       "return_": []
     },
-    "create_group": {
+    "create_genesis_objects": {
       "source_index": 1,
       "index": 1,
+      "doc": " Create and share the messaging singletons. Called once from genesis.\n A normal user transaction aborts because the sender is not `@0x0`.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "create_genesis_objects_internal": {
+      "source_index": 2,
+      "index": 2,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "create_group": {
+      "source_index": 3,
+      "index": 3,
       "doc": " Creates a new messaging group with encryption.\n The transaction sender (`ctx.sender()`) automatically becomes the creator with all permissions.\n\n # Parameters\n - `version`: Reference to the Version shared object\n - `namespace`: Mutable reference to the MessagingNamespace\n - `group_manager`: Reference to the shared GroupManager actor\n - `name`: Human-readable group name\n - `uuid`: Client-provided UUID for deterministic address derivation\n - `initial_encrypted_dek`: Initial MyData-encrypted DEK bytes\n - `initial_members`: Addresses to grant `MessagingReader` permission (should not include\n creator)\n - `ctx`: Transaction context\n\n # Returns\n Tuple of `(PermissionedGroup<Messaging>, EncryptionHistory, MessageLog)`.\n\n # Note\n If `initial_members` contains the creator's address, it is silently skipped (no abort).\n This handles the common case where the creator might be mistakenly included in the initial\n members list.\n\n # Aborts\n - `EInvalidVersion` (from `version`): if package version doesn't match\n - If the UUID has already been used (duplicate derivation)",
       "attributes": [],
       "visibility": "Public",
@@ -395,8 +467,8 @@
       ]
     },
     "create_group_inner": {
-      "source_index": 2,
-      "index": 2,
+      "source_index": 4,
+      "index": 4,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -591,9 +663,265 @@
         }
       ]
     },
+    "bind_agent_room_to_task": {
+      "source_index": 5,
+      "index": 5,
+      "doc": " Completes the reverse side of a task-room link after task creation. The task must already\n point at this exact room, the caller must act for a task party, and both task principals\n must be able to read the room. Repeating the same bind is safe; rebinding is rejected.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "version",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "version"
+                  },
+                  "name": "Version",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group_manager",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "group_manager"
+                  },
+                  "name": "GroupManager",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "permissioned_group"
+                  },
+                  "name": "PermissionedGroup",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "messaging",
+                            "name": "messaging"
+                          },
+                          "name": "Messaging",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "task",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "agent_task"
+                  },
+                  "name": "TaskEscrow",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "acting_is_task_party": {
+      "source_index": 6,
+      "index": 6,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "task",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "agent_task"
+                  },
+                  "name": "TaskEscrow",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "acting",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "ActingContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
     "create_and_share_group": {
-      "source_index": 3,
-      "index": 3,
+      "source_index": 7,
+      "index": 7,
       "doc": " Creates a new messaging group and shares both objects.\n\n # Parameters\n - `version`: Reference to the Version shared object\n - `namespace`: Mutable reference to the MessagingNamespace\n - `group_manager`: Reference to the shared GroupManager actor\n - `name`: Human-readable group name\n - `uuid`: Client-provided UUID for deterministic address derivation\n - `initial_encrypted_dek`: Initial MyData-encrypted DEK bytes\n - `initial_members`: Set of addresses to grant `MessagingReader` permission\n - `ctx`: Transaction context\n\n # Note\n See `create_group` for details on creator permissions and initial member handling.",
       "attributes": [
         {
@@ -768,8 +1096,8 @@
       "return_": []
     },
     "create_wallet_group": {
-      "source_index": 4,
-      "index": 4,
+      "source_index": 8,
+      "index": 8,
       "doc": " Wallet-only group creation. Creator is `ctx.sender()`; no [`MemoryAccount`] required.\n\n Use when the sender has no linked profile/memory account. For profile owners with a\n [`MemoryAccount`], prefer [`create_group`] which enforces human-only creation.",
       "attributes": [],
       "visibility": "Public",
@@ -965,8 +1293,8 @@
       ]
     },
     "create_and_share_wallet_group": {
-      "source_index": 5,
-      "index": 5,
+      "source_index": 9,
+      "index": 9,
       "doc": " Entry point: create and share a group without a [`MemoryAccount`].",
       "attributes": [
         {
@@ -1123,8 +1451,8 @@
       "return_": []
     },
     "create_agent_group": {
-      "source_index": 6,
-      "index": 6,
+      "source_index": 10,
+      "index": 10,
       "doc": " Creates a messaging group on behalf of a sub-agent with principal oversight.\n\n The transaction sender must be the sub-agent `derived_address` with\n `CAP_MESSAGE_SEND`. The agent receives messaging permissions but not\n `PermissionsAdmin`. The human `principal_owner` receives `MessagingReader`\n and `PermissionsAdmin`.\n\n For cross-principal agent peers in `initial_members`, pass their\n [`MemoryAccount`] as `cross_principal_peer_account`. When all peers are\n humans or agents under the same principal, pass the creator account again.",
       "attributes": [],
       "visibility": "Public",
@@ -1344,6 +1672,414 @@
           }
         },
         {
+          "name": "room_kind",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "u8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "room_task_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "myso",
+                        "name": "object"
+                      },
+                      "name": "ID",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "permissioned_group"
+            },
+            "name": "PermissionedGroup",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "messaging",
+                      "name": "messaging"
+                    },
+                    "name": "Messaging",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "Datatype": {
+            "module": {
+              "address": "messaging",
+              "name": "encryption_history"
+            },
+            "name": "EncryptionHistory",
+            "type_arguments": []
+          }
+        },
+        {
+          "Datatype": {
+            "module": {
+              "address": "messaging",
+              "name": "message_log"
+            },
+            "name": "MessageLog",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "create_agent_group_with_e2ee": {
+      "source_index": 11,
+      "index": 11,
+      "doc": " [`create_agent_group`], plus `data[\"e2ee\"] = e2ee` written in the same call (E2EE M7: every\n new chat starts on MLS). The sender is the agent, which doesn't hold `MetadataAdmin` (only the\n principal does), so the flag can't be set with `insert_group_data` in the creating\n transaction; this writes it while the group is still being built, before it is shared. Only\n known protocols are accepted.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "version",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "version"
+                  },
+                  "name": "Version",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "namespace",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "messaging"
+                  },
+                  "name": "MessagingNamespace",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group_manager",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "group_manager"
+                  },
+                  "name": "GroupManager",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group_leaver",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "group_leaver"
+                  },
+                  "name": "GroupLeaver",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_memory_account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "cross_principal_peer_account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "uuid",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "initial_encrypted_dek",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "initial_members",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "vec_set"
+              },
+              "name": "VecSet",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "room_kind",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "u8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "room_task_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "myso",
+                        "name": "object"
+                      },
+                      "name": "ID",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "e2ee",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
           "name": "clock",
           "type_": {
             "Reference": [
@@ -1428,8 +2164,8 @@
       ]
     },
     "create_agent_and_share_group": {
-      "source_index": 7,
-      "index": 7,
+      "source_index": 12,
+      "index": 12,
       "doc": " Entry point: create and share an agent-associated messaging group.",
       "attributes": [
         {
@@ -1655,6 +2391,51 @@
           }
         },
         {
+          "name": "room_kind",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "u8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "room_task_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "myso",
+                        "name": "object"
+                      },
+                      "name": "ID",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "clock",
           "type_": {
             "Reference": [
@@ -1694,8 +2475,8 @@
       "return_": []
     },
     "rotate_encryption_key": {
-      "source_index": 8,
-      "index": 8,
+      "source_index": 13,
+      "index": 13,
       "doc": " Rotates the encryption key for a group.\n\n # Parameters\n - `encryption_history`: Mutable reference to the group's EncryptionHistory\n - `group`: Reference to the PermissionedGroup<Messaging>\n - `new_encrypted_dek`: New MyData-encrypted DEK bytes\n - `ctx`: Transaction context\n\n # Aborts\n - `EInvalidVersion` (from `version`): if package version doesn't match\n - `ENotPermitted`: if caller doesn't have `EncryptionKeyRotator` permission",
       "attributes": [],
       "visibility": "Public",
@@ -1798,8 +2579,8 @@
       "return_": []
     },
     "leave": {
-      "source_index": 9,
-      "index": 9,
+      "source_index": 14,
+      "index": 14,
       "doc": " Removes the caller from a messaging group.\n The `GroupLeaver` actor holds `PermissionsAdmin` on all groups and calls\n `object_remove_member` on behalf of the caller.\n\n `PermissionsAdmin` holders cannot use this function. Since they already have\n `PermissionsAdmin`, they can call `permissioned_group::remove_member()` for\n their own address instead. Alternatively, they can first revoke their own\n `PermissionsAdmin` and then call `leave()`.\n\n **Why**: `leave()` is a self-service action via the `GroupLeaver` actor object.\n Since `permissions_admin_count` includes both human and actor-object admins,\n there is no reliable way to determine whether removing the caller would leave\n the group without a human admin. Blocking `PermissionsAdmin` holders from\n `leave()` makes this a deliberate admin decision rather than a casual action.\n\n **Limitation**: Note that `permissions_admin_count` is a best-effort invariant.\n Even via `remove_member()`, a group could end up with only actor-object admins\n if the caller removes themselves when they are the last human admin. The count\n cannot distinguish human from actor-object holders.\n\n # Parameters\n - `group_leaver`: Reference to the shared `GroupLeaver` object\n - `group`: Mutable reference to the `PermissionedGroup<Messaging>`\n - `ctx`: Transaction context\n\n # Aborts\n - `EPermissionsAdminCannotLeave`: if the caller holds `PermissionsAdmin`\n - `EMemberNotFound` (from `permissioned_group`): if the caller is not a member",
       "attributes": [],
       "visibility": "Public",
@@ -1877,9 +2658,389 @@
       ],
       "return_": []
     },
+    "new_public_group": {
+      "source_index": 15,
+      "index": 15,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "version",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "version"
+                  },
+                  "name": "Version",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "namespace",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "messaging"
+                  },
+                  "name": "MessagingNamespace",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group_manager",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "group_manager"
+                  },
+                  "name": "GroupManager",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_memory_account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "uuid",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "permissioned_group"
+            },
+            "name": "PermissionedGroup",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "messaging",
+                      "name": "messaging"
+                    },
+                    "name": "Messaging",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "new_public_group_inner": {
+      "source_index": 16,
+      "index": 16,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "version",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "version"
+                  },
+                  "name": "Version",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "namespace",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "messaging"
+                  },
+                  "name": "MessagingNamespace",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group_manager",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "group_manager"
+                  },
+                  "name": "GroupManager",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "uuid",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "myso",
+              "name": "permissioned_group"
+            },
+            "name": "PermissionedGroup",
+            "type_arguments": [
+              {
+                "phantom": true,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "messaging",
+                      "name": "messaging"
+                    },
+                    "name": "Messaging",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "namespace_uid": {
+      "source_index": 17,
+      "index": 17,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "namespace",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "messaging"
+                  },
+                  "name": "MessagingNamespace",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Reference": [
+            false,
+            {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "UID",
+                "type_arguments": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "namespace_uid_mut": {
+      "source_index": 18,
+      "index": 18,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "namespace",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "messaging"
+                  },
+                  "name": "MessagingNamespace",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Reference": [
+            true,
+            {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "UID",
+                "type_arguments": []
+              }
+            }
+          ]
+        }
+      ]
+    },
     "archive_group": {
-      "source_index": 10,
-      "index": 10,
+      "source_index": 19,
+      "index": 19,
       "doc": " Permanently archives a messaging group.\n\n Pauses the group and burns the `UnpauseCap`, making it impossible to unpause.\n After this call, `is_paused()` returns `true` and all mutations are blocked.\n\n The caller must have `PermissionsAdmin` permission (enforced by `pause()`).\n\n # Aborts\n - `ENotPermitted` (from `pause`): if caller doesn't have `PermissionsAdmin`\n - `EAlreadyPaused` (from `pause`): if the group is already paused\n\n # Note\n Alternative to burning: `transfer::public_freeze_object(cap)` makes the cap immutable\n and un-passable by value, also preventing unpause without destroying the object.",
       "attributes": [],
       "visibility": "Private",
@@ -1958,8 +3119,8 @@
       "return_": []
     },
     "set_group_handle": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 20,
+      "index": 20,
       "doc": " Registers or replaces the canonical handle for this group in the shared [`GroupHandleRegistry`].\n\n The caller must have `GroupHandleAdmin`. See `group_handle_registry::set_handle` for handle rules.\n\n # Aborts\n - `ENotPermitted`: if caller doesn't have `GroupHandleAdmin`\n - `EGroupArchived`: if the group is paused\n - `group_handle_registry::EHandleTaken` / `EInvalidHandle`: from the registry",
       "attributes": [],
       "visibility": "Public",
@@ -2069,8 +3230,8 @@
       "return_": []
     },
     "clear_group_handle": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 21,
+      "index": 21,
       "doc": " Removes this group's handle from the registry, if any.\n\n # Aborts\n - `ENotPermitted`: if caller doesn't have `GroupHandleAdmin`\n - `EGroupArchived`: if the group is paused",
       "attributes": [],
       "visibility": "Public",
@@ -2167,8 +3328,8 @@
       "return_": []
     },
     "lookup_group_by_handle": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 22,
+      "index": 22,
       "doc": " Read-only: resolve a handle to a group object ID. Does not require `GroupHandleAdmin`.",
       "attributes": [],
       "visibility": "Public",
@@ -2235,8 +3396,8 @@
       ]
     },
     "set_group_name": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 23,
+      "index": 23,
       "doc": " Sets the group name.\n Caller must have `MetadataAdmin` permission.\n\n # Aborts\n - `ENotPermitted`: if caller doesn't have `MetadataAdmin`\n - `ENameTooLong` (from `metadata`): if name exceeds limit",
       "attributes": [],
       "visibility": "Public",
@@ -2328,8 +3489,8 @@
       "return_": []
     },
     "insert_group_data": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 24,
+      "index": 24,
       "doc": " Inserts a key-value pair into the group's metadata data map.\n Caller must have `MetadataAdmin` permission.\n\n # Aborts\n - `ENotPermitted`: if caller doesn't have `MetadataAdmin`\n - `EDataKeyTooLong` (from `metadata`): if key exceeds limit\n - `EDataValueTooLong` (from `metadata`): if value exceeds limit",
       "attributes": [],
       "visibility": "Public",
@@ -2434,8 +3595,8 @@
       "return_": []
     },
     "remove_group_data": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 25,
+      "index": 25,
       "doc": " Removes a key-value pair from the group's metadata data map.\n Caller must have `MetadataAdmin` permission.\n\n # Returns\n The removed (key, value) tuple.\n\n # Aborts\n - `ENotPermitted`: if caller doesn't have `MetadataAdmin`",
       "attributes": [],
       "visibility": "Public",
@@ -2553,8 +3714,8 @@
       ]
     },
     "assert_message_log_matches_group": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 26,
+      "index": 26,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2615,8 +3776,8 @@
       "return_": []
     },
     "assert_group_not_archived": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 27,
+      "index": 27,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2659,8 +3820,8 @@
       "return_": []
     },
     "send_agent_message_digest": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 28,
+      "index": 28,
       "doc": " Send a free encrypted message pointer as an authorized sub-agent. Message\n ciphertext stays in the off-chain messaging store; only its digest and URI\n are committed on-chain.",
       "attributes": [],
       "visibility": "Public",
@@ -2898,8 +4059,8 @@
       "return_": []
     },
     "send_paid_message_digest": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 29,
+      "index": 29,
       "doc": " Escrow `escrow_amount` from `payment` for a paid message. Requires `MessagingSender`.\n Excess coin returns to the sender.",
       "attributes": [],
       "visibility": "Public",
@@ -3149,8 +4310,8 @@
       "return_": []
     },
     "send_agent_paid_message_digest": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 30,
+      "index": 30,
       "doc": " Agent variant of [`send_paid_message_digest`]. Resolves the sub-agent actor and\n evaluates paid-DM / social-graph rules against the human `principal_owner`.",
       "attributes": [],
       "visibility": "Public",
@@ -3454,8 +4615,8 @@
       "return_": []
     },
     "reply_to_paid_message_claim_coin": {
-      "source_index": 22,
-      "index": 22,
+      "source_index": 31,
+      "index": 31,
       "doc": " Reply to a paid message and take full escrow as coin. Caller may split fees (e.g. via\n [`reply_to_paid_message_claim_settled`]) or use this entry for custom routing.",
       "attributes": [],
       "visibility": "Public",
@@ -3649,8 +4810,8 @@
       ]
     },
     "reply_to_paid_message_claim_settled": {
-      "source_index": 23,
-      "index": 23,
+      "source_index": 32,
+      "index": 32,
       "doc": " Reply and settle: same validation as [`reply_to_paid_message_claim_coin`], then split escrow per\n paid-message BPS to `platform_fee_recipient` and the ecosystem treasury address from\n `ecosystem_treasury` (via [`profile::get_treasury_address`]), with net to the paid-message recipient.",
       "attributes": [],
       "visibility": "Public",
@@ -3841,8 +5002,8 @@
       "return_": []
     },
     "reply_to_paid_message_claim_settled_with_platform": {
-      "source_index": 24,
-      "index": 24,
+      "source_index": 33,
+      "index": 33,
       "doc": " Reply and settle with platform treasury: platform fee is deposited into `Platform.treasury`.",
       "attributes": [],
       "visibility": "Public",
@@ -4047,8 +5208,8 @@
       "return_": []
     },
     "refund_paid_escrow": {
-      "source_index": 25,
-      "index": 25,
+      "source_index": 34,
+      "index": 34,
       "doc": " Refund expired paid escrow to the payer. Requires `MessagingSender` (payer must be a member).",
       "attributes": [],
       "visibility": "Public",
@@ -4203,8 +5364,8 @@
       "return_": []
     },
     "grant_all_messaging_permissions": {
-      "source_index": 26,
-      "index": 26,
+      "source_index": 35,
+      "index": 35,
       "doc": " Grants all messaging permissions to a member.\n `MessagingDeleter`, `EncryptionKeyRotator`, `GroupHandleAdmin`, `MetadataAdmin`.",
       "attributes": [],
       "visibility": "Private",
@@ -4269,8 +5430,8 @@
       "return_": []
     },
     "grant_agent_messaging_permissions": {
-      "source_index": 27,
-      "index": 27,
+      "source_index": 36,
+      "index": 36,
       "doc": " Messaging permissions for sub-agent creators and agent peers (no admin caps).",
       "attributes": [],
       "visibility": "Private",
@@ -4335,8 +5496,8 @@
       "return_": []
     },
     "grant_principal_oversight": {
-      "source_index": 28,
-      "index": 28,
+      "source_index": 37,
+      "index": 37,
       "doc": " Principal human oversight: read-only membership plus group admin control.",
       "attributes": [],
       "visibility": "Private",
@@ -4401,8 +5562,8 @@
       "return_": []
     },
     "grant_human_peer_permissions": {
-      "source_index": 29,
-      "index": 29,
+      "source_index": 38,
+      "index": 38,
       "doc": " Default permissions for human peers joining an agent-created group.",
       "attributes": [],
       "visibility": "Private",
@@ -4467,8 +5628,8 @@
       "return_": []
     },
     "assert_human_group_creator": {
-      "source_index": 30,
-      "index": 30,
+      "source_index": 39,
+      "index": 39,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4515,8 +5676,8 @@
       "return_": []
     },
     "resolve_messaging_actor": {
-      "source_index": 31,
-      "index": 31,
+      "source_index": 40,
+      "index": 40,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4654,8 +5815,8 @@
       ]
     },
     "attach_agent_creator_metadata": {
-      "source_index": 32,
-      "index": 32,
+      "source_index": 41,
+      "index": 41,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4733,9 +5894,103 @@
       ],
       "return_": []
     },
+    "attach_room_metadata": {
+      "source_index": 42,
+      "index": 42,
+      "doc": " Stamps the room kind (canonical label) and optional task id. Written in the creation\n path like the creator metadata, so no permission is needed and an agent can mint a\n room in one transaction.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "group_manager",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "group_manager"
+                  },
+                  "name": "GroupManager",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "permissioned_group"
+                  },
+                  "name": "PermissionedGroup",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "messaging",
+                            "name": "messaging"
+                          },
+                          "name": "Messaging",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "room_task_id",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "std",
+                    "name": "option"
+                  },
+                  "name": "Option",
+                  "type_arguments": [
+                    {
+                      "phantom": false,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "myso",
+                            "name": "object"
+                          },
+                          "name": "ID",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "grant_agent_initial_members": {
-      "source_index": 33,
-      "index": 33,
+      "source_index": 43,
+      "index": 43,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4859,8 +6114,8 @@
       "return_": []
     },
     "assert_agent_peers_not_blocked": {
-      "source_index": 34,
-      "index": 34,
+      "source_index": 44,
+      "index": 44,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4934,8 +6189,8 @@
       "return_": []
     },
     "address_to_metadata_string": {
-      "source_index": 35,
-      "index": 35,
+      "source_index": 45,
+      "index": 45,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4961,8 +6216,8 @@
       ]
     },
     "id_to_metadata_string": {
-      "source_index": 36,
-      "index": 36,
+      "source_index": 46,
+      "index": 46,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4997,8 +6252,8 @@
       ]
     },
     "u64_to_metadata_string": {
-      "source_index": 37,
-      "index": 37,
+      "source_index": 47,
+      "index": 47,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5024,8 +6279,8 @@
       ]
     },
     "assert_peers_not_blocked": {
-      "source_index": 38,
-      "index": 38,
+      "source_index": 48,
+      "index": 48,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5081,8 +6336,8 @@
       "return_": []
     },
     "count_non_creator_peers": {
-      "source_index": 39,
-      "index": 39,
+      "source_index": 49,
+      "index": 49,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5121,9 +6376,122 @@
         "u64"
       ]
     },
+    "room_kind_agent_room": {
+      "source_index": 50,
+      "index": 50,
+      "doc": " Room kind code for an agent room (mirrors `memory::class_*` accessors).",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u8"
+      ]
+    },
+    "group_data": {
+      "source_index": 51,
+      "index": 51,
+      "doc": " Reads one metadata data value of a group. Metadata accessors in `group_manager` are\n package-private, so relayers, indexers and other modules read room tags through this.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "group_manager",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "messaging",
+                    "name": "group_manager"
+                  },
+                  "name": "GroupManager",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "permissioned_group"
+                  },
+                  "name": "PermissionedGroup",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "messaging",
+                            "name": "messaging"
+                          },
+                          "name": "Messaging",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "key",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "std",
+                      "name": "string"
+                    },
+                    "name": "String",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
     "is_direct_message_group": {
-      "source_index": 40,
-      "index": 40,
+      "source_index": 52,
+      "index": 52,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5186,8 +6554,8 @@
       ]
     },
     "assert_paid_open_allowed": {
-      "source_index": 41,
-      "index": 41,
+      "source_index": 53,
+      "index": 53,
       "doc": " Paid-DM gate for new 1:1 conversations. `sender` is the transaction actor; `social_identity`\n is the human whose follow graph and paid policy apply (sender for humans, principal for agents).",
       "attributes": [],
       "visibility": "Private",
@@ -5336,8 +6704,8 @@
       "return_": []
     },
     "assert_paid_parties_not_blocked": {
-      "source_index": 42,
-      "index": 42,
+      "source_index": 54,
+      "index": 54,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -5565,9 +6933,123 @@
         }
       }
     },
-    "AgentGroupCreated": {
+    "GroupNameUpdated": {
       "index": 9,
-      "doc": " Emitted when a sub-agent creates a messaging group via [`create_agent_group`].\n Indexed by the messaging-stack relayer (not the social indexer) for conversation listing.",
+      "doc": " Emitted when a sub-agent creates a messaging group via [`create_agent_group`].\n Indexed by the messaging-stack relayer (not the social indexer) for conversation listing.\n Group name changes, for off-chain discovery indexes.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "group_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "name": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "GroupDataUpdated": {
+      "index": 10,
+      "doc": " Metadata data-map changes (`rules`, avatar, pins, ...); `value` is none on removal.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "group_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "key": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "value": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "AgentGroupCreated": {
+      "index": 11,
+      "doc": null,
       "attributes": [],
       "abilities": [
         "Copy",
@@ -5692,6 +7174,197 @@
           },
           "created_at": {
             "index": 8,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "AgentRoomBound": {
+      "index": 12,
+      "doc": " Emitted right after [`AgentGroupCreated`] when an agent group is created as a room.\n `task_id` is an opaque task object id (the task module is validated off-chain).",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "group_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "room_kind": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "task_id": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "creator_actor": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "creator_principal": {
+            "index": 4,
+            "doc": null,
+            "type_": "address"
+          },
+          "organization_id": {
+            "index": 5,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "created_at_ms": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "AgentRoomTaskBound": {
+      "index": 13,
+      "doc": " Emitted when a task that already points at an agent room is linked back from the room.\n This is separate from `AgentRoomBound`, which records room creation.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "group_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "task_id": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "binder_actor": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "binder_principal": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "organization_id": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "bound_at_ms": {
+            "index": 5,
             "doc": null,
             "type_": "u64"
           }

@@ -24,12 +24,12 @@ module social_contracts::memory_organization_tests {
     const ADMIN: address = @0xAD;
     const USER1: address = @0x1;
     const USER2: address = @0x2;
-    const ROOT_AGENT: address = @0xA100;
-    const CHILD_AGENT: address = @0xA101;
-    const SECOND_ROOT_AGENT: address = @0xA102;
-    const ROOT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-    const CHILD_PUBKEY: vector<u8> = x"0202020202020202020202020202020202020202020202020202020202020202";
-    const SECOND_ROOT_PUBKEY: vector<u8> = x"0303030303030303030303030303030303030303030303030303030303030303";
+    fun root_agent(): address { memory_test_helpers::mldsa_addr(1) }
+    fun child_agent(): address { memory_test_helpers::mldsa_addr(2) }
+    fun second_root_agent(): address { memory_test_helpers::mldsa_addr(3) }
+    fun root_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
+    fun child_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(2) }
+    fun second_root_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(3) }
 
     fun init_user2_profile(scenario: &mut test_scenario::Scenario) {
         test_scenario::next_tx(scenario, USER2);
@@ -166,8 +166,8 @@ module social_contracts::memory_organization_tests {
             config,
             memory_account,
             parent,
-            CHILD_PUBKEY,
-            CHILD_AGENT,
+            child_pubkey(),
+            child_agent(),
             string::utf8(b"child"),
             memory::class_delegated_ai(),
             0,
@@ -313,8 +313,8 @@ module social_contracts::memory_organization_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                ROOT_AGENT,
-                ROOT_PUBKEY,
+                root_agent(),
+                root_pubkey(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
@@ -331,7 +331,7 @@ module social_contracts::memory_organization_tests {
             let organization_id = memory::organization_id(&org);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
 
-            let root = take_agent(&scenario, &memory_account, ROOT_AGENT);
+            let root = take_agent(&scenario, &memory_account, root_agent());
             assert!(memory::sub_agent_organization_id(&root) == organization_id, 0);
             assert!(
                 option::is_some(&memory::organization_root_agent_id(&org)),
@@ -373,8 +373,8 @@ module social_contracts::memory_organization_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                ROOT_AGENT,
-                ROOT_PUBKEY,
+                root_agent(),
+                root_pubkey(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
@@ -383,8 +383,8 @@ module social_contracts::memory_organization_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                SECOND_ROOT_AGENT,
-                SECOND_ROOT_PUBKEY,
+                second_root_agent(),
+                second_root_pubkey(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
@@ -419,8 +419,8 @@ module social_contracts::memory_organization_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                ROOT_AGENT,
-                ROOT_PUBKEY,
+                root_agent(),
+                root_pubkey(),
                 &clock,
                 test_scenario::ctx(&mut scenario),
             );
@@ -430,12 +430,12 @@ module social_contracts::memory_organization_tests {
             test_scenario::return_shared(memory_config);
         };
 
-        test_scenario::next_tx(&mut scenario, ROOT_AGENT);
+        test_scenario::next_tx(&mut scenario, root_agent());
         {
             let memory_config = test_scenario::take_shared<MemoryConfig>(&scenario);
             let mut memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
             let org = test_scenario::take_shared<AgenticOrganization>(&scenario);
-            let parent = take_agent(&scenario, &memory_account, ROOT_AGENT);
+            let parent = take_agent(&scenario, &memory_account, root_agent());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             register_child_agent(
@@ -458,7 +458,7 @@ module social_contracts::memory_organization_tests {
             let org = test_scenario::take_shared<AgenticOrganization>(&scenario);
             let organization_id = memory::organization_id(&org);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let child = take_agent(&scenario, &memory_account, CHILD_AGENT);
+            let child = take_agent(&scenario, &memory_account, child_agent());
             assert!(memory::sub_agent_organization_id(&child) == organization_id, 0);
 
             test_scenario::return_shared(child);

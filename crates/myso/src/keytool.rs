@@ -619,29 +619,29 @@ impl KeyToolCommand {
                     eprintln!("{warning}");
                 }
                 match key_scheme {
-                SignatureScheme::BLS12381 => {
-                    let (myso_address, kp) = get_authority_key_pair();
-                    let file_name = format!("bls-{myso_address}.key");
-                    write_authority_keypair_to_file(&kp, file_name)?;
-                    CommandOutput::Generate(Key {
-                        alias: None,
-                        myso_address,
-                        public_base64_key: kp.public().encode_base64(),
-                        key_scheme: key_scheme.to_string(),
-                        flag: SignatureScheme::BLS12381.flag(),
-                        mnemonic: None,
-                        peer_id: None,
-                    })
-                }
-                _ => {
-                    let (myso_address, skp, _scheme, phrase) =
-                        generate_new_key(key_scheme, derivation_path, word_length)?;
-                    let file = format!("{myso_address}.key");
-                    write_keypair_to_file(&skp, file)?;
-                    let mut key = Key::from(&skp);
-                    key.mnemonic = Some(phrase);
-                    CommandOutput::Generate(key)
-                }
+                    SignatureScheme::BLS12381 => {
+                        let (myso_address, kp) = get_authority_key_pair();
+                        let file_name = format!("bls-{myso_address}.key");
+                        write_authority_keypair_to_file(&kp, file_name)?;
+                        CommandOutput::Generate(Key {
+                            alias: None,
+                            myso_address,
+                            public_base64_key: kp.public().encode_base64(),
+                            key_scheme: key_scheme.to_string(),
+                            flag: SignatureScheme::BLS12381.flag(),
+                            mnemonic: None,
+                            peer_id: None,
+                        })
+                    }
+                    _ => {
+                        let (myso_address, skp, _scheme, phrase) =
+                            generate_new_key(key_scheme, derivation_path, word_length)?;
+                        let file = format!("{myso_address}.key");
+                        write_keypair_to_file(&skp, file)?;
+                        let mut key = Key::from(&skp);
+                        key.mnemonic = Some(phrase);
+                        CommandOutput::Generate(key)
+                    }
                 }
             }
 

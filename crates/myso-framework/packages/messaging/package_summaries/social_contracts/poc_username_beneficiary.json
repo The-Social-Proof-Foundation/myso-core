@@ -11,6 +11,10 @@
     },
     {
       "address": "myso",
+      "name": "dynamic_field"
+    },
+    {
+      "address": "myso",
       "name": "event"
     },
     {
@@ -419,9 +423,273 @@
         "address"
       ]
     },
-    "canonical_username": {
+    "derived_identity_beneficiary_address": {
       "source_index": 9,
       "index": 9,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "identity_source",
+          "type_": "u8"
+        },
+        {
+          "name": "identity_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
+    "namespaced_offchain_username": {
+      "source_index": 10,
+      "index": 10,
+      "doc": " `x_{canonical_handle}` — charset is `a-z`, `0-9`, `_`, `.` only.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "handle",
+          "type_": {
+            "vector": "u8"
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "lookup_beneficiary_id_by_identity": {
+      "source_index": 11,
+      "index": 11,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "directory",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiaryDirectory",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "identity_source",
+          "type_": "u8"
+        },
+        {
+          "name": "identity_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "myso",
+                      "name": "object"
+                    },
+                    "name": "ID",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "lookup_beneficiary_id_by_username": {
+      "source_index": 12,
+      "index": 12,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "shard",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiaryShard",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "std",
+                    "name": "string"
+                  },
+                  "name": "String",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "myso",
+                      "name": "object"
+                    },
+                    "name": "ID",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "username_beneficiary_address": {
+      "source_index": 13,
+      "index": 13,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
+    "username_beneficiary_username": {
+      "source_index": 14,
+      "index": 14,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "canonical_username": {
+      "source_index": 15,
+      "index": 15,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -449,8 +717,8 @@
       ]
     },
     "canonical_x_handle": {
-      "source_index": 10,
-      "index": 10,
+      "source_index": 16,
+      "index": 16,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -477,9 +745,36 @@
         }
       ]
     },
+    "copy_bytes": {
+      "source_index": 17,
+      "index": 17,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "bytes",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "vector": "u8"
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u8"
+        }
+      ]
+    },
     "beneficiary_status": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 18,
+      "index": 18,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -509,9 +804,157 @@
         "u8"
       ]
     },
+    "propose_transfer": {
+      "source_index": 19,
+      "index": 19,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "name": "evidence_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "attested_x_handle",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "accept_transfer": {
+      "source_index": 20,
+      "index": 20,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "identity_key": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 21,
+      "index": 21,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -543,8 +986,8 @@
       ]
     },
     "emit_username_conflict": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 22,
+      "index": 22,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -576,8 +1019,8 @@
       "return_": []
     },
     "create_username_beneficiary": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 23,
+      "index": 23,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -718,8 +1161,8 @@
       "return_": []
     },
     "claim_username_beneficiary": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 24,
+      "index": 24,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -931,9 +1374,385 @@
       ],
       "return_": []
     },
+    "adopt_reserved_username": {
+      "source_index": 25,
+      "index": 25,
+      "doc": " The reserved wallet takes the beneficiary username onto its existing profile\n (its current username, if any, is freed). Owner-signed; no oracle needed.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "shard",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiaryShard",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "release_reserved_username": {
+      "source_index": 26,
+      "index": 26,
+      "doc": " The reserved wallet declines the username: the lock is released for anyone to claim.\n The identity/vault link (`linked_wallet`) is unaffected.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "shard",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiaryShard",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "assert_reserved_for": {
+      "source_index": 27,
+      "index": 27,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "wallet",
+          "type_": "address"
+        }
+      ],
+      "return_": []
+    },
+    "linked_wallet": {
+      "source_index": 28,
+      "index": 28,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": "address"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "reserved_for": {
+      "source_index": 29,
+      "index": 29,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": "address"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "claimed_profile_id": {
+      "source_index": 30,
+      "index": 30,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "beneficiary",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_username_beneficiary"
+                  },
+                  "name": "PoCUsernameBeneficiary",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": "address"
+              }
+            ]
+          }
+        }
+      ]
+    },
     "claim_username_beneficiary_vault_balance": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 31,
+      "index": 31,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1083,8 +1902,8 @@
       "return_": []
     },
     "end_username_beneficiary": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 32,
+      "index": 32,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -1239,8 +2058,8 @@
       "return_": []
     },
     "migrate_poc_username_beneficiary_directory": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 33,
+      "index": 33,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -1305,8 +2124,8 @@
       "return_": []
     },
     "migrate_poc_username_beneficiary_shard": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 34,
+      "index": 34,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -1371,8 +2190,8 @@
       "return_": []
     },
     "migrate_poc_username_beneficiary": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 35,
+      "index": 35,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -1438,8 +2257,176 @@
     }
   },
   "structs": {
-    "PoCBeneficiaryAdminCap": {
+    "PendingBeneficiaryTransferKey": {
       "index": 0,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "dummy_field": {
+            "index": 0,
+            "type_": "bool"
+          }
+        }
+      }
+    },
+    "AcceptedBeneficiaryTransferKey": {
+      "index": 1,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "dummy_field": {
+            "index": 0,
+            "type_": "bool"
+          }
+        }
+      }
+    },
+    "PendingBeneficiaryTransfer": {
+      "index": 2,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "recipient": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "evidence_hash": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "proposed_at": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "UsernameBeneficiaryTransferProposedEvent": {
+      "index": 3,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "beneficiary_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "identity_source": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "identity_hash": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "recipient": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "evidence_hash": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "proposed_by": {
+            "index": 5,
+            "doc": null,
+            "type_": "address"
+          },
+          "proposed_at": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "UsernameBeneficiaryTransferAcceptedEvent": {
+      "index": 4,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "beneficiary_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "identity_source": {
+            "index": 1,
+            "doc": null,
+            "type_": "u8"
+          },
+          "identity_hash": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "recipient": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "accepted_at": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "PoCBeneficiaryAdminCap": {
+      "index": 5,
       "doc": " Admin capability for username beneficiary provisioning lifecycle.",
       "attributes": [],
       "abilities": [
@@ -1468,7 +2455,7 @@
       }
     },
     "CreatorIdentityKey": {
-      "index": 1,
+      "index": 6,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -1496,7 +2483,7 @@
       }
     },
     "VerificationRequirements": {
-      "index": 2,
+      "index": 7,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -1526,7 +2513,7 @@
       }
     },
     "PoCUsernameBeneficiaryDirectory": {
-      "index": 3,
+      "index": 8,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -1648,7 +2635,7 @@
       }
     },
     "PoCUsernameBeneficiaryShard": {
-      "index": 4,
+      "index": 9,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -1727,7 +2714,7 @@
       }
     },
     "PoCUsernameBeneficiary": {
-      "index": 5,
+      "index": 10,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -1982,8 +2969,46 @@
               }
             }
           },
-          "version": {
+          "linked_wallet": {
             "index": 19,
+            "doc": " The creator's recipient wallet, set at claim (the `wallet` argument, i.e. the accepted\n transfer recipient when one exists). Never cleared — vault access keys off it.\n Distinct from `claimed_by`, which is the oracle that sent the claim.",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
+          },
+          "reserved_for": {
+            "index": 20,
+            "doc": " Set when the claim found an existing profile on `linked_wallet`: the username stays\n locked for that wallet until it calls `adopt_reserved_username` or `release_reserved_username`.",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
+          },
+          "version": {
+            "index": 21,
             "doc": null,
             "type_": "u64"
           }
@@ -1991,7 +3016,7 @@
       }
     },
     "UsernameBeneficiaryProvisionedEvent": {
-      "index": 6,
+      "index": 11,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -2071,8 +3096,8 @@
       }
     },
     "UsernameBeneficiaryClaimedEvent": {
-      "index": 7,
-      "doc": null,
+      "index": 12,
+      "doc": " `profile_id` is set when the claim created the creator's profile; `reserved_for` is set\n instead when `linked_wallet` already had a profile and the username is held for it.",
       "attributes": [],
       "abilities": [
         "Copy",
@@ -2104,9 +3129,126 @@
           "profile_id": {
             "index": 2,
             "doc": null,
-            "type_": "address"
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
           },
           "claimed_by": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "linked_wallet": {
+            "index": 4,
+            "doc": null,
+            "type_": "address"
+          },
+          "reserved_for": {
+            "index": 5,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
+          },
+          "oracle_evidence_hash": {
+            "index": 6,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "claimed_at": {
+            "index": 7,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "ReservedUsernameAdoptedEvent": {
+      "index": 13,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "beneficiary_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "username": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "old_username": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "profile_id": {
             "index": 3,
             "doc": null,
             "type_": "address"
@@ -2116,15 +3258,52 @@
             "doc": null,
             "type_": "address"
           },
-          "oracle_evidence_hash": {
+          "adopted_at": {
             "index": 5,
             "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "ReservedUsernameReleasedEvent": {
+      "index": 14,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "beneficiary_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "username": {
+            "index": 1,
+            "doc": null,
             "type_": {
-              "vector": "u8"
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
             }
           },
-          "claimed_at": {
-            "index": 6,
+          "wallet": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "released_at": {
+            "index": 3,
             "doc": null,
             "type_": "u64"
           }
@@ -2132,7 +3311,7 @@
       }
     },
     "UsernameBeneficiaryEndedEvent": {
-      "index": 8,
+      "index": 15,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -2186,7 +3365,7 @@
       }
     },
     "UsernameBeneficiaryConflictEvent": {
-      "index": 9,
+      "index": 16,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -2225,7 +3404,7 @@
       }
     },
     "CreatorIdentityWalletLinkedEvent": {
-      "index": 10,
+      "index": 17,
       "doc": null,
       "attributes": [],
       "abilities": [

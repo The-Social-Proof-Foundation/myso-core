@@ -131,7 +131,7 @@ pub async fn apply_market_transition(
     let market = get_market(pool, market_id)
         .await?
         .ok_or_else(|| anyhow::anyhow!("market not found"))?;
-    let current = MarketStatus::from_str(&market.status).unwrap_or(MarketStatus::PostCreated);
+    let current = MarketStatus::parse(&market.status).unwrap_or(MarketStatus::PostCreated);
     let next = apply_transition(current, event)?;
     sqlx::query(
         r#"
@@ -293,14 +293,8 @@ mod tests {
 
     #[test]
     fn market_status_roundtrip() {
-        assert_eq!(
-            MarketStatus::from_str("waiting"),
-            Some(MarketStatus::Waiting)
-        );
-        assert_eq!(
-            MarketStatus::from_str("active"),
-            Some(MarketStatus::Waiting)
-        );
+        assert_eq!(MarketStatus::parse("waiting"), Some(MarketStatus::Waiting));
+        assert_eq!(MarketStatus::parse("active"), Some(MarketStatus::Waiting));
     }
 
     #[test]

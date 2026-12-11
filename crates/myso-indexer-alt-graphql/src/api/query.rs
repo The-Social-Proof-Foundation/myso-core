@@ -85,6 +85,10 @@ use crate::api::types::promotion::{Promotion, PromotionTimeSeries};
 use crate::api::types::protocol_configs::ProtocolConfigs;
 use crate::api::types::returns::{SptReturnWindow, TraderReturnLeaderboardEntry, TraderReturnSort};
 use crate::api::types::service_config::ServiceConfig;
+use crate::api::types::signature_verify;
+use crate::api::types::signature_verify::Accept;
+use crate::api::types::signature_verify::SignatureIntentScope;
+use crate::api::types::signature_verify::SignatureVerifyResult;
 use crate::api::types::simulation_result::SimulationResult;
 use crate::api::types::social_config::{
     AiCreditConfig, EcosystemTreasury, InsuranceConfig, InsuranceConfiguration,
@@ -108,10 +112,6 @@ use crate::api::types::username::{UsernameAvailability, UsernameRegistry};
 use crate::api::types::vesting::{
     VestingLeaderboardEntry, VestingLeaderboardResponse, VestingWallet,
 };
-use crate::api::types::signature_verify;
-use crate::api::types::signature_verify::Accept;
-use crate::api::types::signature_verify::SignatureIntentScope;
-use crate::api::types::signature_verify::SignatureVerifyResult;
 use crate::api::types::wallet::Wallet;
 use crate::api::types::zklogin;
 use crate::api::types::zklogin::ZkLoginIntentScope;
@@ -281,7 +281,7 @@ impl Query {
                 .get_profile_or_wallet_by_address(&addr_str)
                 .await
                 .map_err(Into::into)
-                .map(|r| Profile::from_response(r)),
+                .map(Profile::from_response),
         )
     }
 
@@ -1939,7 +1939,7 @@ impl Query {
                         let c = if let Some(ref vs) = viewer_s {
                             reader
                                 .batch_viewer_social_context_for_addresses(
-                                    &[row.address.clone()],
+                                    std::slice::from_ref(&row.address),
                                     vs,
                                 )
                                 .await
@@ -2817,7 +2817,7 @@ impl Query {
             let has_access = reader
                 .check_profile_subscription_access(&subscriber_str, &service_str, min_tier)
                 .await
-                .map_err(|e| RpcError::from(e))?;
+                .map_err(RpcError::from)?;
             let expires_at = if has_access {
                 reader
                     .list_active_profile_subscriptions_by_subscriber(

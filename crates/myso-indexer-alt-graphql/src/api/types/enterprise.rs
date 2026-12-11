@@ -85,7 +85,6 @@ impl SpendApproval {
             .approved_by
             .as_deref()
             .and_then(|s| MySoAddress::from_str(s).ok())
-            .map(Into::into)
     }
 
     async fn organization_id(&self) -> Option<&str> {

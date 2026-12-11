@@ -35,7 +35,7 @@
     "share_initial": {
       "source_index": 0,
       "index": 0,
-      "doc": " Shares the genesis [`MessagingConfig`] singleton. Called from `messaging::init`.",
+      "doc": " Shares the genesis [`MessagingConfig`] singleton. Called from `messaging::create_genesis_objects`.",
       "attributes": [],
       "visibility": "Package",
       "entry": false,

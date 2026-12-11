@@ -285,11 +285,10 @@ pub(crate) fn is_orderbook_tx(
 
     // Check if transaction has orderbook events from any version
     if let Some(events) = &tx.events {
-        let has_orderbook_event = events.data.iter().any(|event| {
-            orderbook_addresses
-                .iter()
-                .any(|addr| event.type_.address == *addr)
-        });
+        let has_orderbook_event = events
+            .data
+            .iter()
+            .any(|event| orderbook_addresses.contains(&event.type_.address));
         if has_orderbook_event {
             return true;
         }
@@ -299,9 +298,7 @@ pub(crate) fn is_orderbook_tx(
     let txn_kind = tx.transaction.kind();
     let has_orderbook_call = txn_kind.iter_commands().any(|cmd| {
         if let Command::MoveCall(move_call) = cmd {
-            orderbook_packages
-                .iter()
-                .any(|pkg| *pkg == move_call.package)
+            orderbook_packages.contains(&move_call.package)
         } else {
             false
         }

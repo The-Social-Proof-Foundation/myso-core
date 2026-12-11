@@ -23,6 +23,10 @@
     },
     {
       "address": "myso",
+      "name": "dynamic_field"
+    },
+    {
+      "address": "myso",
       "name": "event"
     },
     {
@@ -131,9 +135,73 @@
       ],
       "return_": []
     },
-    "validate_fee_config": {
+    "payment_recipient": {
       "source_index": 1,
       "index": 1,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "service",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscriptionService",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
+    "get_service_payment_recipient": {
+      "source_index": 2,
+      "index": 2,
+      "doc": " The current payout destination for this service. For older services this\n resolves to the profile owner until the owner changes it.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "service",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscriptionService",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
+    "validate_fee_config": {
+      "source_index": 3,
+      "index": 3,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -160,8 +228,8 @@
       "return_": []
     },
     "calculate_subscription_fees": {
-      "source_index": 2,
-      "index": 2,
+      "source_index": 4,
+      "index": 4,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -198,8 +266,8 @@
       ]
     },
     "route_non_platform_platform_fee": {
-      "source_index": 3,
-      "index": 3,
+      "source_index": 5,
+      "index": 5,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -304,8 +372,8 @@
       ]
     },
     "distribute_subscription_payment_fees_no_platform": {
-      "source_index": 4,
-      "index": 4,
+      "source_index": 6,
+      "index": 6,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -403,8 +471,8 @@
       ]
     },
     "distribute_subscription_payment_fees_with_platform": {
-      "source_index": 5,
-      "index": 5,
+      "source_index": 7,
+      "index": 7,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -538,8 +606,8 @@
       ]
     },
     "emit_subscription_config_updated": {
-      "source_index": 6,
-      "index": 6,
+      "source_index": 8,
+      "index": 8,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -576,8 +644,8 @@
       "return_": []
     },
     "new_plan_id": {
-      "source_index": 7,
-      "index": 7,
+      "source_index": 9,
+      "index": 9,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -617,8 +685,8 @@
       ]
     },
     "effective_tier_level": {
-      "source_index": 8,
-      "index": 8,
+      "source_index": 10,
+      "index": 10,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -649,8 +717,8 @@
       ]
     },
     "tier_satisfies": {
-      "source_index": 9,
-      "index": 9,
+      "source_index": 11,
+      "index": 11,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -699,8 +767,8 @@
       ]
     },
     "platform_satisfies": {
-      "source_index": 10,
-      "index": 10,
+      "source_index": 12,
+      "index": 12,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -749,8 +817,8 @@
       ]
     },
     "borrow_active_plan": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 13,
+      "index": 13,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -808,8 +876,8 @@
       ]
     },
     "borrow_plan_for_renewal": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 14,
+      "index": 14,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -867,8 +935,8 @@
       ]
     },
     "assert_plan_coin_type": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 15,
+      "index": 15,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -902,8 +970,8 @@
       "return_": []
     },
     "assert_subscription_coin_type": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 16,
+      "index": 16,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -937,8 +1005,8 @@
       "return_": []
     },
     "renewal_balance_value": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 17,
+      "index": 17,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -974,8 +1042,8 @@
       ]
     },
     "join_renewal_balance": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 18,
+      "index": 18,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1029,8 +1097,8 @@
       "return_": []
     },
     "split_renewal_balance": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 19,
+      "index": 19,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1086,8 +1154,8 @@
       ]
     },
     "create_profile_service": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 20,
+      "index": 20,
       "doc": " Create a subscription service container for a profile (called by profile owner)",
       "attributes": [],
       "visibility": "Public",
@@ -1144,8 +1212,8 @@
       ]
     },
     "create_profile_service_entry": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 21,
+      "index": 21,
       "doc": " Entry function to create and share a profile subscription service",
       "attributes": [],
       "visibility": "Public",
@@ -1210,8 +1278,8 @@
       "return_": []
     },
     "resolve_plan_duration_ms": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 22,
+      "index": 22,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1246,8 +1314,8 @@
       ]
     },
     "create_subscription_plan": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 23,
+      "index": 23,
       "doc": " Create a sellable plan on a profile subscription service (profile owner only).",
       "attributes": [],
       "visibility": "Public",
@@ -1419,8 +1487,8 @@
       "return_": []
     },
     "update_subscription_plan": {
-      "source_index": 22,
-      "index": 22,
+      "source_index": 24,
+      "index": 24,
       "doc": " Update an existing plan (profile owner only).",
       "attributes": [],
       "visibility": "Public",
@@ -1600,8 +1668,8 @@
       "return_": []
     },
     "deactivate_subscription_plan": {
-      "source_index": 23,
-      "index": 23,
+      "source_index": 25,
+      "index": 25,
       "doc": " Deactivate a plan so it no longer accepts new subscriptions (profile owner only).",
       "attributes": [],
       "visibility": "Public",
@@ -1679,8 +1747,8 @@
       "return_": []
     },
     "subscribe_to_profile_internal_no_platform": {
-      "source_index": 24,
-      "index": 24,
+      "source_index": 26,
+      "index": 26,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1850,8 +1918,8 @@
       "return_": []
     },
     "subscribe_to_profile_internal_with_platform": {
-      "source_index": 25,
-      "index": 25,
+      "source_index": 27,
+      "index": 27,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2039,8 +2107,8 @@
       "return_": []
     },
     "finish_subscribe": {
-      "source_index": 26,
-      "index": 26,
+      "source_index": 28,
+      "index": 28,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2220,8 +2288,8 @@
       "return_": []
     },
     "subscribe_to_profile": {
-      "source_index": 27,
-      "index": 27,
+      "source_index": 29,
+      "index": 29,
       "doc": " Subscribe to a profile plan with optional auto-renewal (no platform fee recipient).",
       "attributes": [],
       "visibility": "Public",
@@ -2391,8 +2459,8 @@
       "return_": []
     },
     "subscribe_to_profile_with_platform": {
-      "source_index": 28,
-      "index": 28,
+      "source_index": 30,
+      "index": 30,
       "doc": " Subscribe to a profile plan with platform treasury routing for the platform-fee slice.",
       "attributes": [],
       "visibility": "Public",
@@ -2580,8 +2648,8 @@
       "return_": []
     },
     "renew_subscription_internal_no_platform": {
-      "source_index": 29,
-      "index": 29,
+      "source_index": 31,
+      "index": 31,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2743,8 +2811,8 @@
       "return_": []
     },
     "renew_subscription_internal_with_platform": {
-      "source_index": 30,
-      "index": 30,
+      "source_index": 32,
+      "index": 32,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -2924,8 +2992,8 @@
       "return_": []
     },
     "emit_subscription_renewed": {
-      "source_index": 31,
-      "index": 31,
+      "source_index": 33,
+      "index": 33,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3028,8 +3096,8 @@
       "return_": []
     },
     "renew_subscription": {
-      "source_index": 32,
-      "index": 32,
+      "source_index": 34,
+      "index": 34,
       "doc": " Manually renew a subscription (no platform).",
       "attributes": [],
       "visibility": "Public",
@@ -3191,8 +3259,8 @@
       "return_": []
     },
     "renew_subscription_with_platform": {
-      "source_index": 33,
-      "index": 33,
+      "source_index": 35,
+      "index": 35,
       "doc": " Manually renew a subscription with platform treasury routing.",
       "attributes": [],
       "visibility": "Public",
@@ -3372,8 +3440,8 @@
       "return_": []
     },
     "auto_renew_subscription_internal_no_platform": {
-      "source_index": 34,
-      "index": 34,
+      "source_index": 36,
+      "index": 36,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3515,8 +3583,8 @@
       "return_": []
     },
     "auto_renew_subscription_internal_with_platform": {
-      "source_index": 35,
-      "index": 35,
+      "source_index": 37,
+      "index": 37,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3676,8 +3744,8 @@
       "return_": []
     },
     "auto_renew_subscription": {
-      "source_index": 36,
-      "index": 36,
+      "source_index": 38,
+      "index": 38,
       "doc": " Gas-optimized auto-renew using pre-funded renewal balance (no platform).",
       "attributes": [],
       "visibility": "Public",
@@ -3819,8 +3887,8 @@
       "return_": []
     },
     "auto_renew_subscription_with_platform": {
-      "source_index": 37,
-      "index": 37,
+      "source_index": 39,
+      "index": 39,
       "doc": " Gas-optimized auto-renew with platform treasury routing.",
       "attributes": [],
       "visibility": "Public",
@@ -3980,8 +4048,8 @@
       "return_": []
     },
     "can_auto_renew": {
-      "source_index": 38,
-      "index": 38,
+      "source_index": 40,
+      "index": 40,
       "doc": " Check if subscription is eligible for auto-renewal without expensive operations",
       "attributes": [],
       "visibility": "Public",
@@ -4053,8 +4121,8 @@
       ]
     },
     "fund_renewal_balance": {
-      "source_index": 39,
-      "index": 39,
+      "source_index": 41,
+      "index": 41,
       "doc": " User funds their renewal balance for auto-renewal",
       "attributes": [],
       "visibility": "Public",
@@ -4180,8 +4248,8 @@
       "return_": []
     },
     "is_subscription_valid": {
-      "source_index": 40,
-      "index": 40,
+      "source_index": 42,
+      "index": 42,
       "doc": " Check if a subscription is valid for access",
       "attributes": [],
       "visibility": "Public",
@@ -4248,8 +4316,8 @@
       ]
     },
     "service_profile_owner": {
-      "source_index": 41,
-      "index": 41,
+      "source_index": 43,
+      "index": 43,
       "doc": " Profile owner for a subscription service (for cross-module gate checks).",
       "attributes": [],
       "visibility": "Public",
@@ -4280,8 +4348,8 @@
       ]
     },
     "service_is_active": {
-      "source_index": 42,
-      "index": 42,
+      "source_index": 44,
+      "index": 44,
       "doc": " Whether the service accepts new subscriptions.",
       "attributes": [],
       "visibility": "Public",
@@ -4312,8 +4380,8 @@
       ]
     },
     "is_subscription_valid_for": {
-      "source_index": 43,
-      "index": 43,
+      "source_index": 45,
+      "index": 45,
       "doc": " Whether `subscriber` holds a valid subscription to `service` at `clock`.",
       "attributes": [],
       "visibility": "Public",
@@ -4384,8 +4452,8 @@
       ]
     },
     "subscription_satisfies_access": {
-      "source_index": 44,
-      "index": 44,
+      "source_index": 46,
+      "index": 46,
       "doc": " Whether subscription satisfies optional tier and platform constraints for content access.",
       "attributes": [],
       "visibility": "Public",
@@ -4492,8 +4560,8 @@
       ]
     },
     "deactivate_service": {
-      "source_index": 45,
-      "index": 45,
+      "source_index": 47,
+      "index": 47,
       "doc": " Deactivate service (profile owner only)",
       "attributes": [],
       "visibility": "Public",
@@ -4557,9 +4625,329 @@
       ],
       "return_": []
     },
+    "assert_plan_terms": {
+      "source_index": 48,
+      "index": 48,
+      "doc": " Pin a quoted plan in the same PTB as subscribing or renewing. Plan changes\n abort the whole transaction before any payment is moved. The coin type is\n part of the quote; numeric prices are base units of T, never assumed MIST.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "service",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscriptionService",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "plan_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "expected_profile_owner",
+          "type_": "address"
+        },
+        {
+          "name": "expected_price",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_duration_ms",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_tier_level",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "u64"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "expected_platform_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "for_new_subscription",
+          "type_": "bool"
+        }
+      ],
+      "return_": []
+    },
+    "assert_subscription_terms": {
+      "source_index": 49,
+      "index": 49,
+      "doc": " A renewal quote must describe this subscription's actual plan, rather\n than a different cheaper plan in the same service.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [
+        {
+          "name": "T",
+          "constraints": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "service",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscriptionService",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "subscription",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscription",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "expected_plan_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "expected_profile_owner",
+          "type_": "address"
+        },
+        {
+          "name": "expected_price",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_duration_ms",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_tier_level",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "u64"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "expected_platform_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "return_": []
+    },
+    "set_auto_renew": {
+      "source_index": 50,
+      "index": 50,
+      "doc": " Change only the subscriber's renewal preference. Enabling uses the\n existing pre-funded renewal bag; it cannot pull more money from a wallet.\n Disabling remains possible while the creator/service is blocked/inactive.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "service",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscriptionService",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "subscription",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscription",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "enabled",
+          "type_": "bool"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "cancel_subscription": {
-      "source_index": 46,
-      "index": 46,
+      "source_index": 51,
+      "index": 51,
       "doc": " Cancel subscription and get refund of unused renewal balance",
       "attributes": [],
       "visibility": "Public",
@@ -4624,8 +5012,8 @@
       "return_": []
     },
     "service_profile_id": {
-      "source_index": 47,
-      "index": 47,
+      "source_index": 52,
+      "index": 52,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4665,8 +5053,8 @@
       ]
     },
     "service_plan_count": {
-      "source_index": 48,
-      "index": 48,
+      "source_index": 53,
+      "index": 53,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4697,8 +5085,8 @@
       ]
     },
     "subscription_plan_id": {
-      "source_index": 49,
-      "index": 49,
+      "source_index": 54,
+      "index": 54,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4738,8 +5126,8 @@
       ]
     },
     "subscription_tier_level": {
-      "source_index": 50,
-      "index": 50,
+      "source_index": 55,
+      "index": 55,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4784,8 +5172,8 @@
       ]
     },
     "subscription_platform_id": {
-      "source_index": 51,
-      "index": 51,
+      "source_index": 56,
+      "index": 56,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4830,8 +5218,8 @@
       ]
     },
     "service_subscriber_count": {
-      "source_index": 52,
-      "index": 52,
+      "source_index": 57,
+      "index": 57,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4862,8 +5250,8 @@
       ]
     },
     "subscription_expires_at": {
-      "source_index": 53,
-      "index": 53,
+      "source_index": 58,
+      "index": 58,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4894,8 +5282,8 @@
       ]
     },
     "subscription_auto_renew": {
-      "source_index": 54,
-      "index": 54,
+      "source_index": 59,
+      "index": 59,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4926,8 +5314,8 @@
       ]
     },
     "subscription_renewal_balance": {
-      "source_index": 55,
-      "index": 55,
+      "source_index": 60,
+      "index": 60,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4963,8 +5351,8 @@
       ]
     },
     "subscription_coin_type": {
-      "source_index": 56,
-      "index": 56,
+      "source_index": 61,
+      "index": 61,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -5004,8 +5392,8 @@
       ]
     },
     "plan_coin_type": {
-      "source_index": 57,
-      "index": 57,
+      "source_index": 62,
+      "index": 62,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -5045,8 +5433,8 @@
       ]
     },
     "bootstrap_init": {
-      "source_index": 58,
-      "index": 58,
+      "source_index": 63,
+      "index": 63,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -5093,8 +5481,8 @@
       "return_": []
     },
     "create_subscription_admin_cap": {
-      "source_index": 59,
-      "index": 59,
+      "source_index": 64,
+      "index": 64,
       "doc": " Create a SubscriptionAdminCap for bootstrap (package visibility only)",
       "attributes": [],
       "visibility": "Package",
@@ -5134,8 +5522,8 @@
       ]
     },
     "update_subscription_config": {
-      "source_index": 60,
-      "index": 60,
+      "source_index": 65,
+      "index": 65,
       "doc": " Update subscription configuration (admin only)",
       "attributes": [],
       "visibility": "Public",
@@ -5242,8 +5630,8 @@
       "return_": []
     },
     "migrate_config": {
-      "source_index": 61,
-      "index": 61,
+      "source_index": 66,
+      "index": 66,
       "doc": " Migration function for SubscriptionConfig",
       "attributes": [],
       "visibility": "Public",
@@ -5307,9 +5695,79 @@
       ],
       "return_": []
     },
+    "change_service_payment_recipient": {
+      "source_index": 67,
+      "index": 67,
+      "doc": " Migration function for ProfileSubscriptionService\n Change only where future subscription payments are sent. The profile owner\n remains the service administrator and historical transfers are untouched.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "service",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "subscription"
+                  },
+                  "name": "ProfileSubscriptionService",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "new_recipient",
+          "type_": "address"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "migrate_service": {
-      "source_index": 62,
-      "index": 62,
+      "source_index": 68,
+      "index": 68,
       "doc": " Migration function for ProfileSubscriptionService",
       "attributes": [],
       "visibility": "Public",
@@ -5790,8 +6248,77 @@
         }
       }
     },
-    "ProfileSubscription": {
+    "ServicePaymentRecipientKey": {
       "index": 6,
+      "doc": " Optional, backward-compatible payout destination. Existing services without\n this dynamic field continue to pay their profile owner.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "dummy_field": {
+            "index": 0,
+            "type_": "bool"
+          }
+        }
+      }
+    },
+    "ServicePaymentRecipientUpdatedEvent": {
+      "index": 7,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "service_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "previous_recipient": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "new_recipient": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "updated_by": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "timestamp": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "ProfileSubscription": {
+      "index": 8,
       "doc": " Individual subscription to a profile",
       "attributes": [],
       "abilities": [
@@ -5937,8 +6464,66 @@
         }
       }
     },
+    "SubscriptionAutoRenewUpdatedEvent": {
+      "index": 9,
+      "doc": " Subscriber-controlled renewal preference. This event never implies new funding.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "subscription_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "service_id": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "subscriber": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "auto_renew": {
+            "index": 3,
+            "doc": null,
+            "type_": "bool"
+          },
+          "timestamp": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
     "ProfileSubscriptionCreatedEvent": {
-      "index": 7,
+      "index": 10,
       "doc": " Events",
       "attributes": [],
       "abilities": [
@@ -6106,7 +6691,7 @@
       }
     },
     "ProfileSubscriptionRenewedEvent": {
-      "index": 8,
+      "index": 11,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -6265,7 +6850,7 @@
       }
     },
     "ProfileSubscriptionCancelledEvent": {
-      "index": 9,
+      "index": 12,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -6304,7 +6889,7 @@
       }
     },
     "SubscriptionPlanUpdatedEvent": {
-      "index": 10,
+      "index": 13,
       "doc": " Additional event for plan updates",
       "attributes": [],
       "abilities": [
@@ -6466,7 +7051,7 @@
       }
     },
     "ProfileSubscriptionServiceCreatedEvent": {
-      "index": 11,
+      "index": 14,
       "doc": " Event emitted when a subscription service is created",
       "attributes": [],
       "abilities": [
@@ -6519,7 +7104,7 @@
       }
     },
     "SubscriptionPlanCreatedEvent": {
-      "index": 12,
+      "index": 15,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -6671,7 +7256,7 @@
       }
     },
     "SubscriptionPlanDeactivatedEvent": {
-      "index": 13,
+      "index": 16,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -6719,7 +7304,7 @@
       }
     },
     "RenewalBalanceFundedEvent": {
-      "index": 14,
+      "index": 17,
       "doc": " Event emitted when renewal balance is funded",
       "attributes": [],
       "abilities": [
@@ -6782,7 +7367,7 @@
       }
     },
     "ProfileSubscriptionServiceDeactivatedEvent": {
-      "index": 15,
+      "index": 18,
       "doc": " Event emitted when a subscription service is deactivated",
       "attributes": [],
       "abilities": [

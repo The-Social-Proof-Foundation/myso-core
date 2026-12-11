@@ -79,6 +79,10 @@
     },
     {
       "address": "social_contracts",
+      "name": "jury"
+    },
+    {
+      "address": "social_contracts",
       "name": "profile"
     },
     {
@@ -1833,6 +1837,24 @@
           }
         },
         {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
           "name": "proposal",
           "type_": {
             "Reference": [
@@ -1986,6 +2008,24 @@
                     "name": "governance"
                   },
                   "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "username_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
                   "type_arguments": []
                 }
               }
@@ -2306,9 +2346,744 @@
       ],
       "return_": []
     },
-    "reject_platform_governance_proposal_manually": {
+    "assert_platform_registry": {
       "source_index": 17,
       "index": 17,
+      "doc": " The platform's own governance registry, and nothing else.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "deposit_forfeited_pool": {
+      "source_index": 18,
+      "index": 18,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "bal",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "balance"
+              },
+              "name": "Balance",
+              "type_arguments": [
+                {
+                  "phantom": true,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "myso",
+                        "name": "myso"
+                      },
+                      "name": "MYSO",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "set_platform_jury_policy": {
+      "source_index": 19,
+      "index": 19,
+      "doc": " Switch the AI jury on or off for this platform's governance steps. Platform developer only.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "council_stage_enabled",
+          "type_": "bool"
+        },
+        {
+          "name": "community_stage_enabled",
+          "type_": "bool"
+        },
+        {
+          "name": "council_window_ms",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_size",
+          "type_": "u64"
+        },
+        {
+          "name": "round2_size",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_fee_bps",
+          "type_": "u64"
+        },
+        {
+          "name": "jury_fee_cap_mist",
+          "type_": "u64"
+        },
+        {
+          "name": "min_pool_for_jury_mist",
+          "type_": "u64"
+        },
+        {
+          "name": "quorum",
+          "type_": "u64"
+        },
+        {
+          "name": "approval_bps_council",
+          "type_": "u64"
+        },
+        {
+          "name": "approval_bps_community",
+          "type_": "u64"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "escalate_platform_proposal_to_jury": {
+      "source_index": 20,
+      "index": 20,
+      "doc": " Anyone moves a platform proposal to the AI jury at the step that has earned it. The platform's\n developer is excluded from the jury, and unspent juror shares go to the platform treasury.\n When no jury can form the step waits, then resolves without one (see\n `governance::open_jury_for_proposal`); a juror shortage never forfeits the pool.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "jury_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "roster",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JurorRoster",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "stage",
+          "type_": "u8"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "apply_platform_jury_decision": {
+      "source_index": 21,
+      "index": 21,
+      "doc": " Apply a finished jury case to its platform proposal. Permissionless.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "case",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "jury"
+                  },
+                  "name": "JuryCase",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "claim_platform_vote_refund": {
+      "source_index": 22,
+      "index": 22,
+      "doc": " Claim a vote refund on a platform proposal refunded because no jury could form.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "sweep_platform_vote_refunds": {
+      "source_index": 23,
+      "index": 23,
+      "doc": " Move what voters did not claim (after the deadline, or dust once all claimed) to the\n platform treasury. Permissionless.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "GovernanceDAO",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "governance"
+                  },
+                  "name": "Proposal",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "reject_platform_governance_proposal_manually": {
+      "source_index": 24,
+      "index": 24,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -2409,8 +3184,8 @@
       "return_": []
     },
     "grant_moderator_permission": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 25,
+      "index": 25,
       "doc": " Grant a single extension permission to a platform moderator",
       "attributes": [],
       "visibility": "Public",
@@ -2500,8 +3275,8 @@
       "return_": []
     },
     "grant_all_moderator_permissions": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 26,
+      "index": 26,
       "doc": " Grant all extension permissions to a member (full platform moderator)",
       "attributes": [],
       "visibility": "Public",
@@ -2584,8 +3359,8 @@
       "return_": []
     },
     "revoke_moderator_permission": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 27,
+      "index": 27,
       "doc": " Revoke a single extension permission from a platform moderator",
       "attributes": [],
       "visibility": "Public",
@@ -2675,8 +3450,8 @@
       "return_": []
     },
     "add_moderator": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 28,
+      "index": 28,
       "doc": " Add a moderator with all extension permissions (developer-only convenience wrapper)",
       "attributes": [],
       "visibility": "Public",
@@ -2759,8 +3534,8 @@
       "return_": []
     },
     "remove_moderator": {
-      "source_index": 22,
-      "index": 22,
+      "source_index": 29,
+      "index": 29,
       "doc": " Remove a moderator entirely from the platform moderators group",
       "attributes": [],
       "visibility": "Public",
@@ -2843,8 +3618,8 @@
       "return_": []
     },
     "assert_block_wallet_permission": {
-      "source_index": 23,
-      "index": 23,
+      "source_index": 30,
+      "index": 30,
       "doc": " Verify platform moderator permission and return the platform address\n used as the block-list principal. Graph mutation is coordinated by\n `social_graph` to keep module dependencies acyclic.",
       "attributes": [],
       "visibility": "Package",
@@ -2925,8 +3700,8 @@
       ]
     },
     "unblock_wallet": {
-      "source_index": 24,
-      "index": 24,
+      "source_index": 31,
+      "index": 31,
       "doc": " Unblock a wallet address from the platform\n Allows platform developers/moderators to unblock wallets using the platform address as the blocker",
       "attributes": [],
       "visibility": "Public",
@@ -3027,8 +3802,8 @@
       "return_": []
     },
     "toggle_platform_approval": {
-      "source_index": 25,
-      "index": 25,
+      "source_index": 32,
+      "index": 32,
       "doc": " Toggle platform approval status (requires PlatformAdminCap only)\n Optional reasoning can be provided to explain the decision",
       "attributes": [],
       "visibility": "Public",
@@ -3141,9 +3916,97 @@
       ],
       "return_": []
     },
+    "transfer_platform": {
+      "source_index": 33,
+      "index": 33,
+      "doc": " Transfer developer control for one platform. Only the platform system administrator\n capability can perform this migration; the shared Platform object remains in place.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "_",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "PlatformAdminCap",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "new_developer",
+          "type_": "address"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "delete_platform": {
-      "source_index": 26,
-      "index": 26,
+      "source_index": 34,
+      "index": 34,
       "doc": " Delete a platform (requires PlatformAdminCap only)\n Can only delete platforms that are NOT approved\n Optional reasoning can be provided to explain the deletion",
       "attributes": [],
       "visibility": "Public",
@@ -3289,8 +4152,8 @@
       "return_": []
     },
     "new_status": {
-      "source_index": 27,
-      "index": 27,
+      "source_index": 35,
+      "index": 35,
       "doc": " Create a new platform status",
       "attributes": [],
       "visibility": "Public",
@@ -3316,8 +4179,8 @@
       ]
     },
     "status_value": {
-      "source_index": 28,
-      "index": 28,
+      "source_index": 36,
+      "index": 36,
       "doc": " Get the status value",
       "attributes": [],
       "visibility": "Public",
@@ -3348,8 +4211,8 @@
       ]
     },
     "validate_cover_photo": {
-      "source_index": 29,
-      "index": 29,
+      "source_index": 37,
+      "index": 37,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3410,8 +4273,8 @@
       "return_": []
     },
     "validate_media_previews": {
-      "source_index": 30,
-      "index": 30,
+      "source_index": 38,
+      "index": 38,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3474,8 +4337,8 @@
       "return_": []
     },
     "validate_media_preview_url": {
-      "source_index": 31,
-      "index": 31,
+      "source_index": 39,
+      "index": 39,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3504,8 +4367,8 @@
       "return_": []
     },
     "validate_badge_urls": {
-      "source_index": 32,
-      "index": 32,
+      "source_index": 40,
+      "index": 40,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3552,8 +4415,8 @@
       "return_": []
     },
     "is_valid_category": {
-      "source_index": 33,
-      "index": 33,
+      "source_index": 41,
+      "index": 41,
       "doc": " Validate that a category string matches one of the allowed categories",
       "attributes": [
         {
@@ -3595,8 +4458,8 @@
       ]
     },
     "join_platform": {
-      "source_index": 34,
-      "index": 34,
+      "source_index": 42,
+      "index": 42,
       "doc": " Join a platform - establishes initial connection between wallet and platform\n Checks for blocks before allowing the join and verifies platform is approved\n Works with wallet addresses only, no profile required",
       "attributes": [],
       "visibility": "Public",
@@ -3697,8 +4560,8 @@
       "return_": []
     },
     "leave_platform": {
-      "source_index": 35,
-      "index": 35,
+      "source_index": 43,
+      "index": 43,
       "doc": " Leave a platform - removes the connection between wallet and platform",
       "attributes": [],
       "visibility": "Public",
@@ -3762,9 +4625,110 @@
       ],
       "return_": []
     },
+    "leave_platforms": {
+      "source_index": 44,
+      "index": 44,
+      "doc": " Leave every platform in `platforms`. Same membership removal and\n [`UserLeftPlatformEvent`] as [`leave_platform`]. A platform the sender has not joined aborts with [`ENotJoined`].\n Developer and moderator permissions are left unchanged.\n\n Move cannot store `&mut Platform` in a vector, and shared platforms cannot be passed by value\n in a transaction. A delete transaction therefore calls [`leave_platform`] once per joined platform.\n This batch entry is the same removal for platform objects already held by value; each one is shared again.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platforms",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "social_contracts",
+                  "name": "platform"
+                },
+                "name": "Platform",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "leave_joined_wallet": {
+      "source_index": 45,
+      "index": 45,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "caller",
+          "type_": "address"
+        },
+        {
+          "name": "current_time",
+          "type_": "u64"
+        }
+      ],
+      "return_": []
+    },
     "is_approved": {
-      "source_index": 36,
-      "index": 36,
+      "source_index": 46,
+      "index": 46,
       "doc": " Get platform approval status from registry",
       "attributes": [],
       "visibility": "Public",
@@ -3799,8 +4763,8 @@
       ]
     },
     "has_joined_platform": {
-      "source_index": 37,
-      "index": 37,
+      "source_index": 47,
+      "index": 47,
       "doc": " Check if a wallet address has joined a platform",
       "attributes": [],
       "visibility": "Public",
@@ -3835,8 +4799,8 @@
       ]
     },
     "is_developer": {
-      "source_index": 38,
-      "index": 38,
+      "source_index": 48,
+      "index": 48,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -3871,8 +4835,8 @@
       ]
     },
     "has_moderator_permission": {
-      "source_index": 39,
-      "index": 39,
+      "source_index": 49,
+      "index": 49,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -3946,8 +4910,8 @@
       ]
     },
     "is_moderator": {
-      "source_index": 40,
-      "index": 40,
+      "source_index": 50,
+      "index": 50,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4014,8 +4978,8 @@
       ]
     },
     "is_developer_or_moderator": {
-      "source_index": 41,
-      "index": 41,
+      "source_index": 51,
+      "index": 51,
       "doc": " Backward-compatible helper: true if developer or has any extension permission",
       "attributes": [],
       "visibility": "Public",
@@ -4082,8 +5046,8 @@
       ]
     },
     "moderators_group_id": {
-      "source_index": 42,
-      "index": 42,
+      "source_index": 52,
+      "index": 52,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -4123,8 +5087,8 @@
       ]
     },
     "assert_moderator_permission": {
-      "source_index": 43,
-      "index": 43,
+      "source_index": 53,
+      "index": 53,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4196,8 +5160,8 @@
       "return_": []
     },
     "grant_all_extension_permissions": {
-      "source_index": 44,
-      "index": 44,
+      "source_index": 54,
+      "index": 54,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4262,8 +5226,8 @@
       "return_": []
     },
     "all_extension_permission_names": {
-      "source_index": 45,
-      "index": 45,
+      "source_index": 55,
+      "index": 55,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4286,8 +5250,8 @@
       ]
     },
     "permission_name": {
-      "source_index": 46,
-      "index": 46,
+      "source_index": 56,
+      "index": 56,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4315,8 +5279,8 @@
       ]
     },
     "has_any_extension_permission": {
-      "source_index": 47,
-      "index": 47,
+      "source_index": 57,
+      "index": 57,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4365,8 +5329,8 @@
       ]
     },
     "emit_permissions_granted": {
-      "source_index": 48,
-      "index": 48,
+      "source_index": 58,
+      "index": 58,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4431,8 +5395,8 @@
       "return_": []
     },
     "emit_permissions_revoked": {
-      "source_index": 49,
-      "index": 49,
+      "source_index": 59,
+      "index": 59,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4497,8 +5461,8 @@
       "return_": []
     },
     "maybe_emit_moderator_removed": {
-      "source_index": 50,
-      "index": 50,
+      "source_index": 60,
+      "index": 60,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -4567,8 +5531,8 @@
       "return_": []
     },
     "name": {
-      "source_index": 51,
-      "index": 51,
+      "source_index": 61,
+      "index": 61,
       "doc": " Get platform name",
       "attributes": [],
       "visibility": "Public",
@@ -4608,8 +5572,8 @@
       ]
     },
     "tagline": {
-      "source_index": 52,
-      "index": 52,
+      "source_index": 62,
+      "index": 62,
       "doc": " Get platform tagline",
       "attributes": [],
       "visibility": "Public",
@@ -4649,8 +5613,8 @@
       ]
     },
     "description": {
-      "source_index": 53,
-      "index": 53,
+      "source_index": 63,
+      "index": 63,
       "doc": " Get platform description",
       "attributes": [],
       "visibility": "Public",
@@ -4690,8 +5654,8 @@
       ]
     },
     "logo": {
-      "source_index": 54,
-      "index": 54,
+      "source_index": 64,
+      "index": 64,
       "doc": " Get platform logo URL",
       "attributes": [],
       "visibility": "Public",
@@ -4736,8 +5700,8 @@
       ]
     },
     "cover_photo": {
-      "source_index": 55,
-      "index": 55,
+      "source_index": 65,
+      "index": 65,
       "doc": " Get platform cover photo URL",
       "attributes": [],
       "visibility": "Public",
@@ -4796,8 +5760,8 @@
       ]
     },
     "media_previews": {
-      "source_index": 56,
-      "index": 56,
+      "source_index": 66,
+      "index": 66,
       "doc": " Get platform media preview URLs",
       "attributes": [],
       "visibility": "Public",
@@ -4858,8 +5822,8 @@
       ]
     },
     "redirect_uri": {
-      "source_index": 57,
-      "index": 57,
+      "source_index": 67,
+      "index": 67,
       "doc": " Get platform OAuth redirect URI",
       "attributes": [],
       "visibility": "Public",
@@ -4918,8 +5882,8 @@
       ]
     },
     "developer": {
-      "source_index": 58,
-      "index": 58,
+      "source_index": 68,
+      "index": 68,
       "doc": " Get platform developer",
       "attributes": [],
       "visibility": "Public",
@@ -4950,8 +5914,8 @@
       ]
     },
     "terms_of_service": {
-      "source_index": 59,
-      "index": 59,
+      "source_index": 69,
+      "index": 69,
       "doc": " Get platform terms of service",
       "attributes": [],
       "visibility": "Public",
@@ -4991,8 +5955,8 @@
       ]
     },
     "privacy_policy": {
-      "source_index": 60,
-      "index": 60,
+      "source_index": 70,
+      "index": 70,
       "doc": " Get platform privacy policy",
       "attributes": [],
       "visibility": "Public",
@@ -5032,8 +5996,8 @@
       ]
     },
     "get_platforms": {
-      "source_index": 61,
-      "index": 61,
+      "source_index": 71,
+      "index": 71,
       "doc": " Get platform platforms",
       "attributes": [],
       "visibility": "Public",
@@ -5080,8 +6044,8 @@
       ]
     },
     "get_links": {
-      "source_index": 62,
-      "index": 62,
+      "source_index": 72,
+      "index": 72,
       "doc": " Get platform links",
       "attributes": [],
       "visibility": "Public",
@@ -5128,8 +6092,8 @@
       ]
     },
     "primary_category": {
-      "source_index": 63,
-      "index": 63,
+      "source_index": 73,
+      "index": 73,
       "doc": " Get platform primary category",
       "attributes": [],
       "visibility": "Public",
@@ -5169,8 +6133,8 @@
       ]
     },
     "secondary_category": {
-      "source_index": 64,
-      "index": 64,
+      "source_index": 74,
+      "index": 74,
       "doc": " Get platform secondary category",
       "attributes": [],
       "visibility": "Public",
@@ -5229,8 +6193,8 @@
       ]
     },
     "status": {
-      "source_index": 65,
-      "index": 65,
+      "source_index": 75,
+      "index": 75,
       "doc": " Get platform status",
       "attributes": [],
       "visibility": "Public",
@@ -5261,8 +6225,8 @@
       ]
     },
     "release_date": {
-      "source_index": 66,
-      "index": 66,
+      "source_index": 76,
+      "index": 76,
       "doc": " Get platform release date",
       "attributes": [],
       "visibility": "Public",
@@ -5302,8 +6266,8 @@
       ]
     },
     "shutdown_date": {
-      "source_index": 67,
-      "index": 67,
+      "source_index": 77,
+      "index": 77,
       "doc": " Get platform shutdown date",
       "attributes": [],
       "visibility": "Public",
@@ -5362,8 +6326,8 @@
       ]
     },
     "created_at": {
-      "source_index": 68,
-      "index": 68,
+      "source_index": 78,
+      "index": 78,
       "doc": " Get platform creation timestamp",
       "attributes": [],
       "visibility": "Public",
@@ -5394,8 +6358,8 @@
       ]
     },
     "treasury_balance": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 79,
+      "index": 79,
       "doc": " Get platform treasury balance for coin type `T`",
       "attributes": [],
       "visibility": "Public",
@@ -5431,8 +6395,8 @@
       ]
     },
     "treasury_has_balance": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 80,
+      "index": 80,
       "doc": " Whether the platform treasury has a bag slot for coin type `T`",
       "attributes": [],
       "visibility": "Public",
@@ -5468,8 +6432,8 @@
       ]
     },
     "id": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 81,
+      "index": 81,
       "doc": " Get platform ID",
       "attributes": [],
       "visibility": "Public",
@@ -5514,8 +6478,8 @@
       ]
     },
     "get_platform_by_name": {
-      "source_index": 72,
-      "index": 72,
+      "source_index": 82,
+      "index": 82,
       "doc": " Get platform by name from registry",
       "attributes": [],
       "visibility": "Public",
@@ -5573,8 +6537,8 @@
       ]
     },
     "get_platforms_by_developer": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 83,
+      "index": 83,
       "doc": " Get platforms owned by a developer",
       "attributes": [],
       "visibility": "Public",
@@ -5611,8 +6575,8 @@
       ]
     },
     "wants_dao_governance": {
-      "source_index": 74,
-      "index": 74,
+      "source_index": 84,
+      "index": 84,
       "doc": " Check if platform wants DAO governance",
       "attributes": [],
       "visibility": "Public",
@@ -5643,8 +6607,8 @@
       ]
     },
     "governance_registry_id": {
-      "source_index": 75,
-      "index": 75,
+      "source_index": 85,
+      "index": 85,
       "doc": " Get platform's governance registry ID if available",
       "attributes": [],
       "visibility": "Public",
@@ -5703,8 +6667,8 @@
       ]
     },
     "governance_parameters": {
-      "source_index": 76,
-      "index": 76,
+      "source_index": 86,
+      "index": 86,
       "doc": " Get platform's governance parameters",
       "attributes": [],
       "visibility": "Public",
@@ -5839,8 +6803,8 @@
       ]
     },
     "update_platform_governance": {
-      "source_index": 77,
-      "index": 77,
+      "source_index": 87,
+      "index": 87,
       "doc": " Update governance parameters for this platform's governance registry\n Can only be called by the platform developer",
       "attributes": [],
       "visibility": "Public",
@@ -5951,8 +6915,8 @@
       "return_": []
     },
     "withdraw_from_platform_treasury": {
-      "source_index": 78,
-      "index": 78,
+      "source_index": 88,
+      "index": 88,
       "doc": " Withdraw tokens to multiple recipients from the platform treasury.\n Callable by the platform developer or a moderator with treasury permission.",
       "attributes": [],
       "visibility": "Public",
@@ -6068,8 +7032,8 @@
       "return_": []
     },
     "share_badge_ledger": {
-      "source_index": 79,
-      "index": 79,
+      "source_index": 89,
+      "index": 89,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6113,8 +7077,8 @@
       ]
     },
     "copy_string": {
-      "source_index": 80,
-      "index": 80,
+      "source_index": 90,
+      "index": 90,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6154,8 +7118,8 @@
       ]
     },
     "compute_platform_badge_id": {
-      "source_index": 81,
-      "index": 81,
+      "source_index": 91,
+      "index": 91,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6199,8 +7163,8 @@
       ]
     },
     "expires_at_or_zero": {
-      "source_index": 82,
-      "index": 82,
+      "source_index": 92,
+      "index": 92,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6236,8 +7200,8 @@
       ]
     },
     "grant_is_active": {
-      "source_index": 83,
-      "index": 83,
+      "source_index": 93,
+      "index": 93,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6272,8 +7236,8 @@
       ]
     },
     "assert_ledger_matches": {
-      "source_index": 84,
-      "index": 84,
+      "source_index": 94,
+      "index": 94,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6320,8 +7284,8 @@
       "return_": []
     },
     "borrow_grant_mut": {
-      "source_index": 85,
-      "index": 85,
+      "source_index": 95,
+      "index": 95,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6388,8 +7352,8 @@
       ]
     },
     "borrow_grant": {
-      "source_index": 86,
-      "index": 86,
+      "source_index": 96,
+      "index": 96,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6456,8 +7420,8 @@
       ]
     },
     "badge_ledger_id": {
-      "source_index": 87,
-      "index": 87,
+      "source_index": 97,
+      "index": 97,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -6497,8 +7461,8 @@
       ]
     },
     "ledger_platform_id": {
-      "source_index": 88,
-      "index": 88,
+      "source_index": 98,
+      "index": 98,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -6529,8 +7493,8 @@
       ]
     },
     "has_active_platform_badge": {
-      "source_index": 89,
-      "index": 89,
+      "source_index": 99,
+      "index": 99,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -6601,8 +7565,8 @@
       ]
     },
     "selected_platform_badge_id": {
-      "source_index": 90,
-      "index": 90,
+      "source_index": 100,
+      "index": 100,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -6660,8 +7624,8 @@
       ]
     },
     "selected_ecosystem_badge_id": {
-      "source_index": 91,
-      "index": 91,
+      "source_index": 101,
+      "index": 101,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -6719,8 +7683,8 @@
       ]
     },
     "assign_shared_badge": {
-      "source_index": 92,
-      "index": 92,
+      "source_index": 102,
+      "index": 102,
       "doc": " Assign a wallet-keyed platform badge. No Profile required.",
       "attributes": [],
       "visibility": "Public",
@@ -6949,8 +7913,8 @@
       "return_": []
     },
     "revoke_shared_badge": {
-      "source_index": 93,
-      "index": 93,
+      "source_index": 103,
+      "index": 103,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -7100,8 +8064,8 @@
       "return_": []
     },
     "extend_shared_badge": {
-      "source_index": 94,
-      "index": 94,
+      "source_index": 104,
+      "index": 104,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -7269,8 +8233,8 @@
       "return_": []
     },
     "select_shared_badge": {
-      "source_index": 95,
-      "index": 95,
+      "source_index": 105,
+      "index": 105,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -7348,8 +8312,8 @@
       "return_": []
     },
     "clear_shared_badge_selection": {
-      "source_index": 96,
-      "index": 96,
+      "source_index": 106,
+      "index": 106,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -7414,9 +8378,9 @@
       "return_": []
     },
     "select_ecosystem_badge": {
-      "source_index": 97,
-      "index": 97,
-      "doc": null,
+      "source_index": 107,
+      "index": 107,
+      "doc": " Pick which soulbound ecosystem badge to show on this platform. Passing the owned\n `EcosystemBadge` proves the sender holds it.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -7441,96 +8405,17 @@
           }
         },
         {
-          "name": "profile",
+          "name": "badge",
           "type_": {
             "Reference": [
               false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "profile"
-                  },
-                  "name": "Profile",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "badge_id",
-          "type_": {
-            "Datatype": {
-              "module": {
-                "address": "std",
-                "name": "string"
-              },
-              "name": "String",
-              "type_arguments": []
-            }
-          }
-        },
-        {
-          "name": "clock",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "clock"
-                  },
-                  "name": "Clock",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "ctx",
-          "type_": {
-            "Reference": [
-              true,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "tx_context"
-                  },
-                  "name": "TxContext",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "return_": []
-    },
-    "clear_ecosystem_badge_selection": {
-      "source_index": 98,
-      "index": 98,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [
-        {
-          "name": "ledger",
-          "type_": {
-            "Reference": [
-              true,
               {
                 "Datatype": {
                   "module": {
                     "address": "social_contracts",
                     "name": "platform"
                   },
-                  "name": "PlatformBadgeLedger",
+                  "name": "EcosystemBadge",
                   "type_arguments": []
                 }
               }
@@ -7576,103 +8461,17 @@
       ],
       "return_": []
     },
-    "assign_badge": {
-      "source_index": 99,
-      "index": 99,
-      "doc": " Assign a badge to a profile - can only be called by platform admin/moderator\n This is the primary entry point for badge assignment",
+    "clear_ecosystem_badge_selection": {
+      "source_index": 108,
+      "index": 108,
+      "doc": null,
       "attributes": [],
       "visibility": "Public",
       "entry": false,
       "type_parameters": [],
       "parameters": [
         {
-          "name": "platform_registry",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "platform"
-                  },
-                  "name": "PlatformRegistry",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "config",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "platform"
-                  },
-                  "name": "PlatformConfig",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "platform",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "platform"
-                  },
-                  "name": "Platform",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "group",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "permissioned_group"
-                  },
-                  "name": "PermissionedGroup",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "Datatype": {
-                          "module": {
-                            "address": "social_contracts",
-                            "name": "platform"
-                          },
-                          "name": "PlatformPackage",
-                          "type_arguments": []
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "profile",
+          "name": "ledger",
           "type_": {
             "Reference": [
               true,
@@ -7680,9 +8479,9 @@
                 "Datatype": {
                   "module": {
                     "address": "social_contracts",
-                    "name": "profile"
+                    "name": "platform"
                   },
-                  "name": "Profile",
+                  "name": "PlatformBadgeLedger",
                   "type_arguments": []
                 }
               }
@@ -7690,7 +8489,125 @@
           }
         },
         {
-          "name": "badge_name",
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "share_new_ecosystem_badge_registry": {
+      "source_index": 109,
+      "index": 109,
+      "doc": " Shares the singleton registry. Called only from `bootstrap_init`; record its id\n (from `EcosystemBadgeRegistryCreatedEvent`) as `ECOSYSTEM_BADGE_REGISTRY_ID` for off-chain services.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "mint_ecosystem_badge": {
+      "source_index": 110,
+      "index": 110,
+      "doc": " Mint a soulbound badge into `recipient`'s wallet. Aborts with\n `EEcosystemBadgeAlreadyIssued` when that wallet already holds a badge with this name.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "_",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemBadgeAdminCap",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "name": "name",
           "type_": {
             "Datatype": {
               "module": {
@@ -7703,7 +8620,7 @@
           }
         },
         {
-          "name": "badge_description",
+          "name": "description",
           "type_": {
             "Datatype": {
               "module": {
@@ -7716,7 +8633,7 @@
           }
         },
         {
-          "name": "badge_media_url",
+          "name": "media_url",
           "type_": {
             "Datatype": {
               "module": {
@@ -7729,7 +8646,7 @@
           }
         },
         {
-          "name": "badge_icon_url",
+          "name": "icon_url",
           "type_": {
             "Datatype": {
               "module": {
@@ -7784,17 +8701,17 @@
       ],
       "return_": []
     },
-    "revoke_badge": {
-      "source_index": 100,
-      "index": 100,
-      "doc": " Revoke a badge from a profile - can only be called by platform admin/moderator\n This is the primary entry point for badge revocation",
+    "mint_verified_x_badge": {
+      "source_index": 111,
+      "index": 111,
+      "doc": " Mint the Verified X badge and bind `x_handle` to `recipient`. Aborts with `EXHandleTaken`\n when another wallet verified this handle, `EWalletHasXHandle` when this wallet verified a\n different handle, and `EEcosystemBadgeAlreadyIssued` when the badge already exists.",
       "attributes": [],
       "visibility": "Public",
-      "entry": false,
+      "entry": true,
       "type_parameters": [],
       "parameters": [
         {
-          "name": "platform_registry",
+          "name": "_",
           "type_": {
             "Reference": [
               false,
@@ -7802,9 +8719,9 @@
                 "Datatype": {
                   "module": {
                     "address": "social_contracts",
-                    "name": "platform"
+                    "name": "profile"
                   },
-                  "name": "PlatformRegistry",
+                  "name": "EcosystemBadgeAdminCap",
                   "type_arguments": []
                 }
               }
@@ -7812,57 +8729,7 @@
           }
         },
         {
-          "name": "platform",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "social_contracts",
-                    "name": "platform"
-                  },
-                  "name": "Platform",
-                  "type_arguments": []
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "group",
-          "type_": {
-            "Reference": [
-              false,
-              {
-                "Datatype": {
-                  "module": {
-                    "address": "myso",
-                    "name": "permissioned_group"
-                  },
-                  "name": "PermissionedGroup",
-                  "type_arguments": [
-                    {
-                      "phantom": true,
-                      "argument": {
-                        "Datatype": {
-                          "module": {
-                            "address": "social_contracts",
-                            "name": "platform"
-                          },
-                          "name": "PlatformPackage",
-                          "type_arguments": []
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "profile",
+          "name": "registry",
           "type_": {
             "Reference": [
               true,
@@ -7870,9 +8737,9 @@
                 "Datatype": {
                   "module": {
                     "address": "social_contracts",
-                    "name": "profile"
+                    "name": "platform"
                   },
-                  "name": "Profile",
+                  "name": "EcosystemBadgeRegistry",
                   "type_arguments": []
                 }
               }
@@ -7880,7 +8747,11 @@
           }
         },
         {
-          "name": "badge_id",
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "name": "x_handle",
           "type_": {
             "Datatype": {
               "module": {
@@ -7889,6 +8760,215 @@
               },
               "name": "String",
               "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "name",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "description",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "media_url",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "icon_url",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "badge_type",
+          "type_": "u8"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "mint_ecosystem_badge_internal": {
+      "source_index": 112,
+      "index": 112,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipient",
+          "type_": "address"
+        },
+        {
+          "name": "name",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "description",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "media_url",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "icon_url",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "badge_type",
+          "type_": "u8"
+        },
+        {
+          "name": "subject",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "std",
+                        "name": "string"
+                      },
+                      "name": "String",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
             }
           }
         },
@@ -7931,9 +9011,873 @@
       ],
       "return_": []
     },
+    "burn_ecosystem_badge": {
+      "source_index": 113,
+      "index": 113,
+      "doc": " The holder permanently destroys their badge. Frees the (wallet, badge_id) slot and any X\n handle binding, so it can be issued again (e.g. re-linking X).",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "badge",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "platform"
+              },
+              "name": "EcosystemBadge",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "select_ecosystem_badge_on_profile": {
+      "source_index": 114,
+      "index": 114,
+      "doc": " Display `badge` on the caller's profile. Passing the owned `EcosystemBadge` proves the\n caller holds it.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "profile",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "Profile",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "has_ecosystem_badge": {
+      "source_index": 115,
+      "index": 115,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "name": "badge_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "x_handle_of": {
+      "source_index": 116,
+      "index": 116,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "wallet",
+          "type_": "address"
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "std",
+                      "name": "string"
+                    },
+                    "name": "String",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wallet_of_x_handle": {
+      "source_index": 117,
+      "index": 117,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "x_handle",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": "address"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_id_for_name": {
+      "source_index": 118,
+      "index": 118,
+      "doc": " `ecosystem_badge_<name>` — the id stored on profiles and platform ledgers.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "name",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "std",
+                    "name": "string"
+                  },
+                  "name": "String",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_id": {
+      "source_index": 119,
+      "index": 119,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_type": {
+      "source_index": 120,
+      "index": 120,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u8"
+      ]
+    },
+    "ecosystem_badge_name": {
+      "source_index": 121,
+      "index": 121,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_description": {
+      "source_index": 122,
+      "index": 122,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_media_url": {
+      "source_index": 123,
+      "index": 123,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_icon_url": {
+      "source_index": 124,
+      "index": 124,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_subject": {
+      "source_index": 125,
+      "index": 125,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "std",
+                      "name": "string"
+                    },
+                    "name": "String",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "ecosystem_badge_issued_by": {
+      "source_index": 126,
+      "index": 126,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "address"
+      ]
+    },
+    "ecosystem_badge_issued_at": {
+      "source_index": 127,
+      "index": 127,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "badge",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadge",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "assert_ecosystem_badge_registry_version": {
+      "source_index": 128,
+      "index": 128,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "canonical_x_handle": {
+      "source_index": 129,
+      "index": 129,
+      "doc": " Lowercase, strip one leading `@`, and validate against the username charset.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "raw",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "std",
+                    "name": "string"
+                  },
+                  "name": "String",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "string"
+            },
+            "name": "String",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
+    "migrate_ecosystem_badge_registry": {
+      "source_index": 130,
+      "index": 130,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "EcosystemBadgeRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "_",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "upgrade"
+                  },
+                  "name": "UpgradeAdminCap",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "add_moderator_register": {
-      "source_index": 101,
-      "index": 101,
+      "source_index": 131,
+      "index": 131,
       "doc": " When adding a moderator to a platform, register them with the profile module",
       "attributes": [],
       "visibility": "Package",
@@ -8016,8 +9960,8 @@
       "return_": []
     },
     "remove_moderator_unregister": {
-      "source_index": 102,
-      "index": 102,
+      "source_index": 132,
+      "index": 132,
       "doc": " When removing a moderator from a platform",
       "attributes": [],
       "visibility": "Package",
@@ -8100,8 +10044,8 @@
       "return_": []
     },
     "update_platform_config": {
-      "source_index": 103,
-      "index": 103,
+      "source_index": 133,
+      "index": 133,
       "doc": " Update platform configuration (admin only)",
       "attributes": [],
       "visibility": "Public",
@@ -8204,8 +10148,8 @@
       "return_": []
     },
     "create_platform_admin_cap": {
-      "source_index": 104,
-      "index": 104,
+      "source_index": 134,
+      "index": 134,
       "doc": " Create a PlatformAdminCap for bootstrap (package visibility only)\n This function is only callable by other modules in the same package",
       "attributes": [],
       "visibility": "Package",
@@ -8245,8 +10189,8 @@
       ]
     },
     "migrate_platform": {
-      "source_index": 105,
-      "index": 105,
+      "source_index": 135,
+      "index": 135,
       "doc": " Migration function for Platform",
       "attributes": [],
       "visibility": "Public",
@@ -8311,8 +10255,8 @@
       "return_": []
     },
     "migrate_registry": {
-      "source_index": 106,
-      "index": 106,
+      "source_index": 136,
+      "index": 136,
       "doc": " Migration function for PlatformRegistry",
       "attributes": [],
       "visibility": "Public",
@@ -10747,8 +12691,48 @@
         }
       }
     },
-    "ModeratorPermissionsGrantedEvent": {
+    "PlatformDeveloperChangedEvent": {
       "index": 23,
+      "doc": " Emitted when the platform administrator changes the platform developer wallet.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "platform_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "previous_developer": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "new_developer": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "changed_by": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "changed_at": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "ModeratorPermissionsGrantedEvent": {
+      "index": 24,
       "doc": " Emitted when one or more moderator permissions are granted",
       "attributes": [],
       "abilities": [
@@ -10808,7 +12792,7 @@
       }
     },
     "ModeratorPermissionsRevokedEvent": {
-      "index": 24,
+      "index": 25,
       "doc": " Emitted when one or more moderator permissions are revoked",
       "attributes": [],
       "abilities": [
@@ -10868,7 +12852,7 @@
       }
     },
     "ModeratorRemovedEvent": {
-      "index": 25,
+      "index": 26,
       "doc": " Emitted when a member is fully removed from the moderators group",
       "attributes": [],
       "abilities": [
@@ -10912,7 +12896,7 @@
       }
     },
     "PlatformApprovalChangedEvent": {
-      "index": 26,
+      "index": 27,
       "doc": " Platform approval status changed event",
       "attributes": [],
       "abilities": [
@@ -10970,7 +12954,7 @@
       }
     },
     "PlatformDeletedEvent": {
-      "index": 27,
+      "index": 28,
       "doc": " Platform deleted event",
       "attributes": [],
       "abilities": [
@@ -11047,7 +13031,7 @@
       }
     },
     "UserJoinedPlatformEvent": {
-      "index": 28,
+      "index": 29,
       "doc": " Event emitted when a user joins a platform",
       "attributes": [],
       "abilities": [
@@ -11086,7 +13070,7 @@
       }
     },
     "UserLeftPlatformEvent": {
-      "index": 29,
+      "index": 30,
       "doc": " Event emitted when a user leaves a platform",
       "attributes": [],
       "abilities": [
@@ -11125,7 +13109,7 @@
       }
     },
     "PlatformTreasuryWithdrawalEvent": {
-      "index": 30,
+      "index": 31,
       "doc": " Event emitted when tokens are withdrawn from the platform treasury",
       "attributes": [],
       "abilities": [
@@ -11184,7 +13168,7 @@
       }
     },
     "PlatformTreasuryFundedEvent": {
-      "index": 31,
+      "index": 32,
       "doc": " Event emitted when tokens are deposited into the platform treasury",
       "attributes": [],
       "abilities": [
@@ -11231,6 +13215,582 @@
           },
           "timestamp": {
             "index": 5,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "EcosystemBadge": {
+      "index": 33,
+      "doc": " Soulbound ecosystem badge (Verified X, Early Adopter, Ambassador, ...).",
+      "attributes": [],
+      "abilities": [
+        "Key"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "UID",
+                "type_arguments": []
+              }
+            }
+          },
+          "badge_id": {
+            "index": 1,
+            "doc": " Stable identifier `ecosystem_badge_<name>` (one per wallet).",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "badge_type": {
+            "index": 2,
+            "doc": null,
+            "type_": "u8"
+          },
+          "name": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "description": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "media_url": {
+            "index": 5,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "icon_url": {
+            "index": 6,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "subject": {
+            "index": 7,
+            "doc": " What the badge attests to, e.g. the canonical X handle for Verified X.",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "issued_by": {
+            "index": 8,
+            "doc": null,
+            "type_": "address"
+          },
+          "issued_at": {
+            "index": 9,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "EcosystemBadgeIssuedKey": {
+      "index": 34,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "owner": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "badge_id": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "EcosystemBadgeRegistry": {
+      "index": 35,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Key"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "UID",
+                "type_arguments": []
+              }
+            }
+          },
+          "issued": {
+            "index": 1,
+            "doc": " (wallet, badge_id) → badge object id",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "table"
+                },
+                "name": "Table",
+                "type_arguments": [
+                  {
+                    "phantom": true,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "social_contracts",
+                          "name": "platform"
+                        },
+                        "name": "EcosystemBadgeIssuedKey",
+                        "type_arguments": []
+                      }
+                    }
+                  },
+                  {
+                    "phantom": true,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "x_handle_owner": {
+            "index": 2,
+            "doc": " canonical X handle → wallet holding the Verified X badge for it",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "table"
+                },
+                "name": "Table",
+                "type_arguments": [
+                  {
+                    "phantom": true,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  },
+                  {
+                    "phantom": true,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
+          },
+          "wallet_x_handle": {
+            "index": 3,
+            "doc": " wallet → canonical X handle it verified",
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "table"
+                },
+                "name": "Table",
+                "type_arguments": [
+                  {
+                    "phantom": true,
+                    "argument": "address"
+                  },
+                  {
+                    "phantom": true,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "version": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "EcosystemBadgeRegistryCreatedEvent": {
+      "index": 36,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "registry_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "created_by": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          }
+        }
+      }
+    },
+    "EcosystemBadgeMintedEvent": {
+      "index": 37,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "badge_object_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "owner": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "badge_id": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "name": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "description": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "media_url": {
+            "index": 5,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "icon_url": {
+            "index": 6,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "badge_type": {
+            "index": 7,
+            "doc": null,
+            "type_": "u8"
+          },
+          "subject": {
+            "index": 8,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "issued_by": {
+            "index": 9,
+            "doc": null,
+            "type_": "address"
+          },
+          "issued_at": {
+            "index": 10,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "EcosystemBadgeBurnedEvent": {
+      "index": 38,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "badge_object_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "owner": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "badge_id": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "subject": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "std",
+                          "name": "string"
+                        },
+                        "name": "String",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "burned_at": {
+            "index": 4,
             "doc": null,
             "type_": "u64"
           }

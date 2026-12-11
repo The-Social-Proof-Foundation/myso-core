@@ -4,7 +4,6 @@
 
 use fastcrypto::traits::KeyPair as _;
 use fastcrypto_pq::mldsa65::MLDSA65KeyPair;
-use shared_crypto::intent::{Intent, IntentMessage};
 use myso_core::authority_client::NetworkAuthorityClient;
 use myso_core::safe_client::SafeClient;
 use myso_keys::keystore::AccountKeystore;
@@ -14,7 +13,7 @@ use myso_swarm_config::genesis_config::AccountConfig;
 use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::address_alias::get_address_alias_state_obj_initial_shared_version;
 use myso_types::base_types::{AuthorityName, MySoAddress};
-use myso_types::crypto::{Signature, MySoKeyPair};
+use myso_types::crypto::{MySoKeyPair, Signature};
 use myso_types::effects::{TransactionEffects, TransactionEffectsAPI};
 use myso_types::messages_grpc::{
     SubmitTxRequest, SubmitTxResult, WaitForEffectsRequest, WaitForEffectsResponse,
@@ -25,6 +24,7 @@ use myso_types::transaction::{
     CallArg, ObjectArg, SharedObjectMutability, Transaction, TransactionData,
 };
 use myso_types::{MYSO_ADDRESS_ALIAS_STATE_OBJECT_ID, MYSO_FRAMEWORK_PACKAGE_ID};
+use shared_crypto::intent::{Intent, IntentMessage};
 use std::sync::Arc;
 use test_cluster::TestClusterBuilder;
 

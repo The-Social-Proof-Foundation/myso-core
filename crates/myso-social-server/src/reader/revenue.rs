@@ -364,7 +364,10 @@ pub(crate) async fn get_revenue_dashboard(
             "growth_rate": serde_json::Value::Null
         }));
         for row in &mut revenue_by_source {
-            let amount = row.get("total_revenue").and_then(|v| v.as_i64()).unwrap_or(0);
+            let amount = row
+                .get("total_revenue")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(0);
             row["percentage_of_total"] = serde_json::json!(pct(amount, total_revenue_24h));
         }
     }

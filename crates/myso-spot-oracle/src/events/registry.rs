@@ -61,6 +61,10 @@ impl EventRegistry {
         self.inner.read().map(|g| g.len()).unwrap_or(0)
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     pub fn all(&self) -> Vec<ScheduledEventRecord> {
         self.inner.read().map(|g| g.clone()).unwrap_or_default()
     }

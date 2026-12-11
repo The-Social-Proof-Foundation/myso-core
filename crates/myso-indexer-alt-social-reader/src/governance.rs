@@ -1108,7 +1108,6 @@ mod rating_and_ballot_regression_tests {
         target: &'static str,
         voter: &'static str,
         cycle_id: i64,
-        is_active_delegate: bool,
         vote_kind: i16,
         checkpoint_sequence: i64,
         transaction_index: i64,
@@ -1134,19 +1133,12 @@ mod rating_and_ballot_regression_tests {
             .map(|r| r.vote_kind)
     }
 
-    fn rating(
-        registry: &'static str,
-        cycle_id: i64,
-        is_active_delegate: bool,
-        vote_kind: i16,
-        event_index: i64,
-    ) -> Rating {
+    fn rating(registry: &'static str, cycle_id: i64, vote_kind: i16, event_index: i64) -> Rating {
         Rating {
             registry,
             target: "0xbob",
             voter: "0xalice",
             cycle_id,
-            is_active_delegate,
             vote_kind,
             checkpoint_sequence: 4,
             transaction_index: 1,
@@ -1157,20 +1149,20 @@ mod rating_and_ballot_regression_tests {
     #[test]
     fn nominee_vote_stays_current_after_election_until_flip_or_clear() {
         let mut ratings = vec![
-            rating("0xdao", 2, false, 1, 0),
-            rating("0xother", 2, false, 0, 1),
-            rating("0xdao", 1, false, 0, 2),
+            rating("0xdao", 2, 1, 0),
+            rating("0xother", 2, 0, 1),
+            rating("0xdao", 1, 0, 2),
         ];
         assert_eq!(
             current_vote_kind(&ratings, "0xdao", "0xbob", "0xalice", 2),
             Some(1)
         );
-        ratings.push(rating("0xdao", 2, true, 0, 3));
+        ratings.push(rating("0xdao", 2, 0, 3));
         assert_eq!(
             current_vote_kind(&ratings, "0xdao", "0xbob", "0xalice", 2),
             Some(0)
         );
-        ratings.push(rating("0xdao", 2, true, 2, 4));
+        ratings.push(rating("0xdao", 2, 2, 4));
         assert_eq!(
             current_vote_kind(&ratings, "0xdao", "0xbob", "0xalice", 2),
             Some(2)

@@ -177,13 +177,13 @@ impl LocalDatabase {
                 Err(HealthCheckError::NotReady) => {}
                 Err(HealthCheckError::NotRunning(status)) => {
                     // If PostgreSQL crashed, include logs in error message
-                    if let Some(p) = &self.process {
-                        if let Ok((stdout, stderr)) = p.dump_stdout_stderr() {
-                            return Err(HealthCheckError::Unknown(format!(
-                                "PostgreSQL process crashed. Exit status: {:?}\nstdout: {}\nstderr: {}",
-                                status, stdout, stderr
-                            )));
-                        }
+                    if let Some(p) = &self.process
+                        && let Ok((stdout, stderr)) = p.dump_stdout_stderr()
+                    {
+                        return Err(HealthCheckError::Unknown(format!(
+                            "PostgreSQL process crashed. Exit status: {:?}\nstdout: {}\nstderr: {}",
+                            status, stdout, stderr
+                        )));
                     }
                     return Err(HealthCheckError::NotRunning(status));
                 }
@@ -194,13 +194,13 @@ impl LocalDatabase {
         }
 
         // On timeout, include logs in error message
-        if let Some(p) = &self.process {
-            if let Ok((stdout, stderr)) = p.dump_stdout_stderr() {
-                return Err(HealthCheckError::Unknown(format!(
-                    "Timeout waiting for PostgreSQL to be ready (10s). Check logs:\nstdout: {}\nstderr: {}",
-                    stdout, stderr
-                )));
-            }
+        if let Some(p) = &self.process
+            && let Ok((stdout, stderr)) = p.dump_stdout_stderr()
+        {
+            return Err(HealthCheckError::Unknown(format!(
+                "Timeout waiting for PostgreSQL to be ready (10s). Check logs:\nstdout: {}\nstderr: {}",
+                stdout, stderr
+            )));
         }
 
         Err(HealthCheckError::Unknown(

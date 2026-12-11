@@ -137,10 +137,10 @@ fn changed_renewal_balance(
         if key.address != MYSO_SOCIAL_ADDRESS
             || key.module.as_str() != "subscription"
             || key.name.as_str() != "RenewalBalanceKey"
-            || !key
+            || key
                 .type_params
                 .first()
-                .is_some_and(|coin| coin.to_canonical_string(false) == subscription.coin_type.name)
+                .is_none_or(|coin| coin.to_canonical_string(false) != subscription.coin_type.name)
         {
             continue;
         }

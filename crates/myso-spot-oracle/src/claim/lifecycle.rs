@@ -77,7 +77,7 @@ pub fn apply_transition(
 }
 
 pub fn market_status(row: &MarketRow) -> MarketStatus {
-    MarketStatus::from_str(&row.status).unwrap_or(MarketStatus::PostCreated)
+    MarketStatus::parse(&row.status).unwrap_or(MarketStatus::PostCreated)
 }
 
 pub fn default_context_for(event: &LifecycleEvent) -> TransitionContext {

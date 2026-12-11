@@ -244,10 +244,10 @@ pub async fn batch_viewer_social_context(
         return Ok(HashMap::new());
     }
     let mut viewer_refs = vec![viewer_owner];
-    if let Some(pid) = viewer_profile_id {
-        if pid != viewer_owner {
-            viewer_refs.push(pid.as_str());
-        }
+    if let Some(pid) = viewer_profile_id
+        && pid != viewer_owner
+    {
+        viewer_refs.push(pid.as_str());
     }
     if viewer_refs.iter().all(|s| s.is_empty()) {
         return Ok(HashMap::new());
@@ -393,10 +393,9 @@ pub(crate) async fn get_followers(
                 search_suffix
             )
         } else {
-            format!(
-                r#"SELECT COUNT(*)::bigint AS cnt FROM social_graph_relationships sgr
+            r#"SELECT COUNT(*)::bigint AS cnt FROM social_graph_relationships sgr
                 WHERE (sgr.following_address = $1 OR sgr.following_address = $2)"#
-            )
+                .to_string()
         };
         (data_sql, count_sql)
     } else {

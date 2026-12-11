@@ -444,10 +444,7 @@ fn process_mydata_config_updated_event(
         .get("non_platform_platform_to_treasury_bps")
         .map(json_to_i64)
         .unwrap_or(10_000);
-    let version = data
-        .get("version")
-        .and_then(|v| json_opt_i64(v))
-        .unwrap_or(0);
+    let version = data.get("version").and_then(json_opt_i64).unwrap_or(0);
     let updated_at = json_to_i64(data.get("timestamp")?);
 
     let config = NewMyDataConfig {

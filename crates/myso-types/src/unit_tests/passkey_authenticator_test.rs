@@ -414,3 +414,49 @@ async fn test_real_passkey_output() {
     );
     assert!(res.is_ok());
 }
+
+/// A real passkey signature verifies while `require_pq_authorization` is off and is refused,
+/// by both enforcement layers, once it is on.
+#[tokio::test]
+async fn test_passkey_refused_when_pq_authorization_required() {
+    use crate::transaction::{SenderSignedData, TxValidityCheckContext};
+    use myso_protocol_config::ProtocolConfig;
+
+    let origin = Url::parse("https://www.mysocial.network").unwrap();
+    let request = make_credential_creation_option(&origin);
+    let response = create_credential_and_sign_test_tx(&origin, request).await;
+    let sig = GenericSignature::PasskeyAuthenticator(
+        PasskeyAuthenticator::new_for_testing(
+            response.authenticator_data,
+            response.client_data_json,
+            Signature::from_bytes(&response.user_sig_bytes).unwrap(),
+        )
+        .unwrap(),
+    );
+    let verify = |require_pq: bool| {
+        sig.verify_authenticator(
+            &response.intent_msg,
+            response.sender,
+            0,
+            &VerifyParams::default().with_require_pq_authorization(require_pq),
+            Arc::new(VerifiedDigestCache::new_empty()),
+        )
+    };
+    let validity = |require_pq: bool| {
+        let mut config = ProtocolConfig::get_for_max_version_UNSAFE();
+        config.set_mldsa65_auth_for_testing(true);
+        config.set_require_pq_authorization_for_testing(require_pq);
+        SenderSignedData::new(response.intent_msg.value.clone(), vec![sig.clone()])
+            .validity_check(&TxValidityCheckContext::from_cfg_for_testing(&config))
+    };
+
+    assert!(verify(false).is_ok());
+    assert!(validity(false).is_ok());
+    for err in [verify(true).unwrap_err(), validity(true).unwrap_err()] {
+        assert!(
+            err.to_string()
+                .contains("passkey signatures cannot authorize transactions on this network"),
+            "{err}"
+        );
+    }
+}

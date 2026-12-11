@@ -225,8 +225,8 @@ fn parse_relative_duration(lower: &str, now: DateTime<Utc>) -> Option<DateTime<U
         ("days", 86400),
         ("day", 86400),
     ] {
-        let needle = format!("in ");
-        if let Some(idx) = lower.find(&needle) {
+        let needle = "in ";
+        if let Some(idx) = lower.find(needle) {
             let rest = &lower[idx + needle.len()..];
             let num_str: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
             if num_str.is_empty() {

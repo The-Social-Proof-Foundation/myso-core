@@ -142,7 +142,7 @@ fn resolve_context_deadline_from_event(
             inferred_at: Utc::now(),
         },
         matched_event: Some(ev.clone()),
-        event_category: Some(EventCategory::from_str(&ev.category)),
+        event_category: Some(EventCategory::parse(&ev.category)),
     })
 }
 
@@ -189,15 +189,7 @@ fn slugify_ref(name: &str) -> String {
     name.trim()
         .to_lowercase()
         .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c
-            } else if c.is_whitespace() || c == '-' || c == '.' {
-                '_'
-            } else {
-                '_'
-            }
-        })
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect::<String>()
         .split('_')
         .filter(|s| !s.is_empty())

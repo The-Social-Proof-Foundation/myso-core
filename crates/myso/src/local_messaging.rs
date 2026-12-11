@@ -61,8 +61,8 @@ pub async fn spawn_messaging_relayer(
             )
         })?;
 
-    let groups_package_id = myso_types::base_types::ObjectID::from(MYSO_FRAMEWORK_PACKAGE_ID);
-    let messaging_package_id = myso_types::base_types::ObjectID::from(MYSO_MESSAGING_PACKAGE_ID);
+    let groups_package_id = MYSO_FRAMEWORK_PACKAGE_ID;
+    let messaging_package_id = MYSO_MESSAGING_PACKAGE_ID;
 
     let mut envs = vec![
         ("PORT", listen.port().to_string()),

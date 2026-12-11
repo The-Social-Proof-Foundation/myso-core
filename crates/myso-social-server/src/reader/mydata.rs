@@ -82,7 +82,10 @@ pub(crate) async fn list_mydata(
 }
 
 /// Counts and volume for the MyData explore page.
-pub(crate) async fn get_mydata_overview(db: &Db, now_ms: i64) -> Result<MyDataOverview, SocialError> {
+pub(crate) async fn get_mydata_overview(
+    db: &Db,
+    now_ms: i64,
+) -> Result<MyDataOverview, SocialError> {
     let mut conn = db.connect().await?;
     let overview = diesel::sql_query(
         "SELECT

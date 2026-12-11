@@ -108,10 +108,10 @@ pub struct SptTransactionsWithViewer {
 
 fn viewer_ref_strings(viewer_owner: &str, viewer_profile_id: &Option<String>) -> Vec<String> {
     let mut viewer_refs = vec![viewer_owner.to_string()];
-    if let Some(pid) = viewer_profile_id {
-        if pid != viewer_owner {
-            viewer_refs.push(pid.clone());
-        }
+    if let Some(pid) = viewer_profile_id
+        && pid != viewer_owner
+    {
+        viewer_refs.push(pid.clone());
     }
     viewer_refs
 }

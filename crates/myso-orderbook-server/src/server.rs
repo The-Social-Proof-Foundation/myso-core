@@ -1280,7 +1280,7 @@ async fn trades(
     // Conversion factors for decimals
     let base_factor = 10u64.pow(base_decimals as u32);
     let quote_factor = 10u64.pow(quote_decimals as u32);
-    let myso_factor = 10u64.pow(6 as u32);
+    let myso_factor = 10u64.pow(6);
     let price_factor = 10u64.pow((9 - base_decimals + quote_decimals) as u32);
 
     // Map trades to JSON format
@@ -1409,6 +1409,16 @@ fn calculate_trade_id(maker_id: &str, taker_id: &str) -> Result<u128, OrderbookE
     Ok(maker_id + taker_id)
 }
 
+/// (symbol, name, ucid, package_address_url, package_id, asset_type)
+type AssetRow = (
+    String,
+    String,
+    Option<i32>,
+    Option<String>,
+    Option<String>,
+    String,
+);
+
 pub async fn assets(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<HashMap<String, HashMap<String, Value>>>, OrderbookError> {
@@ -1420,14 +1430,7 @@ pub async fn assets(
         schema::assets::package_id,
         schema::assets::asset_type,
     ));
-    let assets: Vec<(
-        String,
-        String,
-        Option<i32>,
-        Option<String>,
-        Option<String>,
-        String,
-    )> = state
+    let assets: Vec<AssetRow> = state
         .reader
         .results(query)
         .await

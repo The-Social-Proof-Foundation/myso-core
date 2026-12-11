@@ -280,7 +280,7 @@
         "u64"
       ]
     },
-    "phase_out_epochs": {
+    "default_maker_rebate_share": {
       "source_index": 21,
       "index": 21,
       "doc": null,
@@ -293,7 +293,7 @@
         "u64"
       ]
     },
-    "default_stake_required": {
+    "min_maker_rebate_share": {
       "source_index": 22,
       "index": 22,
       "doc": null,
@@ -306,7 +306,7 @@
         "u64"
       ]
     },
-    "half": {
+    "max_maker_rebate_share": {
       "source_index": 23,
       "index": 23,
       "doc": null,
@@ -319,9 +319,22 @@
         "u64"
       ]
     },
-    "fee_is_myso": {
+    "half": {
       "source_index": 24,
       "index": 24,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u64"
+      ]
+    },
+    "fee_is_myso": {
+      "source_index": 25,
+      "index": 25,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -332,20 +345,7 @@
         "bool"
       ]
     },
-    "myso_unit": {
-      "source_index": 25,
-      "index": 25,
-      "doc": null,
-      "attributes": [],
-      "visibility": "Public",
-      "entry": false,
-      "type_parameters": [],
-      "parameters": [],
-      "return_": [
-        "u64"
-      ]
-    },
-    "max_fills": {
+    "fee_asset_myso": {
       "source_index": 26,
       "index": 26,
       "doc": null,
@@ -355,10 +355,10 @@
       "type_parameters": [],
       "parameters": [],
       "return_": [
-        "u64"
+        "u8"
       ]
     },
-    "max_open_orders": {
+    "fee_asset_base": {
       "source_index": 27,
       "index": 27,
       "doc": null,
@@ -368,10 +368,10 @@
       "type_parameters": [],
       "parameters": [],
       "return_": [
-        "u64"
+        "u8"
       ]
     },
-    "max_slice_size": {
+    "fee_asset_quote": {
       "source_index": 28,
       "index": 28,
       "doc": null,
@@ -381,23 +381,32 @@
       "type_parameters": [],
       "parameters": [],
       "return_": [
-        "u64"
+        "u8"
       ]
     },
-    "max_fan_out": {
+    "fee_asset": {
       "source_index": 29,
       "index": 29,
-      "doc": null,
+      "doc": " `0` native MYSO, `1` base, `2` quote. `receives_base` is true when this order is a bid.",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
       "type_parameters": [],
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
+        },
+        {
+          "name": "receives_base",
+          "type_": "bool"
+        }
+      ],
       "return_": [
-        "u64"
+        "u8"
       ]
     },
-    "fee_penalty_multiplier": {
+    "myso_unit": {
       "source_index": 30,
       "index": 30,
       "doc": null,
@@ -410,7 +419,7 @@
         "u64"
       ]
     },
-    "default_ewma_alpha": {
+    "max_fills": {
       "source_index": 31,
       "index": 31,
       "doc": null,
@@ -423,7 +432,7 @@
         "u64"
       ]
     },
-    "default_z_score_threshold": {
+    "max_open_orders": {
       "source_index": 32,
       "index": 32,
       "doc": null,
@@ -436,7 +445,7 @@
         "u64"
       ]
     },
-    "default_additional_taker_fee": {
+    "max_slice_size": {
       "source_index": 33,
       "index": 33,
       "doc": null,
@@ -449,7 +458,7 @@
         "u64"
       ]
     },
-    "max_ewma_alpha": {
+    "max_fan_out": {
       "source_index": 34,
       "index": 34,
       "doc": null,
@@ -462,7 +471,7 @@
         "u64"
       ]
     },
-    "max_z_score_threshold": {
+    "fee_penalty_multiplier": {
       "source_index": 35,
       "index": 35,
       "doc": null,
@@ -475,7 +484,7 @@
         "u64"
       ]
     },
-    "max_additional_taker_fee": {
+    "default_ewma_alpha": {
       "source_index": 36,
       "index": 36,
       "doc": null,
@@ -488,7 +497,7 @@
         "u64"
       ]
     },
-    "ewma_df_key": {
+    "default_z_score_threshold": {
       "source_index": 37,
       "index": 37,
       "doc": null,
@@ -498,12 +507,10 @@
       "type_parameters": [],
       "parameters": [],
       "return_": [
-        {
-          "vector": "u8"
-        }
+        "u64"
       ]
     },
-    "referral_max_multiplier": {
+    "default_additional_taker_fee": {
       "source_index": 38,
       "index": 38,
       "doc": null,
@@ -516,7 +523,7 @@
         "u64"
       ]
     },
-    "referral_multiplier": {
+    "max_ewma_alpha": {
       "source_index": 39,
       "index": 39,
       "doc": null,
@@ -529,7 +536,7 @@
         "u64"
       ]
     },
-    "max_balance_managers": {
+    "max_z_score_threshold": {
       "source_index": 40,
       "index": 40,
       "doc": null,
@@ -542,15 +549,24 @@
         "u64"
       ]
     },
-    "referral_df_key": {
+    "max_additional_taker_fee": {
       "source_index": 41,
       "index": 41,
       "doc": null,
-      "attributes": [
-        {
-          "Name": "deprecated"
-        }
-      ],
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u64"
+      ]
+    },
+    "ewma_df_key": {
+      "source_index": 42,
+      "index": 42,
+      "doc": null,
+      "attributes": [],
       "visibility": "Public",
       "entry": false,
       "type_parameters": [],
@@ -559,6 +575,19 @@
         {
           "vector": "u8"
         }
+      ]
+    },
+    "max_balance_managers": {
+      "source_index": 43,
+      "index": 43,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [],
+      "return_": [
+        "u64"
       ]
     }
   },

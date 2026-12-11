@@ -86,7 +86,7 @@ pub fn resolve_context_deadline(
     }
 
     if let Some(ev) = registry.match_event(content) {
-        let event_cat = EventCategory::from_str(&ev.category);
+        let event_cat = EventCategory::parse(&ev.category);
         return Some(DeadlineResolution {
             deadline: event_deadline(&ev),
             provenance: DeadlineProvenance {

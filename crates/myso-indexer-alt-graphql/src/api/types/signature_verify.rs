@@ -97,8 +97,8 @@ pub(crate) async fn verify_signature(
 ) -> Result<SignatureVerifyResult, RpcError<Error>> {
     let config: &ZkLoginConfig = ctx.data()?;
 
-    let sig =
-        GenericSignature::from_bytes(&signature).map_err(|_| bad_user_input(Error::BadSignature))?;
+    let sig = GenericSignature::from_bytes(&signature)
+        .map_err(|_| bad_user_input(Error::BadSignature))?;
 
     let needs_zklogin = match (&sig, accept) {
         (GenericSignature::ZkLoginAuthenticator(_), _) => true,
@@ -106,7 +106,9 @@ pub(crate) async fn verify_signature(
         (GenericSignature::Signature(_), Accept::Any) => false,
         (GenericSignature::MultiSig(m), Accept::Any) => {
             if m.has_passkey_sigs() {
-                return Err(bad_user_input(Error::Unsupported("multisig passkey member")));
+                return Err(bad_user_input(Error::Unsupported(
+                    "multisig passkey member",
+                )));
             }
             m.get_pk()
                 .pubkeys()

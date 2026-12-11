@@ -226,10 +226,10 @@ pub async fn ensure_database(base_url: &Url, db_name: &str) -> anyhow::Result<Ur
     let mut conn = db.connect().await?;
     let quoted = format!("\"{}\"", db_name.replace('\\', "\\\\").replace('"', "\\\""));
     let sql = format!("CREATE DATABASE {quoted}");
-    if let Err(e) = diesel::sql_query(&sql).execute(&mut conn).await {
-        if !e.to_string().contains("already exists") {
-            return Err(e.into());
-        }
+    if let Err(e) = diesel::sql_query(&sql).execute(&mut conn).await
+        && !e.to_string().contains("already exists")
+    {
+        return Err(e.into());
     }
     let mut result = base_url.clone();
     result.set_path(&format!("/{db_name}"));

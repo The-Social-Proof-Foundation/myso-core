@@ -3091,9 +3091,85 @@
       ],
       "return_": []
     },
-    "share_post": {
+    "append_media_asset_ids": {
       "source_index": 60,
       "index": 60,
+      "doc": " Appends oracle-resolved asset IDs after the existing ones (never removes or reorders).\n IDs already on the post are skipped. Returns the IDs actually appended.",
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "post",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "post"
+                  },
+                  "name": "Post",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        }
+      ]
+    },
+    "share_post": {
+      "source_index": 61,
+      "index": 61,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -3119,8 +3195,8 @@
       ]
     },
     "assert_post_access_mydata_binding": {
-      "source_index": 61,
-      "index": 61,
+      "source_index": 62,
+      "index": 62,
       "doc": " Validates registry ownership when a MyData listing is linked on `access`.",
       "attributes": [],
       "visibility": "Private",
@@ -3171,8 +3247,8 @@
       "return_": []
     },
     "assert_post_access_mydata_object_binding": {
-      "source_index": 62,
-      "index": 62,
+      "source_index": 63,
+      "index": 63,
       "doc": " Cross-layer MyData access binding when the listing object is supplied in the PTB.",
       "attributes": [],
       "visibility": "Private",
@@ -3219,8 +3295,8 @@
       "return_": []
     },
     "linked_mydata_from_access": {
-      "source_index": 63,
-      "index": 63,
+      "source_index": 64,
+      "index": 64,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3274,8 +3350,8 @@
       ]
     },
     "assert_profile_subscription_access_service": {
-      "source_index": 64,
-      "index": 64,
+      "source_index": 65,
+      "index": 65,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -3326,8 +3402,8 @@
       "return_": []
     },
     "create_post_entry_body": {
-      "source_index": 65,
-      "index": 65,
+      "source_index": 66,
+      "index": 66,
       "doc": " Create a new post with interaction permissions.",
       "attributes": [],
       "visibility": "Private",
@@ -3761,8 +3837,8 @@
       "return_": []
     },
     "create_post_object_for_spt": {
-      "source_index": 66,
-      "index": 66,
+      "source_index": 67,
+      "index": 67,
       "doc": " Build an unsared standard post with `enable_spt = true` for SPT create-with-reservation.\n Caller bootstraps the reservation pool, sets `spt_id`, then `share_and_emit_spt_post`.",
       "attributes": [],
       "visibility": "Package",
@@ -4171,8 +4247,8 @@
       ]
     },
     "share_and_emit_spt_post": {
-      "source_index": 67,
-      "index": 67,
+      "source_index": 68,
+      "index": 68,
       "doc": " Set reservation-pool `spt_id`, share the post, and emit `PostCreatedEvent` with SPT fields filled.",
       "attributes": [],
       "visibility": "Package",
@@ -4220,8 +4296,8 @@
       ]
     },
     "create_post": {
-      "source_index": 68,
-      "index": 68,
+      "source_index": 69,
+      "index": 69,
       "doc": " Create a new post; caller supplies access via kind + optional service/mydata ids.",
       "attributes": [],
       "visibility": "Public",
@@ -4718,8 +4794,8 @@
       "return_": []
     },
     "validate_post_mydata_binding": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 70,
+      "index": 70,
       "doc": " Optional object binding for [`create_post`] when a linked MyData listing is in the PTB.",
       "attributes": [],
       "visibility": "Public",
@@ -4824,8 +4900,8 @@
       "return_": []
     },
     "create_public_post": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 71,
+      "index": 71,
       "doc": " Create a public post (no subscription or marketplace gate).",
       "attributes": [],
       "visibility": "Public",
@@ -5246,8 +5322,8 @@
       "return_": []
     },
     "create_profile_subscription_post": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 72,
+      "index": 72,
       "doc": " Create a profile-subscription-gated post (optional linked MyData for encrypted body).",
       "attributes": [],
       "visibility": "Public",
@@ -5731,8 +5807,8 @@
       "return_": []
     },
     "create_profile_subscription_post_with_mydata": {
-      "source_index": 72,
-      "index": 72,
+      "source_index": 73,
+      "index": 73,
       "doc": " Profile-subscription post with linked MyData object binding in the same PTB.",
       "attributes": [],
       "visibility": "Public",
@@ -6207,8 +6283,8 @@
       "return_": []
     },
     "create_marketplace_one_time_post": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 74,
+      "index": 74,
       "doc": " Create a marketplace one-time purchase gated post (requires linked MyData listing).",
       "attributes": [],
       "visibility": "Public",
@@ -6646,9 +6722,271 @@
       ],
       "return_": []
     },
+    "purchase_post_access_bounded_with_platform": {
+      "source_index": 75,
+      "index": 75,
+      "doc": " Purchase the exact one-time MyData record bound to this gated post.\n The current post object is checked in Move before the bounded MyData\n entry executes, so an off-chain lookup cannot redirect the purchase.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target_post",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "post"
+                  },
+                  "name": "Post",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "mydata_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "listing",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "target_platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "payment",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "coin"
+                  },
+                  "name": "Coin",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "myso",
+                            "name": "myso"
+                          },
+                          "name": "MYSO",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "expected_seller",
+          "type_": "address"
+        },
+        {
+          "name": "expected_price",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_data_digest",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_listing_platform",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "create_comment": {
-      "source_index": 74,
-      "index": 74,
+      "source_index": 76,
+      "index": 76,
       "doc": " Create a comment on a post or a reply to another comment\n Returns the ID of the created comment",
       "attributes": [],
       "visibility": "Public",
@@ -6948,8 +7286,8 @@
       ]
     },
     "create_repost": {
-      "source_index": 75,
-      "index": 75,
+      "source_index": 77,
+      "index": 77,
       "doc": " Create a repost or quote repost depending on provided parameters\n If content is provided, it's treated as a quote repost\n If content is empty/none, it's treated as a standard repost",
       "attributes": [],
       "visibility": "Public",
@@ -7384,8 +7722,8 @@
       "return_": []
     },
     "delete_post": {
-      "source_index": 76,
-      "index": 76,
+      "source_index": 78,
+      "index": 78,
       "doc": " Delete a post owned by the caller",
       "attributes": [],
       "visibility": "Public",
@@ -7445,8 +7783,8 @@
       "return_": []
     },
     "delete_comment": {
-      "source_index": 77,
-      "index": 77,
+      "source_index": 79,
+      "index": 79,
       "doc": " Delete a comment owned by the caller",
       "attributes": [],
       "visibility": "Public",
@@ -7524,8 +7862,8 @@
       "return_": []
     },
     "react_to_post": {
-      "source_index": 78,
-      "index": 78,
+      "source_index": 80,
+      "index": 80,
       "doc": " React to a post with a specific reaction (emoji or text)\n If the user already has the exact same reaction, it will be removed (toggle behavior)",
       "attributes": [],
       "visibility": "Public",
@@ -7729,8 +8067,8 @@
       "return_": []
     },
     "tip_post": {
-      "source_index": 79,
-      "index": 79,
+      "source_index": 81,
+      "index": 81,
       "doc": " Tip a post creator with coin type `T`. When manifest entries use escrow payout mode for this\n `amount`, `beneficiary_vault` must match the beneficiary's shared vault.",
       "attributes": [],
       "visibility": "Public",
@@ -7869,8 +8207,8 @@
       "return_": []
     },
     "tip_post_simple": {
-      "source_index": 80,
-      "index": 80,
+      "source_index": 82,
+      "index": 82,
       "doc": " Like [`tip_post`] but without a `PoCBeneficiaryVault` argument. Only for posts where\n [`tip_post_requires_beneficiary_vault_for_amount`] is false for this `amount`.\n If an escrow deposit is required, aborts with [`ETipPostRequiresBeneficiaryVault`].",
       "attributes": [],
       "visibility": "Public",
@@ -7969,8 +8307,8 @@
       "return_": []
     },
     "apply_revenue_manifest_coin": {
-      "source_index": 81,
-      "index": 81,
+      "source_index": 83,
+      "index": 83,
       "doc": " Manifest-based revenue split for tips and fees on the creator-attributable pool.",
       "attributes": [],
       "visibility": "Private",
@@ -8109,8 +8447,8 @@
       ]
     },
     "apply_revenue_manifest_coin_without_beneficiary_vault": {
-      "source_index": 82,
-      "index": 82,
+      "source_index": 84,
+      "index": 84,
       "doc": " Same as [`apply_revenue_manifest_coin`] for tip paths that never deposit into escrow for this `amount`.",
       "attributes": [],
       "visibility": "Private",
@@ -8209,8 +8547,8 @@
       ]
     },
     "embedded_bindings": {
-      "source_index": 83,
-      "index": 83,
+      "source_index": 85,
+      "index": 85,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8252,8 +8590,8 @@
       ]
     },
     "usage_decisions": {
-      "source_index": 84,
-      "index": 84,
+      "source_index": 86,
+      "index": 86,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8295,8 +8633,8 @@
       ]
     },
     "usage_denials": {
-      "source_index": 85,
-      "index": 85,
+      "source_index": 87,
+      "index": 87,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8338,8 +8676,8 @@
       ]
     },
     "set_embedded_bindings": {
-      "source_index": 86,
-      "index": 86,
+      "source_index": 88,
+      "index": 88,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8383,8 +8721,8 @@
       "return_": []
     },
     "set_usage_decisions": {
-      "source_index": 87,
-      "index": 87,
+      "source_index": 89,
+      "index": 89,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8428,8 +8766,8 @@
       "return_": []
     },
     "set_usage_denials": {
-      "source_index": 88,
-      "index": 88,
+      "source_index": 90,
+      "index": 90,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8473,8 +8811,8 @@
       "return_": []
     },
     "find_binding_index": {
-      "source_index": 89,
-      "index": 89,
+      "source_index": 91,
+      "index": 91,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8525,8 +8863,8 @@
       ]
     },
     "borrow_binding": {
-      "source_index": 90,
-      "index": 90,
+      "source_index": 92,
+      "index": 92,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8577,8 +8915,8 @@
       ]
     },
     "upsert_binding": {
-      "source_index": 91,
-      "index": 91,
+      "source_index": 93,
+      "index": 93,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8622,8 +8960,8 @@
       "return_": []
     },
     "upsert_decision": {
-      "source_index": 92,
-      "index": 92,
+      "source_index": 94,
+      "index": 94,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8667,8 +9005,8 @@
       "return_": []
     },
     "upsert_denial": {
-      "source_index": 93,
-      "index": 93,
+      "source_index": 95,
+      "index": 95,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8712,8 +9050,8 @@
       "return_": []
     },
     "remove_denial": {
-      "source_index": 94,
-      "index": 94,
+      "source_index": 96,
+      "index": 96,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8752,8 +9090,8 @@
       "return_": []
     },
     "apply_denials_to_snapshot": {
-      "source_index": 95,
-      "index": 95,
+      "source_index": 97,
+      "index": 97,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8794,8 +9132,8 @@
       ]
     },
     "evaluate_binding_policy": {
-      "source_index": 96,
-      "index": 96,
+      "source_index": 98,
+      "index": 98,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8850,8 +9188,8 @@
       ]
     },
     "refresh_composition_status_from_decisions": {
-      "source_index": 97,
-      "index": 97,
+      "source_index": 99,
+      "index": 99,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8880,8 +9218,8 @@
       "return_": []
     },
     "validate_binding": {
-      "source_index": 98,
-      "index": 98,
+      "source_index": 100,
+      "index": 100,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8910,8 +9248,8 @@
       "return_": []
     },
     "write_usage_decision_for_binding": {
-      "source_index": 99,
-      "index": 99,
+      "source_index": 101,
+      "index": 101,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8995,8 +9333,8 @@
       ]
     },
     "record_embedded_bindings": {
-      "source_index": 100,
-      "index": 100,
+      "source_index": 102,
+      "index": 102,
       "doc": " Oracle records embedded asset bindings detected during composition analysis.",
       "attributes": [],
       "visibility": "Public",
@@ -9079,9 +9417,140 @@
       ],
       "return_": []
     },
+    "record_embedded_bindings_from_parts": {
+      "source_index": 103,
+      "index": 103,
+      "doc": " `record_embedded_bindings` with each binding field as its own list.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "oracle",
+          "type_": "address"
+        },
+        {
+          "name": "post",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "post"
+                  },
+                  "name": "Post",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "binding_ids",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "source_asset_ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "usage_classes",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "stems",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "media_components",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "evidence_commitments",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "vector": "u8"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "refresh_post_asset_usage_decision": {
-      "source_index": 101,
-      "index": 101,
+      "source_index": 104,
+      "index": 104,
       "doc": " Oracle refreshes a usage decision snapshot for one binding (requires live `MediaAsset`).",
       "attributes": [],
       "visibility": "Public",
@@ -9172,8 +9641,8 @@
       "return_": []
     },
     "submit_candidate_revenue_manifest": {
-      "source_index": 102,
-      "index": 102,
+      "source_index": 105,
+      "index": 105,
       "doc": " Oracle submits a candidate revenue manifest for indexer materialization.",
       "attributes": [],
       "visibility": "Public",
@@ -9258,9 +9727,130 @@
       ],
       "return_": []
     },
+    "submit_candidate_revenue_manifest_from_parts": {
+      "source_index": 106,
+      "index": 106,
+      "doc": " `submit_candidate_revenue_manifest` with manifest entries as parallel primitive vectors.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "oracle",
+          "type_": "address"
+        },
+        {
+          "name": "post",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "post"
+                  },
+                  "name": "Post",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "beneficiaries",
+          "type_": {
+            "vector": "address"
+          }
+        },
+        {
+          "name": "share_bps",
+          "type_": {
+            "vector": "u64"
+          }
+        },
+        {
+          "name": "source_asset_ids",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "payout_modes",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "manifest_version",
+          "type_": "u64"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "deny_container_usage": {
-      "source_index": 103,
-      "index": 103,
+      "source_index": 107,
+      "index": 107,
       "doc": " Rights holder denies container-scoped usage on this post for one binding.",
       "attributes": [],
       "visibility": "Public",
@@ -9351,8 +9941,8 @@
       "return_": []
     },
     "lift_container_usage_denial": {
-      "source_index": 104,
-      "index": 104,
+      "source_index": 108,
+      "index": 108,
       "doc": " Rights holder lifts a container-scoped denial for one binding and scope.",
       "attributes": [],
       "visibility": "Public",
@@ -9443,8 +10033,8 @@
       "return_": []
     },
     "set_composition_result": {
-      "source_index": 105,
-      "index": 105,
+      "source_index": 109,
+      "index": 109,
       "doc": " Internal function to store composition analysis + optional revenue manifest (oracle-only).",
       "attributes": [],
       "visibility": "Package",
@@ -9534,8 +10124,8 @@
       "return_": []
     },
     "clear_composition_data": {
-      "source_index": 106,
-      "index": 106,
+      "source_index": 110,
+      "index": 110,
       "doc": " Clears composition routing data on the post after dispute resolution (vault balances are unaffected).",
       "attributes": [],
       "visibility": "Package",
@@ -9564,8 +10154,8 @@
       "return_": []
     },
     "clear_poc_data": {
-      "source_index": 107,
-      "index": 107,
+      "source_index": 111,
+      "index": 111,
       "doc": " Legacy alias for dispute paths during migration.",
       "attributes": [],
       "visibility": "Package",
@@ -9594,8 +10184,8 @@
       "return_": []
     },
     "increment_composition_disputes_submitted": {
-      "source_index": 108,
-      "index": 108,
+      "source_index": 112,
+      "index": 112,
       "doc": " Increment after each successful composition dispute submission.",
       "attributes": [],
       "visibility": "Package",
@@ -9627,9 +10217,101 @@
       ],
       "return_": []
     },
+    "open_composition_disputes": {
+      "source_index": 113,
+      "index": 113,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "post",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "post"
+                  },
+                  "name": "Post",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "mark_composition_dispute_opened": {
+      "source_index": 114,
+      "index": 114,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "post",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "post"
+                  },
+                  "name": "Post",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "mark_composition_dispute_closed": {
+      "source_index": 115,
+      "index": 115,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Package",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "post",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "post"
+                  },
+                  "name": "Post",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "increment_poc_disputes_submitted": {
-      "source_index": 109,
-      "index": 109,
+      "source_index": 116,
+      "index": 116,
       "doc": " Legacy alias for dispute paths during migration.",
       "attributes": [],
       "visibility": "Package",
@@ -9662,8 +10344,8 @@
       "return_": []
     },
     "deposit_coin_to_beneficiary_vault": {
-      "source_index": 110,
-      "index": 110,
+      "source_index": 117,
+      "index": 117,
       "doc": " Deposit manifest-routed fees into the beneficiary vault when the post uses escrow payout mode.",
       "attributes": [],
       "visibility": "Package",
@@ -9775,8 +10457,8 @@
       "return_": []
     },
     "tip_repost": {
-      "source_index": 111,
-      "index": 111,
+      "source_index": 118,
+      "index": 118,
       "doc": " Tip a repost or quote repost; splits per `PostConfig` between repost owner and original author.\n Pass the shared `PoCBeneficiaryVault` for each post when manifest entries use escrow payout mode.",
       "attributes": [],
       "visibility": "Public",
@@ -9951,9 +10633,9 @@
       "return_": []
     },
     "tip_comment": {
-      "source_index": 112,
-      "index": 112,
-      "doc": " Tip a comment; split per `PostConfig` with manifest-based routing on the post owner's share.",
+      "source_index": 119,
+      "index": 119,
+      "doc": " Tip a comment; split per `PostConfig` with manifest-based routing on the post owner's share.\n When the commenter owns the post, the full tip goes to the commenter (no post-owner split).",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -10127,9 +10809,9 @@
       "return_": []
     },
     "tip_comment_simple": {
-      "source_index": 113,
-      "index": 113,
-      "doc": " Like [`tip_comment`] but without a `PoCBeneficiaryVault` / Clock / min vault deposit.\n Only for posts where [`tip_post_requires_beneficiary_vault_for_amount`] is false for the\n **post-owner slice** of this tip. If an escrow deposit is required, aborts with\n [`ETipPostRequiresBeneficiaryVault`].",
+      "source_index": 120,
+      "index": 120,
+      "doc": " Like [`tip_comment`] but without a `PoCBeneficiaryVault` / Clock / min vault deposit.\n When the commenter owns the post, the full tip goes to the commenter (no post-owner split\n and no vault check). Otherwise only for posts where\n [`tip_post_requires_beneficiary_vault_for_amount`] is false for the **post-owner slice** of\n this tip. If an escrow deposit is required, aborts with [`ETipPostRequiresBeneficiaryVault`].",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -10263,8 +10945,8 @@
       "return_": []
     },
     "transfer_post_ownership": {
-      "source_index": 114,
-      "index": 114,
+      "source_index": 121,
+      "index": 121,
       "doc": " Transfer post ownership to another user (by post owner)",
       "attributes": [],
       "visibility": "Public",
@@ -10333,8 +11015,8 @@
       "return_": []
     },
     "admin_transfer_post_ownership": {
-      "source_index": 115,
-      "index": 115,
+      "source_index": 122,
+      "index": 122,
       "doc": " Admin function to transfer post ownership (requires PostAdminCap)",
       "attributes": [],
       "visibility": "Public",
@@ -10421,8 +11103,8 @@
       "return_": []
     },
     "moderate_post": {
-      "source_index": 116,
-      "index": 116,
+      "source_index": 123,
+      "index": 123,
       "doc": " Moderate a post (remove/restore from platform)",
       "attributes": [],
       "visibility": "Public",
@@ -10541,8 +11223,8 @@
       "return_": []
     },
     "moderate_comment": {
-      "source_index": 117,
-      "index": 117,
+      "source_index": 124,
+      "index": 124,
       "doc": " Moderate a comment (remove/restore from platform)",
       "attributes": [],
       "visibility": "Public",
@@ -10661,8 +11343,8 @@
       "return_": []
     },
     "update_post": {
-      "source_index": 118,
-      "index": 118,
+      "source_index": 125,
+      "index": 125,
       "doc": " Update an existing post",
       "attributes": [],
       "visibility": "Public",
@@ -10834,8 +11516,8 @@
       "return_": []
     },
     "update_comment": {
-      "source_index": 119,
-      "index": 119,
+      "source_index": 126,
+      "index": 126,
       "doc": " Update an existing comment",
       "attributes": [],
       "visibility": "Public",
@@ -10951,8 +11633,8 @@
       "return_": []
     },
     "report_post": {
-      "source_index": 120,
-      "index": 120,
+      "source_index": 127,
+      "index": 127,
       "doc": " Report a post",
       "attributes": [],
       "visibility": "Public",
@@ -11052,8 +11734,8 @@
       "return_": []
     },
     "report_comment": {
-      "source_index": 121,
-      "index": 121,
+      "source_index": 128,
+      "index": 128,
       "doc": " Report a comment",
       "attributes": [],
       "visibility": "Public",
@@ -11153,8 +11835,8 @@
       "return_": []
     },
     "react_to_comment": {
-      "source_index": 122,
-      "index": 122,
+      "source_index": 129,
+      "index": 129,
       "doc": " React to a comment with a specific reaction (emoji or text)\n If the user already has the exact same reaction, it will be removed (toggle behavior)",
       "attributes": [],
       "visibility": "Public",
@@ -11358,8 +12040,8 @@
       "return_": []
     },
     "edit_post": {
-      "source_index": 123,
-      "index": 123,
+      "source_index": 130,
+      "index": 130,
       "doc": " Edit a post through the delegated-agent authorization model.",
       "attributes": [],
       "visibility": "Public",
@@ -11621,8 +12303,8 @@
       "return_": []
     },
     "edit_comment": {
-      "source_index": 124,
-      "index": 124,
+      "source_index": 131,
+      "index": 131,
       "doc": " Edit a comment through the delegated-agent authorization model.",
       "attributes": [],
       "visibility": "Public",
@@ -11828,8 +12510,8 @@
       "return_": []
     },
     "remove_post_reaction": {
-      "source_index": 125,
-      "index": 125,
+      "source_index": 132,
+      "index": 132,
       "doc": " Remove the caller principal's current post reaction without toggle semantics.",
       "attributes": [],
       "visibility": "Public",
@@ -11984,8 +12666,8 @@
       "return_": []
     },
     "remove_comment_reaction": {
-      "source_index": 126,
-      "index": 126,
+      "source_index": 133,
+      "index": 133,
       "doc": " Remove the caller principal's current comment reaction without toggle semantics.",
       "attributes": [],
       "visibility": "Public",
@@ -12140,8 +12822,8 @@
       "return_": []
     },
     "remove_repost": {
-      "source_index": 127,
-      "index": 127,
+      "source_index": 134,
+      "index": 134,
       "doc": " Remove a repost and decrement its original post's aggregate count.",
       "attributes": [],
       "visibility": "Public",
@@ -12309,8 +12991,8 @@
       "return_": []
     },
     "get_post_content": {
-      "source_index": 128,
-      "index": 128,
+      "source_index": 135,
+      "index": 135,
       "doc": " Get post content",
       "attributes": [],
       "visibility": "Public",
@@ -12350,8 +13032,8 @@
       ]
     },
     "get_post_owner": {
-      "source_index": 129,
-      "index": 129,
+      "source_index": 136,
+      "index": 136,
       "doc": " Get post owner",
       "attributes": [],
       "visibility": "Public",
@@ -12382,8 +13064,8 @@
       ]
     },
     "get_post_id": {
-      "source_index": 130,
-      "index": 130,
+      "source_index": 137,
+      "index": 137,
       "doc": " Get post ID",
       "attributes": [],
       "visibility": "Public",
@@ -12428,8 +13110,8 @@
       ]
     },
     "get_post_comment_count": {
-      "source_index": 131,
-      "index": 131,
+      "source_index": 138,
+      "index": 138,
       "doc": " Get post comment count",
       "attributes": [],
       "visibility": "Public",
@@ -12460,8 +13142,8 @@
       ]
     },
     "get_comment_owner": {
-      "source_index": 132,
-      "index": 132,
+      "source_index": 139,
+      "index": 139,
       "doc": " Get comment owner",
       "attributes": [],
       "visibility": "Public",
@@ -12492,8 +13174,8 @@
       ]
     },
     "get_comment_post_id": {
-      "source_index": 133,
-      "index": 133,
+      "source_index": 140,
+      "index": 140,
       "doc": " Get comment post ID",
       "attributes": [],
       "visibility": "Public",
@@ -12524,8 +13206,8 @@
       ]
     },
     "get_id_address": {
-      "source_index": 134,
-      "index": 134,
+      "source_index": 141,
+      "index": 141,
       "doc": " Get the ID address of a post",
       "attributes": [],
       "visibility": "Public",
@@ -12556,8 +13238,8 @@
       ]
     },
     "get_reaction_count": {
-      "source_index": 135,
-      "index": 135,
+      "source_index": 142,
+      "index": 142,
       "doc": " Get the reaction count of a post",
       "attributes": [],
       "visibility": "Public",
@@ -12588,8 +13270,8 @@
       ]
     },
     "get_tips_received": {
-      "source_index": 136,
-      "index": 136,
+      "source_index": 143,
+      "index": 143,
       "doc": " Get the tips received for a post",
       "attributes": [],
       "visibility": "Public",
@@ -12620,9 +13302,9 @@
       ]
     },
     "get_comment_tips_received": {
-      "source_index": 137,
-      "index": 137,
-      "doc": " Get the tips received for a comment (commenter share of tip_comment / tip_comment_simple).",
+      "source_index": 144,
+      "index": 144,
+      "doc": " Get the tips received for a comment (commenter share of tip_comment / tip_comment_simple;\n the full tip amount when the commenter owns the post).",
       "attributes": [],
       "visibility": "Public",
       "entry": false,
@@ -12652,8 +13334,8 @@
       ]
     },
     "get_platform_id": {
-      "source_index": 138,
-      "index": 138,
+      "source_index": 145,
+      "index": 145,
       "doc": " Get the platform ID for a post",
       "attributes": [],
       "visibility": "Public",
@@ -12684,8 +13366,8 @@
       ]
     },
     "get_revenue_redirect_to": {
-      "source_index": 139,
-      "index": 139,
+      "source_index": 146,
+      "index": 146,
       "doc": " Get the revenue redirect address for a post (legacy compat stub — always none).",
       "attributes": [],
       "visibility": "Public",
@@ -12730,8 +13412,8 @@
       ]
     },
     "get_revenue_redirect_percentage": {
-      "source_index": 140,
-      "index": 140,
+      "source_index": 147,
+      "index": 147,
       "doc": " Get the revenue redirect percentage for a post (legacy compat stub — always none).",
       "attributes": [],
       "visibility": "Public",
@@ -12776,8 +13458,8 @@
       ]
     },
     "poc_redirection_kind": {
-      "source_index": 141,
-      "index": 141,
+      "source_index": 148,
+      "index": 148,
       "doc": " Legacy compat — derived from cached revenue manifest payout modes.",
       "attributes": [],
       "visibility": "Public",
@@ -12808,8 +13490,8 @@
       ]
     },
     "poc_redirection_none": {
-      "source_index": 142,
-      "index": 142,
+      "source_index": 149,
+      "index": 149,
       "doc": " Legacy compat stub for fee-routing callers during migration.",
       "attributes": [],
       "visibility": "Public",
@@ -12821,8 +13503,8 @@
       ]
     },
     "version": {
-      "source_index": 143,
-      "index": 143,
+      "source_index": 150,
+      "index": 150,
       "doc": " Get the version of a post",
       "attributes": [],
       "visibility": "Public",
@@ -12853,8 +13535,8 @@
       ]
     },
     "borrow_version_mut": {
-      "source_index": 144,
-      "index": 144,
+      "source_index": 151,
+      "index": 151,
       "doc": " Get a mutable reference to the post version (for upgrade module)",
       "attributes": [],
       "visibility": "Package",
@@ -12890,8 +13572,8 @@
       ]
     },
     "comment_version": {
-      "source_index": 145,
-      "index": 145,
+      "source_index": 152,
+      "index": 152,
       "doc": " Get the version of a comment",
       "attributes": [],
       "visibility": "Public",
@@ -12922,8 +13604,8 @@
       ]
     },
     "borrow_comment_version_mut": {
-      "source_index": 146,
-      "index": 146,
+      "source_index": 153,
+      "index": 153,
       "doc": " Get a mutable reference to the comment version (for upgrade module)",
       "attributes": [],
       "visibility": "Package",
@@ -12959,8 +13641,8 @@
       ]
     },
     "repost_version": {
-      "source_index": 147,
-      "index": 147,
+      "source_index": 154,
+      "index": 154,
       "doc": " Get the version of a repost",
       "attributes": [],
       "visibility": "Public",
@@ -12991,8 +13673,8 @@
       ]
     },
     "borrow_repost_version_mut": {
-      "source_index": 148,
-      "index": 148,
+      "source_index": 155,
+      "index": 155,
       "doc": " Get a mutable reference to the repost version (for upgrade module)",
       "attributes": [],
       "visibility": "Package",
@@ -13028,8 +13710,8 @@
       ]
     },
     "migrate_post": {
-      "source_index": 149,
-      "index": 149,
+      "source_index": 156,
+      "index": 156,
       "doc": " Migration function for Post",
       "attributes": [],
       "visibility": "Public",
@@ -13094,8 +13776,8 @@
       "return_": []
     },
     "migrate_comment": {
-      "source_index": 150,
-      "index": 150,
+      "source_index": 157,
+      "index": 157,
       "doc": " Migration function for Comment",
       "attributes": [],
       "visibility": "Public",
@@ -13160,8 +13842,8 @@
       "return_": []
     },
     "migrate_repost": {
-      "source_index": 151,
-      "index": 151,
+      "source_index": 158,
+      "index": 158,
       "doc": " Migration function for Repost",
       "attributes": [],
       "visibility": "Public",
@@ -13226,8 +13908,8 @@
       "return_": []
     },
     "migrate_post_config": {
-      "source_index": 152,
-      "index": 152,
+      "source_index": 159,
+      "index": 159,
       "doc": " Migration function for PostConfig",
       "attributes": [],
       "visibility": "Public",
@@ -13292,8 +13974,8 @@
       "return_": []
     },
     "update_post_parameters": {
-      "source_index": 153,
-      "index": 153,
+      "source_index": 160,
+      "index": 160,
       "doc": " Update post parameters (admin only)",
       "attributes": [],
       "visibility": "Public",
@@ -13428,8 +14110,8 @@
       "return_": []
     },
     "create_promoted_post": {
-      "source_index": 154,
-      "index": 154,
+      "source_index": 161,
+      "index": 161,
       "doc": " Create a promoted post with MYSO tokens for viewer payments",
       "attributes": [],
       "visibility": "Public",
@@ -13791,8 +14473,8 @@
       "return_": []
     },
     "confirm_promoted_post_views": {
-      "source_index": 155,
-      "index": 155,
+      "source_index": 162,
+      "index": 162,
       "doc": " Confirm that one viewer was paid for N (≥1) promoted post views in a single transaction.\n Takes promotions by value (MakeMoveVec), merges nets into one transfer, then re-shares each\n `PromotionData`. Fees come out of each view's `payment_per_view` gross.",
       "attributes": [],
       "visibility": "Public",
@@ -13950,8 +14632,8 @@
       "return_": []
     },
     "toggle_promotion_status": {
-      "source_index": 156,
-      "index": 156,
+      "source_index": 163,
+      "index": 163,
       "doc": " Toggle promotion status (platform can activate, both platform and owner can deactivate)\n Use with activate: false to deactivate promotions",
       "attributes": [],
       "visibility": "Public",
@@ -14088,8 +14770,8 @@
       "return_": []
     },
     "withdraw_promotion_funds": {
-      "source_index": 157,
-      "index": 157,
+      "source_index": 164,
+      "index": 164,
       "doc": " Withdraw all MYSO tokens from promotion (owner only, deactivates promotion)",
       "attributes": [
         {
@@ -14190,8 +14872,8 @@
       "return_": []
     },
     "get_promotion_stats": {
-      "source_index": 158,
-      "index": 158,
+      "source_index": 165,
+      "index": 165,
       "doc": " Get promotion statistics for a post",
       "attributes": [],
       "visibility": "Public",
@@ -14225,8 +14907,8 @@
       ]
     },
     "has_user_viewed_promoted_post": {
-      "source_index": 159,
-      "index": 159,
+      "source_index": 166,
+      "index": 166,
       "doc": " Check if a user has already been paid for viewing a promoted post",
       "attributes": [],
       "visibility": "Public",
@@ -14261,8 +14943,8 @@
       ]
     },
     "get_promotion_id": {
-      "source_index": 160,
-      "index": 160,
+      "source_index": 167,
+      "index": 167,
       "doc": " Get the promotion ID from a post",
       "attributes": [],
       "visibility": "Public",
@@ -14307,8 +14989,8 @@
       ]
     },
     "set_moderation_status": {
-      "source_index": 161,
-      "index": 161,
+      "source_index": 168,
+      "index": 168,
       "doc": " Set moderation status for a post (platform devs/mods only)",
       "attributes": [],
       "visibility": "Public",
@@ -14472,8 +15154,8 @@
       "return_": []
     },
     "is_content_approved": {
-      "source_index": 162,
-      "index": 162,
+      "source_index": 169,
+      "index": 169,
       "doc": " Check if content is approved (not flagged)",
       "attributes": [],
       "visibility": "Public",
@@ -14504,8 +15186,8 @@
       ]
     },
     "assert_can_view_post": {
-      "source_index": 163,
-      "index": 163,
+      "source_index": 170,
+      "index": 170,
       "doc": " Abort unless caller is post owner or holds a valid profile subscription for the gated service.",
       "attributes": [],
       "visibility": "Public",
@@ -14624,8 +15306,8 @@
       "return_": []
     },
     "record_post_subscription_view": {
-      "source_index": 164,
-      "index": 164,
+      "source_index": 171,
+      "index": 171,
       "doc": " Record a subscriber view after access check; emits `PostSubscriptionAccessEvent`.",
       "attributes": [],
       "visibility": "Public",
@@ -14744,8 +15426,8 @@
       "return_": []
     },
     "create_post_admin_cap": {
-      "source_index": 165,
-      "index": 165,
+      "source_index": 172,
+      "index": 172,
       "doc": " Create a PostAdminCap for bootstrap (package visibility only)\n This function is only callable by other modules in the same package",
       "attributes": [],
       "visibility": "Package",
@@ -16792,8 +17474,49 @@
         }
       }
     },
-    "CommentCreatedEvent": {
+    "PostMediaAssetsAttachedEvent": {
       "index": 20,
+      "doc": " Oracle appended resolved MediaAsset IDs to an existing post; `media_asset_ids` is the full list after append.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "post_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "media_asset_ids": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "vector": {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "object"
+                  },
+                  "name": "ID",
+                  "type_arguments": []
+                }
+              }
+            }
+          },
+          "timestamp": {
+            "index": 2,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "CommentCreatedEvent": {
+      "index": 21,
       "doc": " Comment created event",
       "attributes": [
         {
@@ -16959,7 +17682,7 @@
       }
     },
     "RepostEvent": {
-      "index": 21,
+      "index": 22,
       "doc": " Repost event",
       "attributes": [],
       "abilities": [
@@ -17065,7 +17788,7 @@
       }
     },
     "RepostRemovedEvent": {
-      "index": 22,
+      "index": 23,
       "doc": " Repost removal event with principal and delegated-agent attribution.",
       "attributes": [],
       "abilities": [
@@ -17166,7 +17889,7 @@
       }
     },
     "ReactionEvent": {
-      "index": 23,
+      "index": 24,
       "doc": " Reaction event",
       "attributes": [],
       "abilities": [
@@ -17281,7 +18004,7 @@
       }
     },
     "RemoveReactionEvent": {
-      "index": 24,
+      "index": 25,
       "doc": " Remove reaction event",
       "attributes": [],
       "abilities": [
@@ -17396,7 +18119,7 @@
       }
     },
     "TipEvent": {
-      "index": 25,
+      "index": 26,
       "doc": " Tip event",
       "attributes": [],
       "abilities": [
@@ -17450,7 +18173,7 @@
       }
     },
     "OwnershipTransferEvent": {
-      "index": 26,
+      "index": 27,
       "doc": " Post ownership transfer event",
       "attributes": [],
       "abilities": [
@@ -17485,7 +18208,7 @@
       }
     },
     "PostModerationEvent": {
-      "index": 27,
+      "index": 28,
       "doc": " Post moderation event",
       "attributes": [],
       "abilities": [
@@ -17520,7 +18243,7 @@
       }
     },
     "PostUpdatedEvent": {
-      "index": 28,
+      "index": 29,
       "doc": " Post updated event",
       "attributes": [],
       "abilities": [
@@ -17597,7 +18320,7 @@
       }
     },
     "CommentUpdatedEvent": {
-      "index": 29,
+      "index": 30,
       "doc": " Comment updated event ",
       "attributes": [],
       "abilities": [
@@ -17651,7 +18374,7 @@
       }
     },
     "PostReportedEvent": {
-      "index": 30,
+      "index": 31,
       "doc": " Post reported event",
       "attributes": [],
       "abilities": [
@@ -17700,7 +18423,7 @@
       }
     },
     "CommentReportedEvent": {
-      "index": 31,
+      "index": 32,
       "doc": " Comment reported event",
       "attributes": [],
       "abilities": [
@@ -17749,7 +18472,7 @@
       }
     },
     "PostDeletedEvent": {
-      "index": 32,
+      "index": 33,
       "doc": " Post deleted event",
       "attributes": [],
       "abilities": [
@@ -17798,7 +18521,7 @@
       }
     },
     "CommentDeletedEvent": {
-      "index": 33,
+      "index": 34,
       "doc": " Comment deleted event",
       "attributes": [],
       "abilities": [
@@ -17838,7 +18561,7 @@
       }
     },
     "PromotedPostCreatedEvent": {
-      "index": 34,
+      "index": 35,
       "doc": " Event emitted when a promoted post is created",
       "attributes": [],
       "abilities": [
@@ -17883,7 +18606,7 @@
       }
     },
     "PromotedViewConfirmItem": {
-      "index": 35,
+      "index": 36,
       "doc": " One item inside a batch promoted-view confirmation",
       "attributes": [],
       "abilities": [
@@ -17933,7 +18656,7 @@
       }
     },
     "PromotedPostViewsBatchConfirmedEvent": {
-      "index": 36,
+      "index": 37,
       "doc": " Event emitted when one viewer is paid for N (≥1) promoted views in a single tx",
       "attributes": [],
       "abilities": [
@@ -17999,7 +18722,7 @@
       }
     },
     "PromotionStatusToggledEvent": {
-      "index": 37,
+      "index": 38,
       "doc": " Event emitted when promotion status is toggled",
       "attributes": [],
       "abilities": [
@@ -18034,7 +18757,7 @@
       }
     },
     "PromotionFundsWithdrawnEvent": {
-      "index": 38,
+      "index": 39,
       "doc": " Event emitted when promotion funds are withdrawn",
       "attributes": [],
       "abilities": [
@@ -18069,7 +18792,7 @@
       }
     },
     "ModerationRecord": {
-      "index": 39,
+      "index": 40,
       "doc": " Simple moderation record for tracking moderation decisions",
       "attributes": [],
       "abilities": [
@@ -18178,7 +18901,7 @@
       }
     },
     "PostSubscriptionAccessEvent": {
-      "index": 40,
+      "index": 41,
       "doc": null,
       "attributes": [],
       "abilities": [
@@ -18232,6 +18955,55 @@
             }
           },
           "subscriber": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "timestamp": {
+            "index": 4,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "PostAccessPurchaseEvent": {
+      "index": 42,
+      "doc": " Same-transaction receipt binding a MyData purchase to the gated post.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "post_id": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "mydata_id": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "buyer": {
+            "index": 2,
+            "doc": null,
+            "type_": "address"
+          },
+          "seller": {
             "index": 3,
             "doc": null,
             "type_": "address"

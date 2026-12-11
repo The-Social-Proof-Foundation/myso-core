@@ -1939,7 +1939,8 @@ impl FromStr for GenericSignature {
 // Types for randomness generation
 //
 pub type RandomnessSignature = fastcrypto_threshold::types::Signature;
-pub type RandomnessPartialSignature = fastcrypto_threshold::tbls::PartialSignature<RandomnessSignature>;
+pub type RandomnessPartialSignature =
+    fastcrypto_threshold::tbls::PartialSignature<RandomnessSignature>;
 pub type RandomnessPrivateKey =
     fastcrypto_threshold::ecies_v1::PrivateKey<fastcrypto::groups::bls12381::G2Element>;
 

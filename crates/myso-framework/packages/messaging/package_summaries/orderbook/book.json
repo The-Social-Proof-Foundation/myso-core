@@ -444,9 +444,35 @@
         "u64"
       ]
     },
-    "get_base_quantity_in": {
+    "net_received": {
       "source_index": 8,
       "index": 8,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "gross",
+          "type_": "u64"
+        },
+        {
+          "name": "taker_fee",
+          "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
+        }
+      ],
+      "return_": [
+        "u64"
+      ]
+    },
+    "get_base_quantity_in": {
+      "source_index": 9,
+      "index": 9,
       "doc": " Given a target quote_quantity to receive from selling, calculate the minimum base_quantity needed.\n This is the inverse of get_quantity_out for ask orders.\n Returns (base_quantity_in, actual_quote_quantity_out, deep_quantity_required)\n Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size.",
       "attributes": [],
       "visibility": "Package",
@@ -508,8 +534,8 @@
       ]
     },
     "get_quote_quantity_in": {
-      "source_index": 9,
-      "index": 9,
+      "source_index": 10,
+      "index": 10,
       "doc": " Given a target base_quantity to receive from buying, calculate the minimum quote_quantity needed.\n This is the inverse of get_quantity_out for bid orders.\n Returns (actual_base_quantity_out, quote_quantity_in, deep_quantity_required)\n Returns (0, 0, 0) if insufficient liquidity or if result would be below min_size.",
       "attributes": [],
       "visibility": "Package",
@@ -571,8 +597,8 @@
       ]
     },
     "cancel_order": {
-      "source_index": 10,
-      "index": 10,
+      "source_index": 11,
+      "index": 11,
       "doc": " Cancels an order given order_id",
       "attributes": [],
       "visibility": "Package",
@@ -616,8 +642,8 @@
       ]
     },
     "modify_order": {
-      "source_index": 11,
-      "index": 11,
+      "source_index": 12,
+      "index": 12,
       "doc": " Modifies an order given order_id and new_quantity.\n New quantity must be less than the original quantity.\n Order must not have already expired.",
       "attributes": [],
       "visibility": "Package",
@@ -675,8 +701,8 @@
       ]
     },
     "mid_price": {
-      "source_index": 12,
-      "index": 12,
+      "source_index": 13,
+      "index": 13,
       "doc": " Returns the mid price of the order book.",
       "attributes": [],
       "visibility": "Package",
@@ -711,8 +737,8 @@
       ]
     },
     "get_level2_range_and_ticks": {
-      "source_index": 13,
-      "index": 13,
+      "source_index": 14,
+      "index": 14,
       "doc": " Returns the best bids and asks.\n The number of ticks is the number of price levels to return.\n The price_low and price_high are the range of prices to return.",
       "attributes": [],
       "visibility": "Package",
@@ -768,8 +794,8 @@
       ]
     },
     "check_limit_order_params": {
-      "source_index": 14,
-      "index": 14,
+      "source_index": 15,
+      "index": 15,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -816,8 +842,8 @@
       ]
     },
     "check_market_order_params": {
-      "source_index": 15,
-      "index": 15,
+      "source_index": 16,
+      "index": 16,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -852,8 +878,8 @@
       ]
     },
     "get_order": {
-      "source_index": 16,
-      "index": 16,
+      "source_index": 17,
+      "index": 17,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -897,8 +923,8 @@
       ]
     },
     "set_tick_size": {
-      "source_index": 17,
-      "index": 17,
+      "source_index": 18,
+      "index": 18,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -931,8 +957,8 @@
       "return_": []
     },
     "set_lot_size": {
-      "source_index": 18,
-      "index": 18,
+      "source_index": 19,
+      "index": 19,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -965,8 +991,8 @@
       "return_": []
     },
     "set_min_size": {
-      "source_index": 19,
-      "index": 19,
+      "source_index": 20,
+      "index": 20,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -999,8 +1025,8 @@
       "return_": []
     },
     "book_side_mut": {
-      "source_index": 20,
-      "index": 20,
+      "source_index": 21,
+      "index": 21,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1063,8 +1089,8 @@
       ]
     },
     "book_side": {
-      "source_index": 21,
-      "index": 21,
+      "source_index": 22,
+      "index": 22,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1127,8 +1153,8 @@
       ]
     },
     "match_against_book": {
-      "source_index": 22,
-      "index": 22,
+      "source_index": 23,
+      "index": 23,
       "doc": " Matches the given order and quantity against the order book.\n If is_bid, it will match against asks, otherwise against bids.\n Mutates the order and the maker order as necessary.",
       "attributes": [],
       "visibility": "Private",
@@ -1179,8 +1205,8 @@
       "return_": []
     },
     "get_order_id": {
-      "source_index": 23,
-      "index": 23,
+      "source_index": 24,
+      "index": 24,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -1215,8 +1241,8 @@
       ]
     },
     "inject_limit_order": {
-      "source_index": 24,
-      "index": 24,
+      "source_index": 25,
+      "index": 25,
       "doc": " Balance accounting happens before this function is called",
       "attributes": [],
       "visibility": "Private",
@@ -1263,8 +1289,8 @@
       "return_": []
     },
     "round_up_to_lot_size": {
-      "source_index": 25,
-      "index": 25,
+      "source_index": 26,
+      "index": 26,
       "doc": " Rounds up a quantity to the nearest lot_size multiple.\n Returns the smallest multiple of lot_size that is >= quantity.",
       "attributes": [],
       "visibility": "Private",
@@ -1285,8 +1311,8 @@
       ]
     },
     "get_quantity_in": {
-      "source_index": 26,
-      "index": 26,
+      "source_index": 27,
+      "index": 27,
       "doc": " If target_base_quantity > 0: Calculate quote needed to buy that base (bid order)\n If target_quote_quantity > 0: Calculate base needed to get that quote (ask order)\n Returns (base_result, quote_result, deep_quantity_required)",
       "attributes": [],
       "visibility": "Private",
@@ -1348,6 +1374,32 @@
       "return_": [
         "u64",
         "u64",
+        "u64"
+      ]
+    },
+    "gross_output_for_net": {
+      "source_index": 28,
+      "index": 28,
+      "doc": " Smallest gross output whose received-asset net is at least `target`.\n `0` means no representable gross can pay the fee and still leave `target`.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "target",
+          "type_": "u64"
+        },
+        {
+          "name": "taker_fee",
+          "type_": "u64"
+        },
+        {
+          "name": "pay_with_myso",
+          "type_": "bool"
+        }
+      ],
+      "return_": [
         "u64"
       ]
     }

@@ -1100,7 +1100,7 @@ mod resolve_governance_registry_tests {
         contents[0..32].copy_from_slice(id.as_ref());
         contents[ID_END_INDEX] = registry_type;
         let tag = StructTag {
-            address: MYSO_SOCIAL_ADDRESS.into(),
+            address: MYSO_SOCIAL_ADDRESS,
             module: Identifier::new("governance").unwrap(),
             name: Identifier::new("GovernanceDAO").unwrap(),
             type_params: vec![],

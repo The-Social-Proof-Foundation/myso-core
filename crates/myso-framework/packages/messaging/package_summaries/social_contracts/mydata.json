@@ -27,6 +27,10 @@
     },
     {
       "address": "myso",
+      "name": "dynamic_field"
+    },
+    {
+      "address": "myso",
       "name": "event"
     },
     {
@@ -40,6 +44,10 @@
     {
       "address": "myso",
       "name": "object"
+    },
+    {
+      "address": "myso",
+      "name": "permissioned_group"
     },
     {
       "address": "myso",
@@ -76,6 +84,10 @@
     {
       "address": "social_contracts",
       "name": "upgrade"
+    },
+    {
+      "address": "std",
+      "name": "hash"
     },
     {
       "address": "std",
@@ -5842,9 +5854,562 @@
       ],
       "return_": []
     },
-    "purchase_one_time_no_platform": {
+    "create_and_share_marketplace_one_time_graph_mydata": {
       "source_index": 63,
       "index": 63,
+      "doc": " Create and share a one-time graph listing together with its seller publication proof, so a\n graph offer is never purchasable without it.",
+      "attributes": [
+        {
+          "Parameterized": [
+            "allow",
+            [
+              {
+                "Parameterized": [
+                  "lint",
+                  [
+                    {
+                      "Name": "share_owned"
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "media_type",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "tags",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "platform_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "timestamp_start",
+          "type_": "u64"
+        },
+        {
+          "name": "encrypted_data",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "price",
+          "type_": "u64"
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "publication_public_key",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "publication_signature",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "create_and_share_marketplace_recurring_graph_mydata": {
+      "source_index": 64,
+      "index": 64,
+      "doc": " Recurring variant of [`create_and_share_marketplace_one_time_graph_mydata`].",
+      "attributes": [
+        {
+          "Parameterized": [
+            "allow",
+            [
+              {
+                "Parameterized": [
+                  "lint",
+                  [
+                    {
+                      "Name": "share_owned"
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "media_type",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "tags",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "platform_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "timestamp_start",
+          "type_": "u64"
+        },
+        {
+          "name": "encrypted_data",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "price",
+          "type_": "u64"
+        },
+        {
+          "name": "duration_days",
+          "type_": "u64"
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "publication_public_key",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "publication_signature",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "create_and_share_graph": {
+      "source_index": 65,
+      "index": 65,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "media_type",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "tags",
+          "type_": {
+            "vector": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          }
+        },
+        {
+          "name": "platform_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "timestamp_start",
+          "type_": "u64"
+        },
+        {
+          "name": "encrypted_data",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "access",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "mydata"
+              },
+              "name": "AccessConfiguration",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "publication_public_key",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "publication_signature",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "purchase_one_time_no_platform": {
+      "source_index": 66,
+      "index": 66,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6031,8 +6596,8 @@
       "return_": []
     },
     "purchase_one_time_with_platform_internal": {
-      "source_index": 64,
-      "index": 64,
+      "source_index": 67,
+      "index": 67,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6236,9 +6801,1898 @@
       ],
       "return_": []
     },
+    "bind_bounded_buyer": {
+      "source_index": 68,
+      "index": 68,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "buyer",
+          "type_": "address"
+        },
+        {
+          "name": "account_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "agent_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": {
+                    "Datatype": {
+                      "module": {
+                        "address": "myso",
+                        "name": "object"
+                      },
+                      "name": "ID",
+                      "type_arguments": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "return_": []
+    },
+    "freeze_bounded_snapshot": {
+      "source_index": 69,
+      "index": 69,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "is_bounded_snapshot_frozen": {
+      "source_index": 70,
+      "index": 70,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        "bool"
+      ]
+    },
+    "bind_org_graph_audience": {
+      "source_index": 71,
+      "index": 71,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "buyer",
+          "type_": "address"
+        },
+        {
+          "name": "organization_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "myso",
+                "name": "object"
+              },
+              "name": "ID",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "encrypted_data_digest",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "encryption_id_digest",
+          "type_": {
+            "vector": "u8"
+          }
+        }
+      ],
+      "return_": []
+    },
+    "clear_org_graph_audience": {
+      "source_index": 72,
+      "index": 72,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "buyer",
+          "type_": "address"
+        }
+      ],
+      "return_": []
+    },
+    "assert_org_audience_entitlement": {
+      "source_index": 73,
+      "index": 73,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "AgenticOrganization",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "reader",
+          "type_": "address"
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "assert_bounded_buyer_active": {
+      "source_index": 74,
+      "index": 74,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "set_graph_publication_proof": {
+      "source_index": 75,
+      "index": 75,
+      "doc": " Attach (or replace, for a new graph version) the seller's publication proof. Only the\n listing's owner can, and the key must be that owner's ML-DSA-65 key; the signature itself\n is checked off chain against the canonical publication record.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "public_key",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "signature",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "store_graph_publication_proof": {
+      "source_index": 76,
+      "index": 76,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "public_key",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "signature",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "graph_publication_proof": {
+      "source_index": 77,
+      "index": 77,
+      "doc": " `(manifest_hash, public_key, signature)` of the listing's publication proof, if any.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "std",
+              "name": "option"
+            },
+            "name": "Option",
+            "type_arguments": [
+              {
+                "phantom": false,
+                "argument": {
+                  "Datatype": {
+                    "module": {
+                      "address": "social_contracts",
+                      "name": "mydata"
+                    },
+                    "name": "GraphPublicationProof",
+                    "type_arguments": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "graph_publication_proof_manifest_hash": {
+      "source_index": 78,
+      "index": 78,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proof",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "GraphPublicationProof",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u8"
+        }
+      ]
+    },
+    "graph_publication_proof_public_key": {
+      "source_index": 79,
+      "index": 79,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proof",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "GraphPublicationProof",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u8"
+        }
+      ]
+    },
+    "graph_publication_proof_signature": {
+      "source_index": 80,
+      "index": 80,
+      "doc": null,
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "proof",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "GraphPublicationProof",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u8"
+        }
+      ]
+    },
+    "graph_publication_signature_digest": {
+      "source_index": 81,
+      "index": 81,
+      "doc": " The stored proof's signature digest, after checking it proves `manifest_hash`.",
+      "attributes": [],
+      "visibility": "Private",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "vector": "u8"
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "vector": "u8"
+        }
+      ]
+    },
+    "purchase_access_bounded_with_platform": {
+      "source_index": 82,
+      "index": 82,
+      "doc": " Purchase only the caller's exact quoted data and terms. Agent execution\n requires CAP_MYDATA_READ, active ancestry, platform scope, the existing\n per-action spend limit and direct-execution approval policy. Existing P2P\n fee routing and buyer-address entitlements are preserved. This path does\n not depend on the broad-pool marketplace being enabled.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "payment",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "coin"
+                  },
+                  "name": "Coin",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "myso",
+                            "name": "myso"
+                          },
+                          "name": "MYSO",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "expected_seller",
+          "type_": "address"
+        },
+        {
+          "name": "expected_access_kind",
+          "type_": "u8"
+        },
+        {
+          "name": "expected_price",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_duration_days",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_data_digest",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_listing_platform",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "purchase_access_bounded_with_org_audience": {
+      "source_index": 83,
+      "index": 83,
+      "doc": " Bounded P2P purchase whose key-release audience is one active MySo\n organization. The purchaser must be an organization agent with the live\n OrgMemoryReader permission. Each reader is checked again by the policy\n hook, and the entitlement is pinned to this ciphertext and identity.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "payment",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "coin"
+                  },
+                  "name": "Coin",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "myso",
+                            "name": "myso"
+                          },
+                          "name": "MYSO",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "AgenticOrganization",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "permissioned_group"
+                  },
+                  "name": "PermissionedGroup",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "social_contracts",
+                            "name": "memory"
+                          },
+                          "name": "MemorySharePackage",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "expected_seller",
+          "type_": "address"
+        },
+        {
+          "name": "expected_access_kind",
+          "type_": "u8"
+        },
+        {
+          "name": "expected_price",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_duration_days",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_data_digest",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_listing_platform",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "purchase_graph_access_bounded_with_platform": {
+      "source_index": 84,
+      "index": 84,
+      "doc": " Buy a signed graph version and emit its immutable publication identity\n beside the ordinary bounded purchase and audience events.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "payment",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "coin"
+                  },
+                  "name": "Coin",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "myso",
+                            "name": "myso"
+                          },
+                          "name": "MYSO",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "expected_seller",
+          "type_": "address"
+        },
+        {
+          "name": "expected_access_kind",
+          "type_": "u8"
+        },
+        {
+          "name": "expected_price",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_duration_days",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_data_digest",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_listing_platform",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "graph_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "graph_version",
+          "type_": "u64"
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "purchase_graph_access_bounded_with_org_audience": {
+      "source_index": 85,
+      "index": 85,
+      "doc": " Organization-audience graph purchase with the same immutable version\n evidence and the existing live OrgMemoryReader checks.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyDataConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "platform",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "platform"
+                  },
+                  "name": "Platform",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "payment",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "coin"
+                  },
+                  "name": "Coin",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "myso",
+                            "name": "myso"
+                          },
+                          "name": "MYSO",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "AgenticOrganization",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "permissioned_group"
+                  },
+                  "name": "PermissionedGroup",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "social_contracts",
+                            "name": "memory"
+                          },
+                          "name": "MemorySharePackage",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "expected_seller",
+          "type_": "address"
+        },
+        {
+          "name": "expected_access_kind",
+          "type_": "u8"
+        },
+        {
+          "name": "expected_price",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_duration_days",
+          "type_": "u64"
+        },
+        {
+          "name": "expected_encryption_id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_data_digest",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "expected_listing_platform",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "option"
+              },
+              "name": "Option",
+              "type_arguments": [
+                {
+                  "phantom": false,
+                  "argument": "address"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "graph_id",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "std",
+                "name": "string"
+              },
+              "name": "String",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "graph_version",
+          "type_": "u64"
+        },
+        {
+          "name": "manifest_hash",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "purchase_one_time": {
-      "source_index": 65,
-      "index": 65,
+      "source_index": 86,
+      "index": 86,
       "doc": " Purchase one-time access to MyData data.",
       "attributes": [],
       "visibility": "Public",
@@ -6425,8 +8879,8 @@
       "return_": []
     },
     "purchase_one_time_with_platform": {
-      "source_index": 66,
-      "index": 66,
+      "source_index": 87,
+      "index": 87,
       "doc": " Purchase one-time access with platform treasury routing.",
       "attributes": [],
       "visibility": "Public",
@@ -6631,8 +9085,8 @@
       "return_": []
     },
     "purchase_subscription_no_platform": {
-      "source_index": 67,
-      "index": 67,
+      "source_index": 88,
+      "index": 88,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -6819,8 +9273,8 @@
       "return_": []
     },
     "purchase_subscription_with_platform_internal": {
-      "source_index": 68,
-      "index": 68,
+      "source_index": 89,
+      "index": 89,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -7025,8 +9479,8 @@
       "return_": []
     },
     "purchase_subscription": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 90,
+      "index": 90,
       "doc": " Purchase subscription access to MyData data.",
       "attributes": [],
       "visibility": "Public",
@@ -7213,8 +9667,8 @@
       "return_": []
     },
     "purchase_subscription_with_platform": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 91,
+      "index": 91,
       "doc": " Purchase subscription access with platform treasury routing.",
       "attributes": [],
       "visibility": "Public",
@@ -7419,8 +9873,8 @@
       "return_": []
     },
     "update_pricing": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 92,
+      "index": 92,
       "doc": " Update pricing (owner only; marketplace listings only).",
       "attributes": [],
       "visibility": "Public",
@@ -7557,8 +10011,8 @@
       "return_": []
     },
     "update_content": {
-      "source_index": 72,
-      "index": 72,
+      "source_index": 93,
+      "index": 93,
       "doc": " Update MyData content and metadata (owner only)",
       "attributes": [],
       "visibility": "Public",
@@ -7710,8 +10164,8 @@
       "return_": []
     },
     "assign_mydata_to_pools": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 94,
+      "index": 94,
       "doc": " Assign MyData to sub-pools (owner only).",
       "attributes": [],
       "visibility": "Public",
@@ -7827,8 +10281,8 @@
       "return_": []
     },
     "remove_mydata_from_sub_pools": {
-      "source_index": 74,
-      "index": 74,
+      "source_index": 95,
+      "index": 95,
       "doc": " Remove this listing from a sub-pool (owner only).",
       "attributes": [],
       "visibility": "Public",
@@ -7906,8 +10360,8 @@
       "return_": []
     },
     "has_access": {
-      "source_index": 75,
-      "index": 75,
+      "source_index": 96,
+      "index": 96,
       "doc": " Check if user has access to MyData data",
       "attributes": [],
       "visibility": "Public",
@@ -7960,8 +10414,8 @@
       ]
     },
     "encryption_id_matches": {
-      "source_index": 76,
-      "index": 76,
+      "source_index": 97,
+      "index": 97,
       "doc": " True if `candidate` matches this listing’s `encryption_id` (the MyData policy `id` bytes).",
       "attributes": [],
       "visibility": "Public",
@@ -8003,8 +10457,8 @@
       ]
     },
     "mydata_approve": {
-      "source_index": 77,
-      "index": 77,
+      "source_index": 98,
+      "index": 98,
       "doc": " Key-server policy hook for `fetch_key`: marketplace listings only.",
       "attributes": [],
       "visibility": "Public",
@@ -8128,9 +10582,185 @@
       ],
       "return_": []
     },
+    "mydata_approve_org_audience": {
+      "source_index": 99,
+      "index": 99,
+      "doc": " Key-server policy for a purchased organization audience. In addition to\n the purchase binding, every fetch rechecks the reader agent's current\n CAP_MYDATA_READ, active ancestry, organization identity, OrgMemoryReader\n permission, buyer entitlement, ciphertext digest and encryption identity.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": true,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "id",
+          "type_": {
+            "vector": "u8"
+          }
+        },
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "memory_config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "mydata",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "mydata"
+                  },
+                  "name": "MyData",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "reader_account",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "MemoryAccount",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "organization",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "memory"
+                  },
+                  "name": "AgenticOrganization",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "permissioned_group"
+                  },
+                  "name": "PermissionedGroup",
+                  "type_arguments": [
+                    {
+                      "phantom": true,
+                      "argument": {
+                        "Datatype": {
+                          "module": {
+                            "address": "social_contracts",
+                            "name": "memory"
+                          },
+                          "name": "MemorySharePackage",
+                          "type_arguments": []
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
     "mydata_approve_profile_subscription": {
-      "source_index": 78,
-      "index": 78,
+      "source_index": 100,
+      "index": 100,
       "doc": " Key-server policy hook for profile-subscription-gated MyData linked to a post.\n `id` is first so key-server `ValidPtb` can extract the encryption identity from arg 0.\n `post_service_id` / `post_linked_mydata_id` come from the linked post's [`PostAccess`] fields.",
       "attributes": [],
       "visibility": "Public",
@@ -8335,8 +10965,8 @@
       "return_": []
     },
     "bytes_equal_u8": {
-      "source_index": 79,
-      "index": 79,
+      "source_index": 101,
+      "index": 101,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -8371,8 +11001,8 @@
       ]
     },
     "grant_access": {
-      "source_index": 80,
-      "index": 80,
+      "source_index": 102,
+      "index": 102,
       "doc": " Grant free access (owner only) - useful for samples or promotions",
       "attributes": [],
       "visibility": "Public",
@@ -8481,8 +11111,8 @@
       "return_": []
     },
     "revoke_access": {
-      "source_index": 81,
-      "index": 81,
+      "source_index": 103,
+      "index": 103,
       "doc": " Revoke a buyer's access (owner only). Removes the user from marketplace access tables.\n `access_type`: 0 = one-time, 1 = subscription, 2 = both.",
       "attributes": [],
       "visibility": "Public",
@@ -8555,8 +11185,8 @@
       "return_": []
     },
     "owner": {
-      "source_index": 82,
-      "index": 82,
+      "source_index": 104,
+      "index": 104,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8587,8 +11217,8 @@
       ]
     },
     "object_address": {
-      "source_index": 83,
-      "index": 83,
+      "source_index": 105,
+      "index": 105,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8619,8 +11249,8 @@
       ]
     },
     "listing_id": {
-      "source_index": 84,
-      "index": 84,
+      "source_index": 106,
+      "index": 106,
       "doc": " Listing object address for PTB binding in `fetch_key` policy transactions.",
       "attributes": [],
       "visibility": "Public",
@@ -8651,8 +11281,8 @@
       ]
     },
     "encryption_identity": {
-      "source_index": 85,
-      "index": 85,
+      "source_index": 107,
+      "index": 107,
       "doc": " Encryption identity bytes; must match `EncryptedObject.id` and the `id` arg to `mydata_approve`.",
       "attributes": [],
       "visibility": "Public",
@@ -8685,8 +11315,8 @@
       ]
     },
     "media_type": {
-      "source_index": 86,
-      "index": 86,
+      "source_index": 108,
+      "index": 108,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8726,8 +11356,8 @@
       ]
     },
     "tags": {
-      "source_index": 87,
-      "index": 87,
+      "source_index": 109,
+      "index": 109,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8769,8 +11399,8 @@
       ]
     },
     "platform_id": {
-      "source_index": 88,
-      "index": 88,
+      "source_index": 110,
+      "index": 110,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8815,8 +11445,8 @@
       ]
     },
     "one_time_price": {
-      "source_index": 89,
-      "index": 89,
+      "source_index": 111,
+      "index": 111,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8861,8 +11491,8 @@
       ]
     },
     "subscription_price": {
-      "source_index": 90,
-      "index": 90,
+      "source_index": 112,
+      "index": 112,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8907,8 +11537,8 @@
       ]
     },
     "subscription_duration_days": {
-      "source_index": 91,
-      "index": 91,
+      "source_index": 113,
+      "index": 113,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8939,8 +11569,8 @@
       ]
     },
     "created_at": {
-      "source_index": 92,
-      "index": 92,
+      "source_index": 114,
+      "index": 114,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -8971,8 +11601,8 @@
       ]
     },
     "last_updated": {
-      "source_index": 93,
-      "index": 93,
+      "source_index": 115,
+      "index": 115,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9003,8 +11633,8 @@
       ]
     },
     "timestamp_start": {
-      "source_index": 94,
-      "index": 94,
+      "source_index": 116,
+      "index": 116,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9035,8 +11665,8 @@
       ]
     },
     "timestamp_end": {
-      "source_index": 95,
-      "index": 95,
+      "source_index": 117,
+      "index": 117,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9081,8 +11711,8 @@
       ]
     },
     "geographic_region": {
-      "source_index": 96,
-      "index": 96,
+      "source_index": 118,
+      "index": 118,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9136,8 +11766,8 @@
       ]
     },
     "data_quality": {
-      "source_index": 97,
-      "index": 97,
+      "source_index": 119,
+      "index": 119,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9191,8 +11821,8 @@
       ]
     },
     "sample_size": {
-      "source_index": 98,
-      "index": 98,
+      "source_index": 120,
+      "index": 120,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9237,8 +11867,8 @@
       ]
     },
     "collection_method": {
-      "source_index": 99,
-      "index": 99,
+      "source_index": 121,
+      "index": 121,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9292,8 +11922,8 @@
       ]
     },
     "is_updating": {
-      "source_index": 100,
-      "index": 100,
+      "source_index": 122,
+      "index": 122,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9324,8 +11954,8 @@
       ]
     },
     "update_frequency": {
-      "source_index": 101,
-      "index": 101,
+      "source_index": 123,
+      "index": 123,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9379,8 +12009,8 @@
       ]
     },
     "purchaser_count": {
-      "source_index": 102,
-      "index": 102,
+      "source_index": 124,
+      "index": 124,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9411,8 +12041,8 @@
       ]
     },
     "subscriber_count": {
-      "source_index": 103,
-      "index": 103,
+      "source_index": 125,
+      "index": 125,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9443,8 +12073,8 @@
       ]
     },
     "is_one_time_for_sale": {
-      "source_index": 104,
-      "index": 104,
+      "source_index": 126,
+      "index": 126,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9475,8 +12105,8 @@
       ]
     },
     "is_subscription_available": {
-      "source_index": 105,
-      "index": 105,
+      "source_index": 127,
+      "index": 127,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9507,8 +12137,8 @@
       ]
     },
     "has_active_subscription": {
-      "source_index": 106,
-      "index": 106,
+      "source_index": 128,
+      "index": 128,
       "doc": " Check if a user has an active subscription",
       "attributes": [],
       "visibility": "Public",
@@ -9561,8 +12191,8 @@
       ]
     },
     "get_subscription_expiry": {
-      "source_index": 107,
-      "index": 107,
+      "source_index": 129,
+      "index": 129,
       "doc": " Get subscription expiry time for a user",
       "attributes": [],
       "visibility": "Public",
@@ -9611,8 +12241,8 @@
       ]
     },
     "get_revenue_potential": {
-      "source_index": 108,
-      "index": 108,
+      "source_index": 130,
+      "index": 130,
       "doc": " Get total revenue potential (for analytics) with overflow protection",
       "attributes": [],
       "visibility": "Public",
@@ -9643,8 +12273,8 @@
       ]
     },
     "has_any_sales": {
-      "source_index": 109,
-      "index": 109,
+      "source_index": 131,
+      "index": 131,
       "doc": " Check if MyData has any sales (one-time or subscription)",
       "attributes": [],
       "visibility": "Public",
@@ -9675,8 +12305,8 @@
       ]
     },
     "registry_get_owner": {
-      "source_index": 110,
-      "index": 110,
+      "source_index": 132,
+      "index": 132,
       "doc": " Get owner of a MyData by ID",
       "attributes": [],
       "visibility": "Public",
@@ -9725,8 +12355,8 @@
       ]
     },
     "is_registered": {
-      "source_index": 111,
-      "index": 111,
+      "source_index": 133,
+      "index": 133,
       "doc": " Check if a MyData is registered",
       "attributes": [],
       "visibility": "Public",
@@ -9761,8 +12391,8 @@
       ]
     },
     "register_in_registry": {
-      "source_index": 112,
-      "index": 112,
+      "source_index": 134,
+      "index": 134,
       "doc": " Register a MyData in the registry",
       "attributes": [],
       "visibility": "Public",
@@ -9845,8 +12475,8 @@
       "return_": []
     },
     "unregister_from_registry": {
-      "source_index": 113,
-      "index": 113,
+      "source_index": 135,
+      "index": 135,
       "doc": " Remove a MyData from the registry",
       "attributes": [],
       "visibility": "Public",
@@ -9915,8 +12545,8 @@
       "return_": []
     },
     "version": {
-      "source_index": 114,
-      "index": 114,
+      "source_index": 136,
+      "index": 136,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -9947,8 +12577,8 @@
       ]
     },
     "borrow_version_mut": {
-      "source_index": 115,
-      "index": 115,
+      "source_index": 137,
+      "index": 137,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -9984,8 +12614,8 @@
       ]
     },
     "registry_version": {
-      "source_index": 116,
-      "index": 116,
+      "source_index": 138,
+      "index": 138,
       "doc": null,
       "attributes": [],
       "visibility": "Public",
@@ -10016,8 +12646,8 @@
       ]
     },
     "borrow_registry_version_mut": {
-      "source_index": 117,
-      "index": 117,
+      "source_index": 139,
+      "index": 139,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -10053,8 +12683,8 @@
       ]
     },
     "migrate_mydata": {
-      "source_index": 118,
-      "index": 118,
+      "source_index": 140,
+      "index": 140,
       "doc": " Migration function for MyData",
       "attributes": [],
       "visibility": "Public",
@@ -10119,8 +12749,8 @@
       "return_": []
     },
     "migrate_registry": {
-      "source_index": 119,
-      "index": 119,
+      "source_index": 141,
+      "index": 141,
       "doc": " Migration function for MyDataRegistry",
       "attributes": [],
       "visibility": "Public",
@@ -10185,8 +12815,8 @@
       "return_": []
     },
     "migrate_config": {
-      "source_index": 120,
-      "index": 120,
+      "source_index": 142,
+      "index": 142,
       "doc": " Migration function for MyDataConfig",
       "attributes": [],
       "visibility": "Public",
@@ -10251,8 +12881,8 @@
       "return_": []
     },
     "migrate_pool_registry": {
-      "source_index": 121,
-      "index": 121,
+      "source_index": 143,
+      "index": 143,
       "doc": " Migration function for MyDataPoolRegistry",
       "attributes": [],
       "visibility": "Public",
@@ -10317,8 +12947,8 @@
       "return_": []
     },
     "migrate_snapshot_anchor_registry": {
-      "source_index": 122,
-      "index": 122,
+      "source_index": 144,
+      "index": 144,
       "doc": " Migration function for SnapshotAnchorRegistry",
       "attributes": [],
       "visibility": "Public",
@@ -10383,8 +13013,8 @@
       "return_": []
     },
     "migrate_claim_vault": {
-      "source_index": 123,
-      "index": 123,
+      "source_index": 145,
+      "index": 145,
       "doc": " Migration function for MyDataClaimVault",
       "attributes": [],
       "visibility": "Public",
@@ -10449,8 +13079,8 @@
       "return_": []
     },
     "migrate_distribution_registry": {
-      "source_index": 124,
-      "index": 124,
+      "source_index": 146,
+      "index": 146,
       "doc": " Migration function for DistributionRegistry",
       "attributes": [],
       "visibility": "Public",
@@ -13171,6 +15801,665 @@
           },
           "timestamp": {
             "index": 20,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "BoundedBuyerBindingKey": {
+      "index": 31,
+      "doc": " Bind new paid agent access to its delegation, not only its signing address.\n A later key-server request must recheck this exact account/agent's live policy.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "buyer": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          }
+        }
+      }
+    },
+    "BoundedBuyerBinding": {
+      "index": 32,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "memory_account_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "agent_id": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "BoundedSnapshotFrozenKey": {
+      "index": 33,
+      "doc": " A listing with at least one bounded purchase represents an immutable\n content snapshot. Sellers publish later versions as new MyData objects.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "marker": {
+            "index": 0,
+            "doc": null,
+            "type_": "bool"
+          }
+        }
+      }
+    },
+    "BoundedBuyerOrgAudienceKey": {
+      "index": 34,
+      "doc": " Current organization audience chosen by each bounded buyer. The separate\n dynamic field preserves the existing BoundedBuyerBinding layout.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "buyer": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          }
+        }
+      }
+    },
+    "BoundedBuyerOrgAudience": {
+      "index": 35,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "organization_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "OrgGraphAudienceKey": {
+      "index": 36,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "organization_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "OrgGraphAudienceGrant": {
+      "index": 37,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "buyer": {
+            "index": 0,
+            "doc": null,
+            "type_": "address"
+          },
+          "encrypted_data_digest": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "encryption_id_digest": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          }
+        }
+      }
+    },
+    "BoundedPurchaseEvent": {
+      "index": 38,
+      "doc": " Exact terms of a bounded P2P purchase. This is evidence of the data/terms\n purchased, not proof that the encrypted content is useful or truthful.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "mydata_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "buyer": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "buyer_memory_account_id": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "buyer_agent_id": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "seller": {
+            "index": 4,
+            "doc": null,
+            "type_": "address"
+          },
+          "access_kind": {
+            "index": 5,
+            "doc": null,
+            "type_": "u8"
+          },
+          "price": {
+            "index": 6,
+            "doc": null,
+            "type_": "u64"
+          },
+          "duration_days": {
+            "index": 7,
+            "doc": null,
+            "type_": "u64"
+          },
+          "encrypted_data_digest": {
+            "index": 8,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "encryption_id_digest": {
+            "index": 9,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "listing_platform_id": {
+            "index": 10,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": "address"
+                  }
+                ]
+              }
+            }
+          },
+          "fee_platform_id": {
+            "index": 11,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "timestamp": {
+            "index": 12,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "GraphPublicationProofKey": {
+      "index": 39,
+      "doc": " Additional immutable identity for a signed MySocial knowledge graph\n purchased through the bounded P2P path. The publication signature itself\n is not stored; its digest identifies the exact seller signature accepted\n by the purchase validation service.\n The seller agent's ML-DSA-65 signature over a graph listing's publication record. It is\n stored on the listing because it does not fit in the listing's public tags.",
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "dummy_field": {
+            "index": 0,
+            "type_": "bool"
+          }
+        }
+      }
+    },
+    "GraphPublicationProof": {
+      "index": 40,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Drop",
+        "Store"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "manifest_hash": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "public_key": {
+            "index": 1,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "signature": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          }
+        }
+      }
+    },
+    "GraphPublicationProofSetEvent": {
+      "index": 41,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "mydata_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "seller": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "manifest_hash": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "publication_signature_digest": {
+            "index": 3,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          }
+        }
+      }
+    },
+    "GraphPurchaseSnapshotEvent": {
+      "index": 42,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "mydata_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "buyer": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "buyer_memory_account_id": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "seller": {
+            "index": 3,
+            "doc": null,
+            "type_": "address"
+          },
+          "graph_id": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "string"
+                },
+                "name": "String",
+                "type_arguments": []
+              }
+            }
+          },
+          "graph_version": {
+            "index": 5,
+            "doc": null,
+            "type_": "u64"
+          },
+          "manifest_hash": {
+            "index": 6,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "publication_signature_digest": {
+            "index": 7,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "organization_id": {
+            "index": 8,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "std",
+                  "name": "option"
+                },
+                "name": "Option",
+                "type_arguments": [
+                  {
+                    "phantom": false,
+                    "argument": {
+                      "Datatype": {
+                        "module": {
+                          "address": "myso",
+                          "name": "object"
+                        },
+                        "name": "ID",
+                        "type_arguments": []
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "timestamp": {
+            "index": 9,
+            "doc": null,
+            "type_": "u64"
+          }
+        }
+      }
+    },
+    "OrgGraphAudienceBoundEvent": {
+      "index": 43,
+      "doc": null,
+      "attributes": [],
+      "abilities": [
+        "Copy",
+        "Drop"
+      ],
+      "type_parameters": [],
+      "fields": {
+        "positional_fields": false,
+        "fields": {
+          "mydata_id": {
+            "index": 0,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "buyer": {
+            "index": 1,
+            "doc": null,
+            "type_": "address"
+          },
+          "organization_id": {
+            "index": 2,
+            "doc": null,
+            "type_": {
+              "Datatype": {
+                "module": {
+                  "address": "myso",
+                  "name": "object"
+                },
+                "name": "ID",
+                "type_arguments": []
+              }
+            }
+          },
+          "access_kind": {
+            "index": 3,
+            "doc": null,
+            "type_": "u8"
+          },
+          "encrypted_data_digest": {
+            "index": 4,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "encryption_id_digest": {
+            "index": 5,
+            "doc": null,
+            "type_": {
+              "vector": "u8"
+            }
+          },
+          "timestamp": {
+            "index": 6,
             "doc": null,
             "type_": "u64"
           }

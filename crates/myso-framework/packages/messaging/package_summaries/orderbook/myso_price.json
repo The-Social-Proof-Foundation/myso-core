@@ -19,10 +19,6 @@
     },
     {
       "address": "orderbook",
-      "name": "constants"
-    },
-    {
-      "address": "orderbook",
       "name": "math"
     },
     {

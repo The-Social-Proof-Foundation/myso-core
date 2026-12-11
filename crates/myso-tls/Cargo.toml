@@ -13,7 +13,8 @@ arc-swap.workspace = true
 ed25519.workspace = true
 pkcs8.workspace = true
 rcgen.workspace = true
-rustls.workspace = true
+# The ring provider has no X25519MLKEM768.
+rustls = { workspace = true, features = ["aws-lc-rs"] }
 webpki.workspace = true
 x509-parser.workspace = true
 

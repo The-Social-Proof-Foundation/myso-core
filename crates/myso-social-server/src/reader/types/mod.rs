@@ -35,9 +35,8 @@ pub use governance::{
 };
 pub use insurance::{
     InsuranceConfigInfo, InsuranceConfigurationResponse, InsuranceOverview, InsurancePolicyInfo,
-    InsurancePolicyRow,
-    InsuranceRouterConfigInfo, InsuranceVaultExposureRow, InsuranceVaultInfo, InsuranceVaultRow,
-    InsuranceVaultTransactionRow,
+    InsurancePolicyRow, InsuranceRouterConfigInfo, InsuranceVaultExposureRow, InsuranceVaultInfo,
+    InsuranceVaultRow, InsuranceVaultTransactionRow,
 };
 pub use jury::{
     CrankInfo, JurorAssignmentInfo, JurorRosterInfo, JuryCaseDetailInfo, JuryCaseInfo, JuryCaseRow,
@@ -55,9 +54,8 @@ pub use messaging::{
 pub use mydata::{
     AccessAnalytics, AccessLogInfo, DailyRevenue, MyDataBasic, MyDataBroadPoolInfo,
     MyDataClaimInfo, MyDataConfigInfo, MyDataDistributionRoundInfo, MyDataHasAccessResponse,
-    MyDataListingSubPoolInfo, MyDataMerkleRootInfo, MyDataSnapshotAnchorInfo,
-    MyDataOverview, MyDataSnapshotEscrowInfo, MyDataStatsResponse, MyDataSubPoolInfo, PurchaseInfo,
-    RevenueInfo,
+    MyDataListingSubPoolInfo, MyDataMerkleRootInfo, MyDataOverview, MyDataSnapshotAnchorInfo,
+    MyDataSnapshotEscrowInfo, MyDataStatsResponse, MyDataSubPoolInfo, PurchaseInfo, RevenueInfo,
     SubscriptionInfo,
 };
 pub use myso_indexer_alt_social_schema::models::{
@@ -97,8 +95,8 @@ pub use social_graph::{
 };
 pub use spot::{
     PendingSpotPostRow, SpotBetRow, SpotConfigInfo, SpotCreatorStatsResponse, SpotMarketListRow,
-    SpotOverview,
-    SpotPendingCreatorPayoutRow, SpotRecordResponse, SpotRouteResponse, SpotTransferRow,
+    SpotOverview, SpotPendingCreatorPayoutRow, SpotRecordResponse, SpotRouteResponse,
+    SpotTransferRow,
 };
 pub use spt::{
     SptExchangeConfigRow, SptHoldingRow, SptPoolRow, SptPositionHistory, SptPositionHistoryRow,

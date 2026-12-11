@@ -91,14 +91,14 @@ fn ensure_poc_env(repo: &Path, api_port: u16) -> anyhow::Result<()> {
 
 fn default_oracle_address() -> String {
     let template = myso_core_root().join("network.config/poc/oracle-localnet.env");
-    if template.is_file() {
-        if let Ok(text) = std::fs::read_to_string(&template) {
-            for line in text.lines() {
-                if let Some(rest) = line.strip_prefix("POC_DEFAULT_ORACLE_ADDRESS=") {
-                    let addr = rest.trim();
-                    if !addr.is_empty() {
-                        return addr.to_string();
-                    }
+    if template.is_file()
+        && let Ok(text) = std::fs::read_to_string(&template)
+    {
+        for line in text.lines() {
+            if let Some(rest) = line.strip_prefix("POC_DEFAULT_ORACLE_ADDRESS=") {
+                let addr = rest.trim();
+                if !addr.is_empty() {
+                    return addr.to_string();
                 }
             }
         }

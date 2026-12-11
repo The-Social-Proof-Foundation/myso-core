@@ -3,8 +3,6 @@
 
 use fastcrypto::traits::KeyPair as _;
 use fastcrypto_pq::mldsa65::MLDSA65KeyPair;
-use prost_types::FieldMask;
-use shared_crypto::intent::{Intent, IntentMessage};
 use myso_macros::sim_test;
 use myso_protocol_config::ProtocolConfig;
 use myso_rpc::field::FieldMaskUtil;
@@ -15,8 +13,10 @@ use myso_rpc::proto::myso::rpc::v2::{
 };
 use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::base_types::MySoAddress;
-use myso_types::crypto::{Signature, MySoKeyPair};
+use myso_types::crypto::{MySoKeyPair, Signature};
 use myso_types::transaction::TransactionData;
+use prost_types::FieldMask;
+use shared_crypto::intent::{Intent, IntentMessage};
 use test_cluster::{TestCluster, TestClusterBuilder};
 
 /// Devnet submits through gRPC, so the ML-DSA-65 scheme byte has to survive

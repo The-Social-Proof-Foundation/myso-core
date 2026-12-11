@@ -97,9 +97,11 @@ pub fn verify_signature(
     public_key_bytes: &[u8],
     scheme: SignatureScheme,
 ) -> Result<(), AgentAuthError> {
-    if signature_bytes.len() != 64 {
+    if signature_bytes.len() != scheme.signature_length() {
         return Err(AgentAuthError::InvalidFormat(format!(
-            "Expected 64 bytes, got {}",
+            "Expected {} bytes for {}, got {}",
+            scheme.signature_length(),
+            scheme,
             signature_bytes.len()
         )));
     }
@@ -114,7 +116,7 @@ pub fn verify_signature(
         )));
     }
 
-    let mut serialized_sig = Vec::with_capacity(1 + 64 + expected_len);
+    let mut serialized_sig = Vec::with_capacity(1 + signature_bytes.len() + expected_len);
     serialized_sig.push(scheme.flag());
     serialized_sig.extend_from_slice(signature_bytes);
     serialized_sig.extend_from_slice(public_key_bytes);
@@ -325,5 +327,47 @@ mod tests {
         .unwrap();
         let derived = derive_myso_address(signature.public_key_bytes(), scheme).unwrap();
         verify_address_matches_pubkey(&derived, signature.public_key_bytes(), scheme).unwrap();
+    }
+
+    #[test]
+    fn mldsa65_usage_message_roundtrip() {
+        use myso_types::base_types::MySoAddress;
+        use myso_types::crypto::{MySoKeyPair, MySoSignature, Signature};
+        use shared_crypto::intent::{Intent, IntentMessage, PersonalMessage};
+
+        let mut key_bytes = vec![0x07];
+        key_bytes.extend_from_slice(&[7u8; 32]);
+        let keypair = MySoKeyPair::from_bytes(&key_bytes).unwrap();
+        let scheme = SignatureScheme::MLDSA65;
+        let message = build_usage_auth_message(
+            1_700_000_000_000i64,
+            "0xbalance",
+            "0xagent",
+            1,
+            Some(100),
+            Some(50),
+            &None,
+            &None,
+            "idem-key-mldsa",
+        );
+        let intent_message = IntentMessage::new(
+            Intent::personal_message(),
+            PersonalMessage {
+                message: message.as_bytes().to_vec(),
+            },
+        );
+        let signature = Signature::new_secure(&intent_message, &keypair);
+        verify_signature(
+            message.as_bytes(),
+            signature.signature_bytes(),
+            signature.public_key_bytes(),
+            scheme,
+        )
+        .unwrap();
+        let derived = derive_myso_address(signature.public_key_bytes(), scheme).unwrap();
+        assert_eq!(derived, MySoAddress::from(&keypair.public()).to_string());
+
+        let other = verify_signature(b"another message", signature.signature_bytes(), signature.public_key_bytes(), scheme);
+        assert!(other.is_err());
     }
 }

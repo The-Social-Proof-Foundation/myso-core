@@ -25,8 +25,8 @@ module social_contracts::ai_credit_tests {
 
     const ADMIN: address = @0xAD;
     const USER1: address = @0x1;
-    const AGENT_ADDR: address = @0xA11CE;
-    const AGENT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
+    fun agent_addr(): address { memory_test_helpers::mldsa_addr(1) }
+    fun agent_pubkey(): vector<u8> { memory_test_helpers::mldsa_pk(1) }
     const ORACLE_PK: vector<u8> = x"cc62332e34bb2d5cd69f60efbb2a36cb916c7eb458301ea36636c4dbb012bd88";
     const ENVELOPE_HASH: vector<u8> = x"1111111111111111111111111111111111111111111111111111111111111111";
     const REQUEST_HASH: vector<u8> = x"2222222222222222222222222222222222222222222222222222222222222222";
@@ -120,8 +120,8 @@ module social_contracts::ai_credit_tests {
                 &memory_config,
                 &mut memory_account,
                 &mut org,
-                AGENT_PUBKEY,
-                AGENT_ADDR,
+                agent_pubkey(),
+                agent_addr(),
                 string::utf8(b"ai-agent"),
                 memory::class_delegated_ai(),
                 0,
@@ -147,7 +147,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(scenario);
-            let agent = take_agent(scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(scenario);
 
             ai_credit::set_agent_budget(
@@ -188,7 +188,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(scenario);
-            let agent = take_agent(scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(scenario);
             let now = clock::timestamp_ms(&clock);
 
@@ -238,7 +238,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             let receipt = ai_credit::test_make_receipt(
@@ -286,7 +286,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             let receipt = ai_credit::test_make_receipt(
@@ -331,7 +331,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             ai_credit::set_agent_budget(
@@ -406,7 +406,7 @@ module social_contracts::ai_credit_tests {
         {
             let balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent_id = agent_object_id_from_derived(&memory_account, AGENT_ADDR);
+            let agent_id = agent_object_id_from_derived(&memory_account, agent_addr());
             assert!(ai_credit::balance_mist(&balance) == DEPOSIT_MIST, 0);
             assert!(ai_credit::reserved_mist(&balance) == SPEND_MIST, 1);
             assert!(ai_credit::available_mist(&balance) == DEPOSIT_MIST - SPEND_MIST, 2);
@@ -616,7 +616,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
             ai_credit::set_agent_budget(
                 &config,
@@ -705,7 +705,7 @@ module social_contracts::ai_credit_tests {
         {
             let balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             let receipt = ai_credit::make_usage_receipt_from_objects(
@@ -751,7 +751,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
             let now = clock::timestamp_ms(&clock);
             ai_credit::reserve_signed_spend(
@@ -900,7 +900,7 @@ module social_contracts::ai_credit_tests {
             let config = test_scenario::take_shared<AiCreditConfig>(&scenario);
             let mut balance = test_scenario::take_shared<AiCreditBalance>(&scenario);
             let memory_account = test_scenario::take_shared<MemoryAccount>(&scenario);
-            let agent = take_agent(&scenario, &memory_account, AGENT_ADDR);
+            let agent = take_agent(&scenario, &memory_account, agent_addr());
             let clock = test_scenario::take_shared<Clock>(&scenario);
 
             let mut bad_sig = vector::empty<u8>();

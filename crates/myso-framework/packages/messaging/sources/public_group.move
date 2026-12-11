@@ -50,6 +50,10 @@ const MAX_SLOW_MODE_SECS: u32 = 86_400;
 
 const PERMANENT_BAN: u64 = 0;
 
+/// `GroupLeaver` and `GroupManager` hold permissions on every public group, so the permissions
+/// table always lists them next to the people in it.
+const ACTOR_MEMBERS: u64 = 2;
+
 // === Permission Witnesses ===
 
 public struct PublicGroupModerator() has drop;
@@ -64,6 +68,8 @@ public struct PublicGroupConfig has store {
     posting_mode: u8,
     member_cap: u64,
     bans: Table<address, u64>,
+    /// Survives leave and rejoin, so a muted member can't regain `MessagingSender` by rejoining.
+    muted: Table<address, bool>,
 }
 
 public struct CreatorAllowlistKey() has copy, drop, store;
@@ -221,6 +227,7 @@ fun attach_config(
         posting_mode: POSTING_ALL_MEMBERS,
         member_cap: 0,
         bans: table::new(ctx),
+        muted: table::new(ctx),
     };
     group_manager::add_field<Messaging, PublicGroupConfigKey, PublicGroupConfig>(
         group_manager,
@@ -252,23 +259,26 @@ public fun join_public_group(
     let member = ctx.sender();
     assert!(!group.is_member(member), EAlreadyMember);
 
-    let member_count = group.member_count();
+    let current_members = member_count(group);
     let config = borrow_config_mut(group_manager, group);
     assert!(config.join_mode == JOIN_MODE_OPEN, EJoinClosed);
-    assert!(config.member_cap == 0 || member_count < config.member_cap, EMemberCapReached);
+    assert!(config.member_cap == 0 || current_members < config.member_cap, EMemberCapReached);
     if (config.bans.contains(member)) {
         let until = *config.bans.borrow(member);
         assert!(until != PERMANENT_BAN && until <= clock.timestamp_ms(), EBanned);
         config.bans.remove(member);
     };
+    let muted = config.muted.contains(member);
 
     group_leaver::grant<Messaging, MessagingReader>(group_leaver, group, member);
-    group_leaver::grant<Messaging, MessagingSender>(group_leaver, group, member);
+    if (!muted) {
+        group_leaver::grant<Messaging, MessagingSender>(group_leaver, group, member);
+    };
 
     event::emit(PublicGroupJoined {
         group_id: object::id(group),
         member,
-        member_count: group.member_count(),
+        member_count: member_count(group),
     });
 }
 
@@ -285,7 +295,7 @@ public fun leave_public_group(
     event::emit(PublicGroupLeft {
         group_id: object::id(group),
         member: ctx.sender(),
-        member_count: group.member_count(),
+        member_count: member_count(group),
     });
 }
 
@@ -355,13 +365,22 @@ public fun set_member_muted(
     ctx: &TxContext,
 ) {
     version.validate_version();
+    assert!(!group.is_paused(), EGroupArchived);
     assert_can_moderate(group_manager, group, member, ctx);
-    assert!(group.has_permission<Messaging, MessagingReader>(member), ENotMember);
-    let can_send = group.has_permission<Messaging, MessagingSender>(member);
-    if (muted && can_send) {
-        group_leaver::revoke<Messaging, MessagingSender>(group_leaver, group, member);
-    } else if (!muted && !can_send) {
-        group_leaver::grant<Messaging, MessagingSender>(group_leaver, group, member);
+    let config = borrow_config_mut(group_manager, group);
+    if (muted && !config.muted.contains(member)) {
+        config.muted.add(member, true);
+    } else if (!muted && config.muted.contains(member)) {
+        config.muted.remove(member);
+    };
+    // Non-members only have their mute recorded; it applies when they join.
+    if (group.has_permission<Messaging, MessagingReader>(member)) {
+        let can_send = group.has_permission<Messaging, MessagingSender>(member);
+        if (muted && can_send) {
+            group_leaver::revoke<Messaging, MessagingSender>(group_leaver, group, member);
+        } else if (!muted && !can_send) {
+            group_leaver::grant<Messaging, MessagingSender>(group_leaver, group, member);
+        };
     };
     event::emit(PublicGroupMemberMuted {
         group_id: object::id(group),
@@ -536,6 +555,19 @@ public fun is_banned(
     if (!config.bans.contains(member)) return false;
     let until = *config.bans.borrow(member);
     until == PERMANENT_BAN || until > clock.timestamp_ms()
+}
+
+public fun is_muted(
+    group_manager: &GroupManager,
+    group: &PermissionedGroup<Messaging>,
+    member: address,
+): bool {
+    borrow_config(group_manager, group).muted.contains(member)
+}
+
+/// People in the group, excluding the `GroupLeaver` and `GroupManager` actor addresses.
+public fun member_count(group: &PermissionedGroup<Messaging>): u64 {
+    group.member_count() - ACTOR_MEMBERS
 }
 
 public fun is_moderator(group: &PermissionedGroup<Messaging>, member: address): bool {

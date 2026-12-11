@@ -8019,9 +8019,97 @@
       ],
       "return_": []
     },
-    "finish_creator_fee_settlement": {
+    "settle_creator_fee_vault_public": {
       "source_index": 66,
       "index": 66,
+      "doc": " Public PTB adapter for agents and third-party trading clients. The settlement\n stays linear and must still be consumed by `finish_creator_fee_settlement` in\n the same transaction; this only exposes the package settlement step.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "settlement",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "social_proof_tokens"
+                  },
+                  "name": "CreatorFeeSettlement",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "min_deposit",
+          "type_": "u64"
+        },
+        {
+          "name": "vault",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "poc_vault"
+                  },
+                  "name": "PoCBeneficiaryVault",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "clock",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "clock"
+                  },
+                  "name": "Clock",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": []
+    },
+    "finish_creator_fee_settlement": {
+      "source_index": 67,
+      "index": 67,
       "doc": " Mandatory final step. Even a zero-fee trade must consume its receipt.",
       "attributes": [],
       "visibility": "Public",
@@ -8045,8 +8133,8 @@
       "return_": []
     },
     "buy_tokens": {
-      "source_index": 67,
-      "index": 67,
+      "source_index": 68,
+      "index": 68,
       "doc": " Buy tokens from the pool - first purchase\n Non-platform version: platform fees go to ecosystem treasury\n This function handles buying tokens for first-time buyers of a specific token",
       "attributes": [
         {
@@ -8232,8 +8320,8 @@
       "return_": []
     },
     "buy_tokens_with_vault_routing": {
-      "source_index": 68,
-      "index": 68,
+      "source_index": 69,
+      "index": 69,
       "doc": " Vault-aware trade. Settle every escrow beneficiary and finish the returned receipt\n in the SAME programmable transaction; an unfinished receipt cannot be dropped or stored.",
       "attributes": [],
       "visibility": "Public",
@@ -8412,8 +8500,8 @@
       ]
     },
     "resolve_budget_buy": {
-      "source_index": 69,
-      "index": 69,
+      "source_index": 70,
+      "index": 70,
       "doc": " Budget buy: one MYSO payment `P`. Largest `q` with `curve(q) + fee(curve(q)) <= P`.\n `min_tokens` is optional slippage (`0` = none). Returns `(q, curve, fee, creator, platform, treasury)`.",
       "attributes": [],
       "visibility": "Private",
@@ -8475,8 +8563,8 @@
       ]
     },
     "buy_tokens_impl": {
-      "source_index": 70,
-      "index": 70,
+      "source_index": 71,
+      "index": 71,
       "doc": null,
       "attributes": [
         {
@@ -8687,8 +8775,8 @@
       ]
     },
     "buy_tokens_with_platform": {
-      "source_index": 71,
-      "index": 71,
+      "source_index": 72,
+      "index": 72,
       "doc": " Buy tokens from the pool - first purchase\n Platform version: platform fees go to platform treasury, includes platform validation\n This function handles buying tokens for first-time buyers of a specific token",
       "attributes": [
         {
@@ -8928,8 +9016,8 @@
       "return_": []
     },
     "buy_tokens_with_platform_with_vault_routing": {
-      "source_index": 72,
-      "index": 72,
+      "source_index": 73,
+      "index": 73,
       "doc": " Vault-aware trade. Settle every escrow beneficiary and finish the returned receipt\n in the SAME programmable transaction; an unfinished receipt cannot be dropped or stored.",
       "attributes": [],
       "visibility": "Public",
@@ -9162,8 +9250,8 @@
       ]
     },
     "buy_tokens_with_platform_impl": {
-      "source_index": 73,
-      "index": 73,
+      "source_index": 74,
+      "index": 74,
       "doc": null,
       "attributes": [
         {
@@ -9428,8 +9516,8 @@
       ]
     },
     "buy_more_tokens": {
-      "source_index": 74,
-      "index": 74,
+      "source_index": 75,
+      "index": 75,
       "doc": " Buy more tokens when you already have a social token\n Non-platform version: platform fees go to ecosystem treasury\n This function allows users to add to their existing token holdings using MYSO Coin",
       "attributes": [
         {
@@ -9633,8 +9721,8 @@
       "return_": []
     },
     "buy_more_tokens_with_vault_routing": {
-      "source_index": 75,
-      "index": 75,
+      "source_index": 76,
+      "index": 76,
       "doc": " Vault-aware trade. Settle every escrow beneficiary and finish the returned receipt\n in the SAME programmable transaction; an unfinished receipt cannot be dropped or stored.",
       "attributes": [],
       "visibility": "Public",
@@ -9831,8 +9919,8 @@
       ]
     },
     "buy_more_tokens_impl": {
-      "source_index": 76,
-      "index": 76,
+      "source_index": 77,
+      "index": 77,
       "doc": null,
       "attributes": [
         {
@@ -10061,8 +10149,8 @@
       ]
     },
     "buy_more_tokens_with_platform": {
-      "source_index": 77,
-      "index": 77,
+      "source_index": 78,
+      "index": 78,
       "doc": " Buy more tokens when you already have a social token\n Platform version: platform fees go to platform treasury, includes platform validation\n This function allows users to add to their existing token holdings using MYSO Coin",
       "attributes": [
         {
@@ -10320,8 +10408,8 @@
       "return_": []
     },
     "buy_more_tokens_with_platform_with_vault_routing": {
-      "source_index": 78,
-      "index": 78,
+      "source_index": 79,
+      "index": 79,
       "doc": " Vault-aware trade. Settle every escrow beneficiary and finish the returned receipt\n in the SAME programmable transaction; an unfinished receipt cannot be dropped or stored.",
       "attributes": [],
       "visibility": "Public",
@@ -10572,8 +10660,8 @@
       ]
     },
     "buy_more_tokens_with_platform_impl": {
-      "source_index": 79,
-      "index": 79,
+      "source_index": 80,
+      "index": 80,
       "doc": null,
       "attributes": [
         {
@@ -10856,8 +10944,8 @@
       ]
     },
     "sell_tokens": {
-      "source_index": 80,
-      "index": 80,
+      "source_index": 81,
+      "index": 81,
       "doc": " Sell tokens back to the pool\n Non-platform version: platform fees go to ecosystem treasury\n Consumes the SocialToken by value. On a partial sell a new remainder token is minted and\n transferred back to the seller; on a full sell the object is deleted — no zombie tokens.",
       "attributes": [
         {
@@ -11029,8 +11117,8 @@
       "return_": []
     },
     "sell_tokens_with_vault_routing": {
-      "source_index": 81,
-      "index": 81,
+      "source_index": 82,
+      "index": 82,
       "doc": " Vault-aware trade. Settle every escrow beneficiary and finish the returned receipt\n in the SAME programmable transaction; an unfinished receipt cannot be dropped or stored.",
       "attributes": [],
       "visibility": "Public",
@@ -11194,9 +11282,179 @@
         }
       ]
     },
+    "sell_tokens_with_vault_routing_min": {
+      "source_index": 83,
+      "index": 83,
+      "doc": " Slippage-protected vault-aware sell. `min_receive` is the minimum net MYSO\n returned after trading fees; callers still settle creator vault payouts and\n finish the linear receipt in the same programmable transaction.",
+      "attributes": [],
+      "visibility": "Public",
+      "entry": false,
+      "type_parameters": [],
+      "parameters": [
+        {
+          "name": "_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "social_proof_tokens"
+                  },
+                  "name": "TokenRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "social_proof_tokens"
+                  },
+                  "name": "TokenPool",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "social_proof_tokens"
+                  },
+                  "name": "SocialProofTokensConfig",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "EcosystemTreasury",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "profile"
+                  },
+                  "name": "UsernameRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "block_list_registry",
+          "type_": {
+            "Reference": [
+              false,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "social_contracts",
+                    "name": "block_list"
+                  },
+                  "name": "BlockListRegistry",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "social_token",
+          "type_": {
+            "Datatype": {
+              "module": {
+                "address": "social_contracts",
+                "name": "social_proof_tokens"
+              },
+              "name": "SocialToken",
+              "type_arguments": []
+            }
+          }
+        },
+        {
+          "name": "amount",
+          "type_": "u64"
+        },
+        {
+          "name": "min_receive",
+          "type_": "u64"
+        },
+        {
+          "name": "ctx",
+          "type_": {
+            "Reference": [
+              true,
+              {
+                "Datatype": {
+                  "module": {
+                    "address": "myso",
+                    "name": "tx_context"
+                  },
+                  "name": "TxContext",
+                  "type_arguments": []
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "return_": [
+        {
+          "Datatype": {
+            "module": {
+              "address": "social_contracts",
+              "name": "social_proof_tokens"
+            },
+            "name": "CreatorFeeSettlement",
+            "type_arguments": []
+          }
+        }
+      ]
+    },
     "sell_tokens_impl": {
-      "source_index": 82,
-      "index": 82,
+      "source_index": 84,
+      "index": 84,
       "doc": null,
       "attributes": [
         {
@@ -11393,8 +11651,8 @@
       ]
     },
     "sell_tokens_with_platform": {
-      "source_index": 83,
-      "index": 83,
+      "source_index": 85,
+      "index": 85,
       "doc": " Sell tokens back to the pool\n Platform version: platform fees go to platform treasury, includes platform validation.\n Consumes the SocialToken by value. On a partial sell a new remainder token is minted and\n transferred back to the seller; on a full sell the object is deleted — no zombie tokens.",
       "attributes": [
         {
@@ -11620,8 +11878,8 @@
       "return_": []
     },
     "sell_tokens_with_platform_with_vault_routing": {
-      "source_index": 84,
-      "index": 84,
+      "source_index": 86,
+      "index": 86,
       "doc": " Vault-aware trade. Settle every escrow beneficiary and finish the returned receipt\n in the SAME programmable transaction; an unfinished receipt cannot be dropped or stored.",
       "attributes": [],
       "visibility": "Public",
@@ -11840,8 +12098,8 @@
       ]
     },
     "sell_tokens_with_platform_impl": {
-      "source_index": 85,
-      "index": 85,
+      "source_index": 87,
+      "index": 87,
       "doc": null,
       "attributes": [
         {
@@ -12092,8 +12350,8 @@
       ]
     },
     "transfer_tokens": {
-      "source_index": 86,
-      "index": 86,
+      "source_index": 88,
+      "index": 88,
       "doc": " Transfer a `SocialToken` to another address and update the pool `holders` ledger.\n Split first if only part of a balance should be sent.",
       "attributes": [],
       "visibility": "Public",
@@ -12175,8 +12433,8 @@
       "return_": []
     },
     "swap_tokens": {
-      "source_index": 87,
-      "index": 87,
+      "source_index": 89,
+      "index": 89,
       "doc": " Exact-in SPT→SPT swap for a first dest position (mints a new dest `SocialToken`).\n Non-platform: platform fee legs go to the ecosystem treasury.",
       "attributes": [
         {
@@ -12370,8 +12628,8 @@
       "return_": []
     },
     "swap_more_tokens": {
-      "source_index": 88,
-      "index": 88,
+      "source_index": 90,
+      "index": 90,
       "doc": " Exact-in SPT→SPT swap when the trader already holds dest tokens.",
       "attributes": [
         {
@@ -12583,8 +12841,8 @@
       "return_": []
     },
     "swap_tokens_with_platform": {
-      "source_index": 89,
-      "index": 89,
+      "source_index": 91,
+      "index": 91,
       "doc": " Exact-in SPT→SPT swap (mint dest) with platform fee routing.",
       "attributes": [
         {
@@ -12832,8 +13090,8 @@
       "return_": []
     },
     "swap_more_tokens_with_platform": {
-      "source_index": 90,
-      "index": 90,
+      "source_index": 92,
+      "index": 92,
       "doc": " Exact-in SPT→SPT swap (credit dest) with platform fee routing.",
       "attributes": [
         {
@@ -13099,8 +13357,8 @@
       "return_": []
     },
     "execute_swap_non_platform": {
-      "source_index": 91,
-      "index": 91,
+      "source_index": 93,
+      "index": 93,
       "doc": " Returns dest nano-SPT purchased. When `credit_existing` is false, mints a new SocialToken.\n When true, only updates holders/supply; caller must credit `&mut SocialToken`.",
       "attributes": [
         {
@@ -13282,8 +13540,8 @@
       ]
     },
     "execute_swap_with_platform": {
-      "source_index": 92,
-      "index": 92,
+      "source_index": 94,
+      "index": 94,
       "doc": null,
       "attributes": [
         {
@@ -13501,8 +13759,8 @@
       ]
     },
     "unwrap_u256_opt": {
-      "source_index": 93,
-      "index": 93,
+      "source_index": 95,
+      "index": 95,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13533,8 +13791,8 @@
       ]
     },
     "u256_add_with_carry": {
-      "source_index": 94,
-      "index": 94,
+      "source_index": 96,
+      "index": 96,
       "doc": " Returns `(sum mod 2^256, carry)` where carry is `0` or `1`.",
       "attributes": [],
       "visibility": "Private",
@@ -13556,8 +13814,8 @@
       ]
     },
     "u256_mul_widen": {
-      "source_index": 95,
-      "index": 95,
+      "source_index": 97,
+      "index": 97,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13579,8 +13837,8 @@
       ]
     },
     "u512_bit": {
-      "source_index": 96,
-      "index": 96,
+      "source_index": 98,
+      "index": 98,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13605,8 +13863,8 @@
       ]
     },
     "u512_shl1_or_bit": {
-      "source_index": 97,
-      "index": 97,
+      "source_index": 99,
+      "index": 99,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13632,8 +13890,8 @@
       ]
     },
     "u512_ge_u256": {
-      "source_index": 98,
-      "index": 98,
+      "source_index": 100,
+      "index": 100,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13658,8 +13916,8 @@
       ]
     },
     "u512_sub_u256": {
-      "source_index": 99,
-      "index": 99,
+      "source_index": 101,
+      "index": 101,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13685,8 +13943,8 @@
       ]
     },
     "u512_div_u256_floor": {
-      "source_index": 100,
-      "index": 100,
+      "source_index": 102,
+      "index": 102,
       "doc": " `floor((n_hi*2^256 + n_lo) / d)` for `d > 0`.",
       "attributes": [],
       "visibility": "Private",
@@ -13711,8 +13969,8 @@
       ]
     },
     "quad_poly_buy": {
-      "source_index": 101,
-      "index": 101,
+      "source_index": 103,
+      "index": 103,
       "doc": " `3*s*s + 3*s*a + a*a` for buy integral `(s+a)^3 - s^3 = a * poly`.",
       "attributes": [],
       "visibility": "Private",
@@ -13733,8 +13991,8 @@
       ]
     },
     "quad_poly_sell": {
-      "source_index": 102,
-      "index": 102,
+      "source_index": 104,
+      "index": 104,
       "doc": " `3*s*s - 3*s*a + a*a` for sell integral `s^3 - (s-a)^3 = a * poly`.",
       "attributes": [],
       "visibility": "Private",
@@ -13755,8 +14013,8 @@
       ]
     },
     "quad_integral_leg_mist": {
-      "source_index": 103,
-      "index": 103,
+      "source_index": 105,
+      "index": 105,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13789,8 +14047,8 @@
       ]
     },
     "mist_amount_u256_to_u64": {
-      "source_index": 104,
-      "index": 104,
+      "source_index": 106,
+      "index": 106,
       "doc": " MYSO amounts on-chain are `u64` (smallest units). Abort `EOverflow` if `x` does not fit.",
       "attributes": [],
       "visibility": "Private",
@@ -13807,8 +14065,8 @@
       ]
     },
     "reserve_myso_u256": {
-      "source_index": 105,
-      "index": 105,
+      "source_index": 107,
+      "index": 107,
       "doc": " Cumulative reserve `R(S)` in nano-MYSO as `u256`. `R(0) = 0`.\n Linear (`R = S`) at or below launch supply; linear plus quadratic integral on `S - S0` above.\n Differences of this value are the trade curve; the full `R` may exceed `u64`.",
       "attributes": [],
       "visibility": "Private",
@@ -13833,8 +14091,8 @@
       ]
     },
     "reserve_myso": {
-      "source_index": 106,
-      "index": 106,
+      "source_index": 108,
+      "index": 108,
       "doc": " Cumulative reserve `R(S)` in nano-MYSO. `R(0) = 0`.\n Linear (`R = S`) at or below launch supply; linear plus quadratic integral on `S - S0` above.\n Aborts `EOverflow` if `R(S)` does not fit `u64`.",
       "attributes": [],
       "visibility": "Public",
@@ -13859,8 +14117,8 @@
       ]
     },
     "curve_cost": {
-      "source_index": 107,
-      "index": 107,
+      "source_index": 109,
+      "index": 109,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13889,8 +14147,8 @@
       ]
     },
     "curve_refund": {
-      "source_index": 108,
-      "index": 108,
+      "source_index": 110,
+      "index": 110,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13919,8 +14177,8 @@
       ]
     },
     "all_in_buy_cost": {
-      "source_index": 109,
-      "index": 109,
+      "source_index": 111,
+      "index": 111,
       "doc": null,
       "attributes": [],
       "visibility": "Private",
@@ -13941,8 +14199,8 @@
       ]
     },
     "calculate_token_price": {
-      "source_index": 110,
-      "index": 110,
+      "source_index": 112,
+      "index": 112,
       "doc": " Marginal MYSO price for the next infinitesimal nano-SPT at `supply_nano`.\n Flat at 1 MYSO per SPT at or below `launch_supply`; then `1 + quad((s-S0)/scale)`.",
       "attributes": [],
       "visibility": "Public",
@@ -13967,8 +14225,8 @@
       ]
     },
     "calculate_buy_price": {
-      "source_index": 111,
-      "index": 111,
+      "source_index": 113,
+      "index": 113,
       "doc": " Total MYSO curve cost to buy `amount_nano` nano-SPT (`R(S+q) - R(S)`).\n Returns `(total_mysos, avg_mysos_per_nano_unit)`.",
       "attributes": [],
       "visibility": "Public",
@@ -13998,8 +14256,8 @@
       ]
     },
     "calculate_sell_price": {
-      "source_index": 112,
-      "index": 112,
+      "source_index": 114,
+      "index": 114,
       "doc": " MYSO refund for selling `amount_nano` nano-SPT (`R(S) - R(S-q)`).\n Returns `(total_refund_mysos, avg_mysos_per_nano_unit)`.",
       "attributes": [],
       "visibility": "Public",
@@ -14029,8 +14287,8 @@
       ]
     },
     "calculate_swap_proceeds": {
-      "source_index": 113,
-      "index": 113,
+      "source_index": 115,
+      "index": 115,
       "doc": " Gross MYSO proceeds, sell fee, and net MYSO after selling `sell_amount` nano-SPT.",
       "attributes": [],
       "visibility": "Public",
@@ -14065,8 +14323,8 @@
       ]
     },
     "calculate_max_buy_amount": {
-      "source_index": 114,
-      "index": 114,
+      "source_index": 116,
+      "index": 116,
       "doc": " Largest nano-SPT buy whose curve + fee fits `myso_budget` (binary search).\n Returns `(dest_amount, buy_curve)`.",
       "attributes": [],
       "visibility": "Public",
@@ -14100,8 +14358,8 @@
       ]
     },
     "calculate_swap_quote": {
-      "source_index": 115,
-      "index": 115,
+      "source_index": 117,
+      "index": 117,
       "doc": " Quote an exact-in swap: sell `sell_amount` from source curve into dest curve.\n Dest fill is fee-inclusive. Returns `(dest_amount, sell_gross, buy_curve, net_bridge, leftover_myso)`.",
       "attributes": [],
       "visibility": "Public",
@@ -14150,8 +14408,8 @@
       ]
     },
     "spt_amount_scale": {
-      "source_index": 116,
-      "index": 116,
+      "source_index": 118,
+      "index": 118,
       "doc": " `10^9` nano-SPT per 1.0 display token (for clients / indexers).",
       "attributes": [],
       "visibility": "Public",
@@ -14163,8 +14421,8 @@
       ]
     },
     "spt_amount_decimals": {
-      "source_index": 117,
-      "index": 117,
+      "source_index": 119,
+      "index": 119,
       "doc": " Display decimals for SPT quantities (matches native MYSO).",
       "attributes": [],
       "visibility": "Public",
@@ -14176,8 +14434,8 @@
       ]
     },
     "nano_spt_from_whole_tokens": {
-      "source_index": 118,
-      "index": 118,
+      "source_index": 120,
+      "index": 120,
       "doc": " Whole display tokens → nano-SPT (`whole * SPT_SCALE`). Aborts with `EOverflow` if the product does not fit `u64`.",
       "attributes": [],
       "visibility": "Public",
@@ -14194,8 +14452,8 @@
       ]
     },
     "nano_spt_from_whole_and_fraction": {
-      "source_index": 119,
-      "index": 119,
+      "source_index": 121,
+      "index": 121,
       "doc": " `whole` display tokens plus `fraction_nano` nano-SPT remainder (`fraction_nano < SPT_SCALE`).",
       "attributes": [],
       "visibility": "Public",
@@ -14216,8 +14474,8 @@
       ]
     },
     "get_token_info": {
-      "source_index": 120,
-      "index": 120,
+      "source_index": 122,
+      "index": 122,
       "doc": " Get token info from registry by associated_id (post/profile ID), not pool ID\n Returns a reference since TokenInfo no longer has copy ability",
       "attributes": [],
       "visibility": "Public",
@@ -14266,8 +14524,8 @@
       ]
     },
     "token_info_circulating_supply": {
-      "source_index": 121,
-      "index": 121,
+      "source_index": 123,
+      "index": 123,
       "doc": " Circulating supply (nano-SPT) from a `TokenInfo` reference.",
       "attributes": [],
       "visibility": "Public",
@@ -14298,8 +14556,8 @@
       ]
     },
     "token_info_launch_supply": {
-      "source_index": 122,
-      "index": 122,
+      "source_index": 124,
+      "index": 124,
       "doc": " Launch supply `S0` (nano-SPT) from a `TokenInfo` reference.",
       "attributes": [],
       "visibility": "Public",
@@ -14330,8 +14588,8 @@
       ]
     },
     "token_exists": {
-      "source_index": 123,
-      "index": 123,
+      "source_index": 125,
+      "index": 125,
       "doc": " Check if a token exists in the registry",
       "attributes": [],
       "visibility": "Public",
@@ -14366,8 +14624,8 @@
       ]
     },
     "get_token_owner": {
-      "source_index": 124,
-      "index": 124,
+      "source_index": 126,
+      "index": 126,
       "doc": " Get token owner's address",
       "attributes": [],
       "visibility": "Public",
@@ -14402,8 +14660,8 @@
       ]
     },
     "get_pool_price": {
-      "source_index": 125,
-      "index": 125,
+      "source_index": 127,
+      "index": 127,
       "doc": " Get current token price for a specific pool",
       "attributes": [],
       "visibility": "Public",
@@ -14434,8 +14692,8 @@
       ]
     },
     "get_user_balance": {
-      "source_index": 126,
-      "index": 126,
+      "source_index": 128,
+      "index": 128,
       "doc": " Get user's token balance",
       "attributes": [],
       "visibility": "Public",
@@ -14470,8 +14728,8 @@
       ]
     },
     "get_revenue_manifest": {
-      "source_index": 127,
-      "index": 127,
+      "source_index": 129,
+      "index": 129,
       "doc": " Get cached revenue manifest from token pool",
       "attributes": [],
       "visibility": "Public",
@@ -14530,8 +14788,8 @@
       ]
     },
     "has_poc_redirection": {
-      "source_index": 128,
-      "index": 128,
+      "source_index": 130,
+      "index": 130,
       "doc": " Legacy alias — true when a cached revenue manifest is present.",
       "attributes": [],
       "visibility": "Public",
@@ -14562,8 +14820,8 @@
       ]
     },
     "get_poc_redirect_to": {
-      "source_index": 129,
-      "index": 129,
+      "source_index": 131,
+      "index": 131,
       "doc": " Legacy compat — first non-owner manifest beneficiary.",
       "attributes": [],
       "visibility": "Public",
@@ -14608,8 +14866,8 @@
       ]
     },
     "get_poc_redirect_percentage": {
-      "source_index": 130,
-      "index": 130,
+      "source_index": 132,
+      "index": 132,
       "doc": " Legacy compat — redirect share as whole-number percent (e.g. 75 = 75%).",
       "attributes": [],
       "visibility": "Public",
@@ -14654,8 +14912,8 @@
       ]
     },
     "get_pool_associated_id": {
-      "source_index": 131,
-      "index": 131,
+      "source_index": 133,
+      "index": 133,
       "doc": " Get the associated ID (post/profile ID) from a token pool",
       "attributes": [],
       "visibility": "Public",
@@ -14686,8 +14944,8 @@
       ]
     },
     "set_revenue_manifest": {
-      "source_index": 132,
-      "index": 132,
+      "source_index": 134,
+      "index": 134,
       "doc": null,
       "attributes": [],
       "visibility": "Package",
@@ -14743,8 +15001,8 @@
       "return_": []
     },
     "set_poc_redirection": {
-      "source_index": 133,
-      "index": 133,
+      "source_index": 135,
+      "index": 135,
       "doc": " Build or clear cached manifest from legacy redirect parameters.",
       "attributes": [],
       "visibility": "Package",
@@ -14813,8 +15071,8 @@
       "return_": []
     },
     "set_poc_redirection_entry": {
-      "source_index": 134,
-      "index": 134,
+      "source_index": 136,
+      "index": 136,
       "doc": " Entry function to set PoC redirection (requires pool owner)",
       "attributes": [],
       "visibility": "Public",
@@ -14919,8 +15177,8 @@
       "return_": []
     },
     "set_poc_redirection_admin": {
-      "source_index": 135,
-      "index": 135,
+      "source_index": 137,
+      "index": 137,
       "doc": " Admin entry function to set PoC redirection (requires admin cap)",
       "attributes": [],
       "visibility": "Public",
@@ -15043,8 +15301,8 @@
       "return_": []
     },
     "clear_poc_redirection": {
-      "source_index": 136,
-      "index": 136,
+      "source_index": 138,
+      "index": 138,
       "doc": " Clear cached revenue manifest from a token pool.",
       "attributes": [],
       "visibility": "Package",
@@ -15073,8 +15331,8 @@
       "return_": []
     },
     "registry_version": {
-      "source_index": 137,
-      "index": 137,
+      "source_index": 139,
+      "index": 139,
       "doc": " Get the version of the token registry",
       "attributes": [],
       "visibility": "Public",
@@ -15105,8 +15363,8 @@
       ]
     },
     "borrow_registry_version_mut": {
-      "source_index": 138,
-      "index": 138,
+      "source_index": 140,
+      "index": 140,
       "doc": " Get a mutable reference to the registry version (for upgrade module)",
       "attributes": [],
       "visibility": "Package",
@@ -15142,8 +15400,8 @@
       ]
     },
     "pool_version": {
-      "source_index": 139,
-      "index": 139,
+      "source_index": 141,
+      "index": 141,
       "doc": " Get the version of a token pool",
       "attributes": [],
       "visibility": "Public",
@@ -15174,8 +15432,8 @@
       ]
     },
     "borrow_pool_version_mut": {
-      "source_index": 140,
-      "index": 140,
+      "source_index": 142,
+      "index": 142,
       "doc": " Get a mutable reference to the pool version (for upgrade module)",
       "attributes": [],
       "visibility": "Package",
@@ -15211,8 +15469,8 @@
       ]
     },
     "reservation_pool_version": {
-      "source_index": 141,
-      "index": 141,
+      "source_index": 143,
+      "index": 143,
       "doc": " Get the version of a reservation pool",
       "attributes": [],
       "visibility": "Public",
@@ -15243,8 +15501,8 @@
       ]
     },
     "borrow_reservation_pool_version_mut": {
-      "source_index": 142,
-      "index": 142,
+      "source_index": 144,
+      "index": 144,
       "doc": " Get a mutable reference to the reservation pool version (for upgrade module)",
       "attributes": [],
       "visibility": "Package",
@@ -15280,8 +15538,8 @@
       ]
     },
     "config_version": {
-      "source_index": 143,
-      "index": 143,
+      "source_index": 145,
+      "index": 145,
       "doc": " Get the version of the social proof tokens config",
       "attributes": [],
       "visibility": "Public",
@@ -15312,8 +15570,8 @@
       ]
     },
     "borrow_config_version_mut": {
-      "source_index": 144,
-      "index": 144,
+      "source_index": 146,
+      "index": 146,
       "doc": " Get a mutable reference to the config version (for upgrade module)",
       "attributes": [],
       "visibility": "Package",
@@ -15349,8 +15607,8 @@
       ]
     },
     "migrate_token_registry": {
-      "source_index": 145,
-      "index": 145,
+      "source_index": 147,
+      "index": 147,
       "doc": " Migration function for TokenRegistry",
       "attributes": [],
       "visibility": "Public",
@@ -15415,8 +15673,8 @@
       "return_": []
     },
     "migrate_token_pool": {
-      "source_index": 146,
-      "index": 146,
+      "source_index": 148,
+      "index": 148,
       "doc": " Migration function for TokenPool",
       "attributes": [],
       "visibility": "Public",
@@ -15481,8 +15739,8 @@
       "return_": []
     },
     "migrate_reservation_pool": {
-      "source_index": 147,
-      "index": 147,
+      "source_index": 149,
+      "index": 149,
       "doc": " Migration function for ReservationPoolObject",
       "attributes": [],
       "visibility": "Public",
@@ -15547,8 +15805,8 @@
       "return_": []
     },
     "migrate_social_proof_tokens_config": {
-      "source_index": 148,
-      "index": 148,
+      "source_index": 150,
+      "index": 150,
       "doc": " Migration function for SocialProofTokensConfig",
       "attributes": [],
       "visibility": "Public",
@@ -15613,8 +15871,8 @@
       "return_": []
     },
     "create_social_proof_tokens_admin_cap": {
-      "source_index": 149,
-      "index": 149,
+      "source_index": 151,
+      "index": 151,
       "doc": " Create a SocialProofTokensAdminCap for bootstrap (package visibility only)\n This function is only callable by other modules in the same package",
       "attributes": [],
       "visibility": "Package",

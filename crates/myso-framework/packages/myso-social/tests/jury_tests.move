@@ -41,15 +41,8 @@ module social_contracts::jury_tests {
         ]
     }
 
-    public fun agent_addrs(): vector<address> {
-        vector[
-            @0xB01, @0xB02, @0xB03, @0xB04, @0xB05, @0xB06, @0xB07, @0xB08,
-            @0xB09, @0xB0A, @0xB0B, @0xB0C, @0xB0D, @0xB0E, @0xB0F, @0xB10,
-        ]
-    }
-
     public fun owner(i: u64): address { *vector::borrow(&owners(), i) }
-    public fun agent_addr(i: u64): address { *vector::borrow(&agent_addrs(), i) }
+    public fun agent_addr(i: u64): address { memory_test_helpers::mldsa_addr(((i + 16) as u8)) }
 
     public fun repeat_byte(b: u8, n: u64): vector<u8> {
         let mut v = vector::empty<u8>();
@@ -61,7 +54,7 @@ module social_contracts::jury_tests {
         v
     }
 
-    public fun agent_key(i: u64): vector<u8> { repeat_byte(((i + 16) as u8), 32) }
+    public fun agent_key(i: u64): vector<u8> { memory_test_helpers::mldsa_pk(((i + 16) as u8)) }
     public fun digest(b: u8): vector<u8> { repeat_byte(b, 32) }
     public fun salt(b: u8): vector<u8> { repeat_byte(b, 16) }
 
@@ -482,8 +475,8 @@ module social_contracts::jury_tests {
         let mut k = 0;
         while (k < count) {
             let n = first_key + k;
-            let derived = myso::address::from_u256(0xC000 + (n as u256));
-            let agent = register_agent(sc, owner(i), account, derived, repeat_byte(((100 + n) as u8), 32), memory::cap_jury());
+            let tag = ((100 + n) as u8);
+            let agent = register_agent(sc, owner(i), account, memory_test_helpers::mldsa_addr(tag), memory_test_helpers::mldsa_pk(tag), memory::cap_jury());
             vector::push_back(&mut fx.agents, agent);
             vector::push_back(&mut fx.accounts, account);
             vector::push_back(&mut added, agent);
@@ -2515,8 +2508,8 @@ module social_contracts::jury_tests {
             &memory_config,
             &mut account,
             &mut org,
-            repeat_byte(99, 32),
-            @0xC0FFEE,
+            memory_test_helpers::mldsa_pk(99),
+            memory_test_helpers::mldsa_addr(99),
             string::utf8(b"intruder"),
             memory::class_delegated_ai(),
             0,

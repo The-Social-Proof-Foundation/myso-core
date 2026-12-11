@@ -189,10 +189,9 @@ impl Proposal {
         if let Ok(Some(asset_id)) = reader
             .get_media_asset_id_for_rights_proposal(&self.inner.id)
             .await
+            && let Ok(Some(row)) = reader.get_media_asset_by_id(&asset_id).await
         {
-            if let Ok(Some(row)) = reader.get_media_asset_by_id(&asset_id).await {
-                return Some(MediaAsset::from_row(row));
-            }
+            return Some(MediaAsset::from_row(row));
         }
         let reference_id = self.inner.reference_id.as_deref()?;
         reader

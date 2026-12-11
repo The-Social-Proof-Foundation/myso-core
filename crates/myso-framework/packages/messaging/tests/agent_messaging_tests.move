@@ -49,10 +49,22 @@ const ADMIN: address = @0xAD;
 const AUTHOR: address = @0x1;
 const BOB: address = @0xB0B;
 const CAROL: address = @0xCA01;
-const AGENT_ADDR: address = @0xA11CE;
-const CAROL_AGENT_ADDR: address = @0xCA_A11CE;
-const AGENT_PUBKEY: vector<u8> = x"0101010101010101010101010101010101010101010101010101010101010101";
-const CAROL_AGENT_PUBKEY: vector<u8> = x"0202020202020202020202020202020202020202020202020202020202020202";
+const AGENT_KEY_TAG: u8 = 1;
+const CAROL_AGENT_KEY_TAG: u8 = 2;
+const MLDSA65_PUBLIC_KEY_LENGTH: u64 = 1952;
+
+/// A stand-in ML-DSA-65 public key, unique per `tag`.
+fun mldsa_pk(tag: u8): vector<u8> {
+    vector::tabulate!(MLDSA65_PUBLIC_KEY_LENGTH, |_| tag)
+}
+
+fun agent_addr(): address {
+    memory::mldsa65_address(&mldsa_pk(AGENT_KEY_TAG))
+}
+
+fun carol_agent_addr(): address {
+    memory::mldsa65_address(&mldsa_pk(CAROL_AGENT_KEY_TAG))
+}
 const TEST_ENCRYPTED_DEK: vector<u8> = b"test_encrypted_dek";
 const TEST_UUID: vector<u8> = b"550e8400-e29b-41d4-a716-446655440010";
 const TEST_UUID_PAID: vector<u8> = b"550e8400-e29b-41d4-a716-446655440011";
@@ -168,8 +180,8 @@ fun register_agent(
         memory_config,
         memory_account,
         organization,
-        AGENT_PUBKEY,
-        AGENT_ADDR,
+        mldsa_pk(AGENT_KEY_TAG),
+        agent_addr(),
         string::utf8(b"messaging-agent"),
         memory::class_delegated_ai(),
         0,
@@ -239,8 +251,8 @@ fun setup_carol_with_agent(scenario: &mut ts::Scenario) {
             &memory_config,
             &mut memory_account,
             &mut org,
-            CAROL_AGENT_PUBKEY,
-            CAROL_AGENT_ADDR,
+            mldsa_pk(CAROL_AGENT_KEY_TAG),
+            carol_agent_addr(),
             string::utf8(b"carol-agent"),
             memory::class_delegated_ai(),
             0,
@@ -287,7 +299,7 @@ fun agent_creates_dm_with_human_peer() {
         ts::return_shared(platform_obj);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -322,14 +334,14 @@ fun agent_creates_dm_with_human_peer() {
             ts::ctx(&mut scenario),
         );
 
-        assert!(group.has_permission<Messaging, MessagingSender>(AGENT_ADDR), 0);
-        assert!(group.has_permission<Messaging, MessagingReader>(AGENT_ADDR), 1);
-        assert!(!group.has_permission<Messaging, PermissionsAdmin>(AGENT_ADDR), 2);
+        assert!(group.has_permission<Messaging, MessagingSender>(agent_addr()), 0);
+        assert!(group.has_permission<Messaging, MessagingReader>(agent_addr()), 1);
+        assert!(!group.has_permission<Messaging, PermissionsAdmin>(agent_addr()), 2);
         assert!(group.has_permission<Messaging, MessagingReader>(AUTHOR), 3);
         assert!(group.has_permission<Messaging, PermissionsAdmin>(AUTHOR), 4);
         // The principal is the room curator; the agent creator is not.
         assert!(group.has_permission<Messaging, MetadataAdmin>(AUTHOR), 40);
-        assert!(!group.has_permission<Messaging, MetadataAdmin>(AGENT_ADDR), 41);
+        assert!(!group.has_permission<Messaging, MetadataAdmin>(agent_addr()), 41);
         assert!(group.has_permission<Messaging, MessagingSender>(BOB), 5);
         assert!(group.has_permission<Messaging, MessagingReader>(BOB), 6);
         assert!(!group.has_permission<Messaging, MessagingSender>(AUTHOR), 7);
@@ -393,7 +405,7 @@ fun agent_create_group(
     check_room: bool,
     expect_task: bool,
 ) {
-    ts::next_tx(scenario, AGENT_ADDR);
+    ts::next_tx(scenario, agent_addr());
     let version = ts::take_shared<Version>(scenario);
     let mut namespace = ts::take_shared<MessagingNamespace>(scenario);
     let group_manager = ts::take_shared<GroupManager>(scenario);
@@ -464,7 +476,7 @@ fun agent_create_group(
 
 /// `create_agent_group_with_e2ee` as the agent; returns the stored `e2ee` value.
 fun agent_create_group_with_e2ee(scenario: &mut ts::Scenario, e2ee: vector<u8>): Option<string::String> {
-    ts::next_tx(scenario, AGENT_ADDR);
+    ts::next_tx(scenario, agent_addr());
     let version = ts::take_shared<Version>(scenario);
     let mut namespace = ts::take_shared<MessagingNamespace>(scenario);
     let group_manager = ts::take_shared<GroupManager>(scenario);
@@ -496,7 +508,7 @@ fun agent_create_group_with_e2ee(scenario: &mut ts::Scenario, e2ee: vector<u8>):
     );
     let stored = msg::group_data(&group_manager, &group, string::utf8(b"e2ee"));
     // Same permissions as a plain agent group: the agent still has no MetadataAdmin.
-    assert!(!group.has_permission<Messaging, MetadataAdmin>(AGENT_ADDR), 0);
+    assert!(!group.has_permission<Messaging, MetadataAdmin>(agent_addr()), 0);
     assert!(group.has_permission<Messaging, MetadataAdmin>(AUTHOR), 1);
     ts::return_shared(clock);
     ts::return_shared(memory_config);
@@ -608,8 +620,8 @@ fun agent_without_message_cap_cannot_create_group() {
             &memory_config,
             &mut memory_account,
             &mut org,
-            AGENT_PUBKEY,
-            AGENT_ADDR,
+            mldsa_pk(AGENT_KEY_TAG),
+            agent_addr(),
             string::utf8(b"no-cap-agent"),
             memory::class_delegated_ai(),
             0,
@@ -630,7 +642,7 @@ fun agent_without_message_cap_cannot_create_group() {
         ts::return_shared(platform_obj);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -706,7 +718,7 @@ fun principal_mydata_oversight_fallback() {
         ts::return_shared(platform_obj);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -764,7 +776,7 @@ fun principal_mydata_oversight_fallback() {
             &group,
             &encryption_history,
             &memory_account,
-            AGENT_ADDR,
+            agent_addr(),
             ts::ctx(&mut scenario),
         );
 
@@ -804,7 +816,7 @@ fun agent_cannot_bypass_via_human_create_group() {
         ts::return_shared(platform_obj);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -866,7 +878,7 @@ fun cross_principal_agent_peer_gets_permissions_and_oversight() {
 
     setup_carol_with_agent(&mut scenario);
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -885,7 +897,7 @@ fun cross_principal_agent_peer_gets_permissions_and_oversight() {
         let memory_config = ts::take_shared<MemoryConfig>(&scenario);
 
         let mut members = vec_set::empty<address>();
-        vec_set::insert(&mut members, CAROL_AGENT_ADDR);
+        vec_set::insert(&mut members, carol_agent_addr());
 
         let (group, encryption_history, msg_log) = msg::create_agent_group(
             &version,
@@ -907,8 +919,8 @@ fun cross_principal_agent_peer_gets_permissions_and_oversight() {
             ts::ctx(&mut scenario),
         );
 
-        assert!(group.has_permission<Messaging, MessagingSender>(CAROL_AGENT_ADDR), 0);
-        assert!(group.has_permission<Messaging, MessagingReader>(CAROL_AGENT_ADDR), 1);
+        assert!(group.has_permission<Messaging, MessagingSender>(carol_agent_addr()), 0);
+        assert!(group.has_permission<Messaging, MessagingReader>(carol_agent_addr()), 1);
         assert!(group.has_permission<Messaging, PermissionsAdmin>(CAROL), 2);
         assert!(group.has_permission<Messaging, MessagingReader>(CAROL), 3);
 
@@ -968,7 +980,7 @@ fun agent_paid_dm_stranger_at_min_succeeds() {
         ts::return_shared(paid_registry);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -1019,7 +1031,7 @@ fun agent_paid_dm_stranger_at_min_succeeds() {
         ts::return_shared(version);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let group = ts::take_shared<PermissionedGroup<Messaging>>(&scenario);
@@ -1112,7 +1124,7 @@ fun agent_paid_dm_below_min_fails() {
         ts::return_shared(paid_registry);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -1158,7 +1170,7 @@ fun agent_paid_dm_below_min_fails() {
         ts::return_shared(version);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let group = ts::take_shared<PermissionedGroup<Messaging>>(&scenario);
@@ -1258,7 +1270,7 @@ fun agent_paid_dm_principal_follower_bypass_fails() {
         ts::return_shared(social_graph);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let mut namespace = ts::take_shared<MessagingNamespace>(&scenario);
@@ -1301,7 +1313,7 @@ fun agent_paid_dm_principal_follower_bypass_fails() {
         ts::return_shared(version);
     };
 
-    ts::next_tx(&mut scenario, AGENT_ADDR);
+    ts::next_tx(&mut scenario, agent_addr());
     {
         let version = ts::take_shared<Version>(&scenario);
         let group = ts::take_shared<PermissionedGroup<Messaging>>(&scenario);

@@ -1008,10 +1008,7 @@ impl BridgeOrchestratorTables {
                         order.status,
                         BridgeOrderStatus::Bridging | BridgeOrderStatus::DepositReceived
                     ) || (order.status == BridgeOrderStatus::Completed
-                        && order
-                            .bridge_tx_digest
-                            .as_ref()
-                            .map_or(true, |d| d.is_empty())))
+                        && order.bridge_tx_digest.as_ref().is_none_or(|d| d.is_empty())))
                     && order.myso_wallet.trim().to_ascii_lowercase() == wallet
                     && match (token_id, order.token_id) {
                         (Some(want), Some(have)) => want == have,

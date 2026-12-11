@@ -46,7 +46,7 @@ pub async fn process_review_job(state: Arc<AppState>, job: &SpotJob) -> anyhow::
         .get_market(market_id)
         .await?
         .ok_or_else(|| anyhow::anyhow!("market not found"))?;
-    if MarketStatus::from_str(&market.status) == Some(MarketStatus::PostCreated) {
+    if MarketStatus::parse(&market.status) == Some(MarketStatus::PostCreated) {
         let mut ctx = default_context_for(&LifecycleEvent::ReviewEnqueued);
         ctx.job_id = Some(job.id);
         state

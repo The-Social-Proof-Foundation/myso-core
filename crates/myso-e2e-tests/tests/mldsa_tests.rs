@@ -3,14 +3,12 @@
 
 use fastcrypto::traits::{KeyPair as _, ToFromBytes};
 use fastcrypto_pq::mldsa65::MLDSA65KeyPair;
-use shared_crypto::intent::{Intent, IntentMessage};
-use std::net::SocketAddr;
 use myso_core::authority_client::AuthorityAPI;
 use myso_macros::sim_test;
 use myso_protocol_config::{Chain, ProtocolConfig};
 use myso_test_transaction_builder::TestTransactionBuilder;
 use myso_types::base_types::MySoAddress;
-use myso_types::crypto::{Signature, MySoKeyPair, get_key_pair};
+use myso_types::crypto::{MySoKeyPair, Signature, get_key_pair};
 use myso_types::effects::TransactionEffectsAPI;
 use myso_types::error::{MySoErrorKind, MySoResult, UserInputError};
 use myso_types::messages_grpc::SubmitTxRequest;
@@ -18,6 +16,8 @@ use myso_types::multisig::{MultiSig, MultiSigPublicKey};
 use myso_types::multisig_legacy::{MultiSigLegacy, MultiSigPublicKeyLegacy};
 use myso_types::signature::GenericSignature;
 use myso_types::transaction::{Transaction, TransactionData};
+use shared_crypto::intent::{Intent, IntentMessage};
+use std::net::SocketAddr;
 use test_cluster::{TestCluster, TestClusterBuilder};
 
 fn mldsa_keypair() -> MySoKeyPair {

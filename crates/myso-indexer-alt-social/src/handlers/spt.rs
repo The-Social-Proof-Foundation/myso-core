@@ -103,7 +103,6 @@ fn token_type_from_u8(t: u64) -> Option<i16> {
 /// `spt_reservations.amount` sign convention for volume analytics:
 /// - **Positive**: net MYSO deposited into the reservation pool (ReservationCreatedEvent).
 /// - **Negative**: net MYSO withdrawn by the reserver (ReservationWithdrawnEvent; magnitude is the withdrawn amount).
-
 pub fn handle_spt_event(
     event_name: &str,
     data: &serde_json::Value,
