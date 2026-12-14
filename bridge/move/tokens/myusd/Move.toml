@@ -10,4 +10,4 @@ myusd = "0x0"
 
 [environments]
 localnet = "32f36abf"
-testnet = "250f3f97"
+testnet = "678f41d1"

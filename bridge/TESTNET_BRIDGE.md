@@ -79,6 +79,23 @@ cannot be used by the node launcher. An unsigned adapter-authorization request
 and, if needed, an unsigned legacy-proxy revocation request are also prepared.
 Revoke the legacy proxy only after reviewing the effect on the old deployment.
 
+## Transfer numbering across redeploys
+
+MySo records every Base->MySo transfer by (source chain, nonce) for the life of the chain, and a
+fresh EVM bridge has no memory of earlier deployments. The plan therefore continues the numbering:
+
+- `firstDepositNonce`: one above the highest Base->MySo transfer MySo has approved or claimed (and
+  at least the `--proxy` bridge's own counter). Restarting at 0 makes MySo drop new deposits as
+  already processed, and those burned tokens can never be claimed.
+- `firstClaimNonce`: MySo's next MySo->Base transfer number. The new bridge rejects anything
+  older, so a transfer already claimed on an earlier bridge cannot be minted a second time.
+  MySo->Base transfers still unclaimed at deployment are stranded; lower the floor with
+  `--first-claim-nonce` only for transfers you have confirmed were never claimed elsewhere.
+
+`check` verifies both on the deployed bridge, and the bridge node starts its release retry at
+`firstClaimNonce`. A node seeing a deposit under a number MySo already used for a different
+transfer logs an error and increments `bridge_err_eth_to_myso_nonce_collision`.
+
 ## Explicit deployment, after reviewing the plan
 
 Only `deploy` broadcasts. It requires a named encrypted Foundry account, a public
@@ -156,10 +173,16 @@ restart services. Keep the existing correct authority keys. The client config
 requires a funded relayer, a fresh database path, and the receipt-confirmed EVM
 start block. Preview addresses must not be installed as live config.
 
-The custodial deposit-address API is disabled here; native MYSO uses ordinary
-wallet approval and `bridgeERC20`/`bridgeERC20V2`. Automatic EVM claim submission
-still uses the relayer key configured under the node's existing `deposits`
-section, even with that API disabled. This follows `node.rs`'s signer loading.
+The checked-in validator-1 configuration enables the existing custodial
+`/deposit/generate` and `/orders` APIs for MYSO. It monitors the underlying ERC20
+`0x8a9e9Ad05010aD980a1d24b61bC2a099B13D42a2`, not the metadata adapter.
+Validator 1 needs its existing funded relayer key and a persistent volume at
+`/data`; its startup command rejects ephemeral storage. Validators 2/3 remain
+signature servers. See [DEPOSIT_SERVICE.md](DEPOSIT_SERVICE.md) for rollout.
+The bootstrap `configure` command still emits a conservative deposit-disabled
+scaffold: if regenerating those files, reapply the reviewed deposit settings
+from the checked-in validator-1 YAML before copying them into deployment.
+
 
 Before calling the bridge fully operational, verify a small MySo -> EVM claim
 and a return EVM -> MySo deposit, including finalized receipts, supply/balance
