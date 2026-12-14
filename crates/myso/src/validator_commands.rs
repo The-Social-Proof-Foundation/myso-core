@@ -311,12 +311,7 @@ impl MySoValidatorCommand {
             } => {
                 let dir = std::env::current_dir()?;
                 let protocol_key_file_name = dir.join("protocol.key");
-                let account_key = match context.config.keystore.export(&myso_address)? {
-                    MySoKeyPair::Ed25519(account_key) => MySoKeyPair::Ed25519(account_key.copy()),
-                    _ => panic!(
-                        "Other account key types supported yet, please use Ed25519 keys for now."
-                    ),
-                };
+                let account_key = context.config.keystore.export(&myso_address)?.copy();
                 let account_key_file_name = dir.join("account.key");
                 let network_key_file_name = dir.join("network.key");
                 let worker_key_file_name = dir.join("worker.key");

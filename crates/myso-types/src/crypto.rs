@@ -719,6 +719,17 @@ where
     (kp.public().into(), kp)
 }
 
+/// An ML-DSA-65 account key pair from the specified RNG. Validator accounts use this scheme from
+/// genesis so they keep signing once the network requires post-quantum authorization.
+pub fn get_mldsa65_account_key_pair_from_rng<R>(csprng: &mut R) -> MySoKeyPair
+where
+    R: rand::CryptoRng + rand::RngCore,
+{
+    MySoKeyPair::MLDSA65(MLDSA65KeyPair::generate(
+        &mut StdRng::from_rng(csprng).unwrap(),
+    ))
+}
+
 // TODO: C-GETTER
 pub fn get_key_pair_from_bytes<KP: KeypairTraits>(bytes: &[u8]) -> MySoResult<(MySoAddress, KP)>
 where

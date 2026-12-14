@@ -14,6 +14,7 @@ use myso_types::base_types::MySoAddress;
 use myso_types::crypto::{
     AccountKeyPair, AuthorityKeyPair, AuthorityPublicKeyBytes, MySoKeyPair, NetworkKeyPair,
     NetworkPublicKey, PublicKey, generate_proof_of_possession, get_key_pair_from_rng,
+    get_mldsa65_account_key_pair_from_rng,
 };
 use myso_types::multiaddr::Multiaddr;
 use rand::{SeedableRng, rngs::StdRng};
@@ -96,7 +97,7 @@ impl ValidatorGenesisConfig {
 #[derive(Default)]
 pub struct ValidatorGenesisConfigBuilder {
     protocol_key_pair: Option<AuthorityKeyPair>,
-    account_key_pair: Option<AccountKeyPair>,
+    account_key_pair: Option<MySoKeyPair>,
     ip: Option<String>,
     stake: Option<u64>,
     gas_price: Option<u64>,
@@ -117,8 +118,8 @@ impl ValidatorGenesisConfigBuilder {
         self
     }
 
-    pub fn with_account_key_pair(mut self, key_pair: AccountKeyPair) -> Self {
-        self.account_key_pair = Some(key_pair);
+    pub fn with_account_key_pair(mut self, key_pair: impl Into<MySoKeyPair>) -> Self {
+        self.account_key_pair = Some(key_pair.into());
         self
     }
 
@@ -157,7 +158,7 @@ impl ValidatorGenesisConfigBuilder {
             .unwrap_or_else(|| get_key_pair_from_rng(rng).1);
         let account_key_pair = self
             .account_key_pair
-            .unwrap_or_else(|| get_key_pair_from_rng(rng).1);
+            .unwrap_or_else(|| get_mldsa65_account_key_pair_from_rng(rng));
         let gas_price = self.gas_price.unwrap_or(DEFAULT_VALIDATOR_GAS_PRICE);
 
         let (worker_key_pair, network_key_pair): (NetworkKeyPair, NetworkKeyPair) =
@@ -202,7 +203,7 @@ impl ValidatorGenesisConfigBuilder {
         ValidatorGenesisConfig {
             key_pair: protocol_key_pair,
             worker_key_pair,
-            account_key_pair: account_key_pair.into(),
+            account_key_pair,
             network_key_pair,
             network_address,
             p2p_address,
@@ -287,7 +288,7 @@ fn default_ed25519_key_pair() -> NetworkKeyPair {
 }
 
 fn default_myso_key_pair() -> MySoKeyPair {
-    MySoKeyPair::Ed25519(get_key_pair_from_rng(&mut rand::rngs::OsRng).1)
+    get_mldsa65_account_key_pair_from_rng(&mut rand::rngs::OsRng)
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
