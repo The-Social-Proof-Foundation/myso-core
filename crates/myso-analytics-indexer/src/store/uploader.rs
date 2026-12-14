@@ -191,7 +191,7 @@ impl Dispatcher {
                         let seq = self.next_seq;
                         self.next_seq += 1;
                         let rows: usize = pending.checkpoints_rows.iter().map(|c| c.len()).sum();
-                        info!(pipeline = %self.pipeline, seq, rows, "Sending ClickHouseBatch");
+                        debug!(pipeline = %self.pipeline, seq, rows, "Sending ClickHouseBatch");
                         if self.upload_tx.send(UploadMessage::ClickHouseBatch { seq, pending }).await.is_err() {
                             return;
                         }
@@ -338,7 +338,7 @@ impl SequentialUploader {
                 }
                 UploadMessage::ClickHouseBatch { seq, pending, .. } => {
                     let rows: usize = pending.checkpoints_rows.iter().map(|c| c.len()).sum();
-                    info!(pipeline = %self.pipeline_name, seq, rows, "Received ClickHouseBatch");
+                    debug!(pipeline = %self.pipeline_name, seq, rows, "Received ClickHouseBatch");
                     *seq
                 }
             };
@@ -486,7 +486,7 @@ impl SequentialUploader {
                     debug!(pipeline = %self.pipeline_name, total_rows, block_rows = rows, table, "ClickHouse batch");
                     if rows > 0 {
                         store.bridge.insert_http(table, &block).await?;
-                        info!(pipeline = %self.pipeline_name, rows, table, "Inserted into ClickHouse");
+                        debug!(pipeline = %self.pipeline_name, rows, table, "Inserted into ClickHouse");
                     } else {
                         let checkpoint_range = &pending.checkpoint_range;
                         if matches!(self.pipeline_name.as_str(), "Event" | "MoveCall") {

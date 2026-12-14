@@ -12,7 +12,7 @@ PORT = { sync = false }
 
 [variables]
 # Logging configuration
-RUST_LOG = "info,myso_analytics_indexer=debug"
+RUST_LOG = "info"
 
 # Core MySocial configuration (RPC_API_URL or REST_URL for backward compatibility)
 RPC_API_URL = "https://fullnode.testnet.mysocial.network:443"
