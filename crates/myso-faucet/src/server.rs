@@ -613,7 +613,7 @@ pub async fn create_wallet_context(
     } else if let Ok(mnemonic) = std::env::var("WALLET_MNEMONIC") {
         info!("Initialize wallet from WALLET_MNEMONIC env (deriving key)");
         let mut ks = Keystore::InMem(InMemKeystore::default());
-        ks.import_from_mnemonic(mnemonic.trim(), SignatureScheme::ED25519, None, None)
+        ks.import_from_mnemonic(mnemonic.trim(), SignatureScheme::MLDSA65, None, None)
             .await
             .map_err(|e| anyhow::anyhow!("Invalid WALLET_MNEMONIC: {}", e))?;
         ks

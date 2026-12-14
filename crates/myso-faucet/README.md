@@ -90,7 +90,7 @@ cargo run --bin myso-faucet -- \
 - `DISCORD_BOT_PWD` - Password for Discord bot authentication
 - `MAX_CONCURRENCY` - Maximum concurrent requests (default: 30)
 - `WALLET_ADDRESS`
-- `WALLET_MNEMONIC`
+- `WALLET_MNEMONIC` - 12-word phrase; derives the ML-DSA-65 key at `m/94'/6976'/0'/0'/0'`
 - `WALLET_PRIVATE_KEY`
 
 ## Metrics
