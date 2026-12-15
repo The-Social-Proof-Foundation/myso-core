@@ -6,7 +6,8 @@
   "approved-governance-actions": [],
   "myso": {
     "myso-rpc-url": "${MYSO_RPC_URL}",
-    "myso-bridge-chain-id": 2
+    "myso-bridge-chain-id": 2,
+    "myso-bridge-next-sequence-number-override": 0
   },
   "eth": {
     "eth-rpc-urls": [
