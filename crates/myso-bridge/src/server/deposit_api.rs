@@ -189,8 +189,20 @@ async fn generate_for_myso_user(
         .map_err(to_status_error_json)?;
 
     if let Some(registrations) = existing_registrations
-        && let Some(existing_reg) = registrations.iter().find(|reg| {
-            reg.deposit_chain == state.myso_chain_id && reg.destination_chain == dest_chain_id
+        // A registration made under a previous bridge key cannot be signed for, so it is skipped
+        // and a fresh address is allocated below.
+        && let Some(existing_reg) = registrations.iter().rev().find(|reg| {
+            reg.deposit_chain == state.myso_chain_id
+                && reg.destination_chain == dest_chain_id
+                && MySoAddress::from_bytes(&reg.deposit_address)
+                    .ok()
+                    .and_then(|addr| {
+                        state
+                            .address_manager
+                            .verify_myso_deposit_address(&addr, reg.hd_index)
+                            .ok()
+                    })
+                    .unwrap_or(false)
         })
     {
         if existing_reg.deposit_address.len() != 32 {
@@ -215,23 +227,6 @@ async fn generate_for_myso_user(
                     }),
                 )
             })?;
-
-        let stored_address = MySoAddress::from_bytes(&existing_reg.deposit_address)
-            .map_err(|e| to_status_error_json(BridgeError::Generic(e.to_string())))?;
-        if !state
-            .address_manager
-            .verify_myso_deposit_address(&stored_address, existing_reg.hd_index)
-            .map_err(to_status_error_json)?
-        {
-            return Err((
-                StatusCode::CONFLICT,
-                Json(ErrorResponse {
-                    error:
-                        "Legacy MySo deposit address requires migration; do not send funds to it"
-                            .into(),
-                }),
-            ));
-        }
 
         info!(
             ?myso_address,
@@ -388,8 +383,19 @@ async fn generate_for_eth_user(
         .map_err(to_status_error_json)?;
 
     if let Some(registrations) = existing_registrations
-        && let Some(existing_reg) = registrations.iter().find(|reg| {
-            reg.deposit_chain == source_chain_id && reg.destination_chain == dest_chain_id
+        // A registration made under a previous bridge key cannot be signed for, so it is skipped
+        // and a fresh address is allocated below.
+        && let Some(existing_reg) = registrations.iter().rev().find(|reg| {
+            reg.deposit_chain == source_chain_id
+                && reg.destination_chain == dest_chain_id
+                && reg.deposit_address.len() == 20
+                && state
+                    .address_manager
+                    .verify_deposit_address(
+                        &EthAddress::from_slice(&reg.deposit_address),
+                        reg.hd_index,
+                    )
+                    .unwrap_or(false)
         })
     {
         if existing_reg.deposit_address.len() != 20 {
