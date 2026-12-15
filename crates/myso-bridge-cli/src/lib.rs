@@ -46,7 +46,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 use tracing::info;
 
-pub const SEPOLIA_BRIDGE_PROXY_ADDR: &str = "0x7d2e60ad11013816d1f49f59aaa89abb5b81095a";
+pub const SEPOLIA_BRIDGE_PROXY_ADDR: &str = "0x5e57381baa8ae57b06c84ea593045ee1c2faf6e4";
 
 #[derive(Parser)]
 #[clap(rename_all = "kebab-case")]

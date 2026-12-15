@@ -13,9 +13,9 @@
       "${ETH_RPC_URL}"
     ],
     "eth-rpc-quorum": 1,
-    "eth-bridge-proxy-address": "0x7d2e60ad11013816d1f49f59aaa89abb5b81095a",
+    "eth-bridge-proxy-address": "0x5e57381baa8ae57b06c84ea593045ee1c2faf6e4",
     "eth-bridge-chain-id": 12,
-    "eth-contracts-start-block-fallback": 67789341
+    "eth-contracts-start-block-fallback": 71987348
   }
 }
 
@@ -75,6 +75,6 @@
 #   - EvmContractUpgradeAction:
 #       nonce: 0  # Update with actual proposal nonce
 #       chain_id: EthCustom
-#       proxy_address: "0x7d2e60ad11013816d1f49f59aaa89abb5b81095a"  # Current Base Sepolia proxy
+#       proxy_address: "0x5e57381baa8ae57b06c84ea593045ee1c2faf6e4"  # Current Base Sepolia proxy
 #       new_impl_address: "0x0000000000000000000000000000000000000000"  # Actual implementation required
 #       call_data: []  # Actual initialization call bytes, if needed

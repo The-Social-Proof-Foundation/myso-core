@@ -24,9 +24,9 @@ MYSO_RPC_URL = "https://fullnode.testnet.mysocial.network:443"
 
 # Required - Bridge config (testnet values)
 REMOTE_STORE_URL = "https://storage.googleapis.com/mysocial-testnet-checkpoints"
-ETH_MYSO_BRIDGE_CONTRACT_ADDRESS = "0x7d2e60ad11013816d1f49f59aaa89abb5b81095a"
+ETH_MYSO_BRIDGE_CONTRACT_ADDRESS = "0x5e57381baa8ae57b06c84ea593045ee1c2faf6e4"
 MYSO_BRIDGE_GENESIS_CHECKPOINT = "0"
-ETH_BRIDGE_GENESIS_BLOCK = "67789341"
+ETH_BRIDGE_GENESIS_BLOCK = "71987348"
 
 # Optional - defaults in entrypoint
 # CONCURRENCY = "500"
