@@ -191,9 +191,16 @@ async fn generate_for_myso_user(
     if let Some(registrations) = existing_registrations
         // A registration made under a previous bridge key cannot be signed for, so it is skipped
         // and a fresh address is allocated below.
+        //
+        // An outbound deposit address always pays the destination stored when it was registered
+        // (`RecipientInfo`), so it may only be reused for that same destination and token. A user
+        // withdrawing somewhere new (another wallet, another bank's liquidation address) gets a
+        // new address; reusing one keyed on the chain alone sent funds to the old destination.
         && let Some(existing_reg) = registrations.iter().rev().find(|reg| {
             reg.deposit_chain == state.myso_chain_id
                 && reg.destination_chain == dest_chain_id
+                && reg.destination_address.as_slice() == dest_eth_address.as_slice()
+                && reg.destination_token_id == req.destination_token_id
                 && MySoAddress::from_bytes(&reg.deposit_address)
                     .ok()
                     .and_then(|addr| {
@@ -933,6 +940,71 @@ mod deposit_service_tests {
                 .orders
                 .iter()
                 .all(|order| order.deposit_address == first.deposit_address)
+        );
+    }
+
+    #[tokio::test]
+    async fn outbound_deposit_address_is_reused_only_for_the_same_destination() {
+        let (_, key): (_, Secp256k1KeyPair) = get_key_pair();
+        let dir = tempfile::tempdir().unwrap();
+        let storage = BridgeOrchestratorTables::new(dir.path());
+        let state = Arc::new(DepositApiState {
+            address_manager: Arc::new(DepositAddressManager::new(
+                &myso_types::crypto::MySoKeyPair::Secp256k1(key),
+                storage.clone(),
+            )),
+            storage: storage.clone(),
+            myso_chain_id: 2,
+            eth_chain_id: 12,
+            callback_host_allowlist: vec![],
+        });
+        let wallet = format!("0x{}", "56".repeat(32));
+        let withdraw_to = |destination: &str| -> GenerateDepositRequest {
+            serde_json::from_value(serde_json::json!({
+                "authType": "mysocial",
+                "sourceAddress": wallet,
+                "message": {"action": "generate", "destinationChain": "base",
+                    "destinationAddress": destination, "timestamp": 1}
+            }))
+            .unwrap()
+        };
+        let own_wallet = format!("0x{}", "aa".repeat(20));
+        let bank_liquidation = format!("0x{}", "bb".repeat(20));
+
+        let first = generate_deposit_address(State(state.clone()), Json(withdraw_to(&own_wallet)))
+            .await
+            .unwrap()
+            .0;
+        let again = generate_deposit_address(State(state.clone()), Json(withdraw_to(&own_wallet)))
+            .await
+            .unwrap()
+            .0;
+        let to_bank =
+            generate_deposit_address(State(state.clone()), Json(withdraw_to(&bank_liquidation)))
+                .await
+                .unwrap()
+                .0;
+
+        // Same destination: same address. New destination: new address.
+        assert_eq!(first.deposit_address, again.deposit_address);
+        assert_ne!(first.deposit_address, to_bank.deposit_address);
+
+        // Each address pays out to the destination it was created for.
+        let paid_to = |deposit: &str| {
+            let key = DepositAddressKey::from_myso(MySoAddress::from_str(deposit).unwrap());
+            storage
+                .get_recipient_for_deposit(&key)
+                .unwrap()
+                .unwrap()
+                .destination_address
+        };
+        assert_eq!(
+            paid_to(&first.deposit_address),
+            EthAddress::from_str(&own_wallet).unwrap().as_slice().to_vec()
+        );
+        assert_eq!(
+            paid_to(&to_bank.deposit_address),
+            EthAddress::from_str(&bank_liquidation).unwrap().as_slice().to_vec()
         );
     }
 }
