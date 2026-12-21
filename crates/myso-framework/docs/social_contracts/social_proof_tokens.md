@@ -5134,6 +5134,7 @@ Replaces the old <code>create_reservation_pool_for_post</code> entry.
     <b>let</b> associated_id = <a href="../social_contracts/post.md#social_contracts_post_get_id_address">post::get_id_address</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>);
     <b>let</b> owner = <a href="../social_contracts/post.md#social_contracts_post_get_post_owner">post::get_post_owner</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>);
     <b>assert</b>!(caller == owner, <a href="../social_contracts/social_proof_tokens.md#social_contracts_social_proof_tokens_ENotAuthorized">ENotAuthorized</a>);
+    <a href="../social_contracts/post.md#social_contracts_post_assert_not_deleted">post::assert_not_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>);
     <b>assert</b>!(option::is_none(<a href="../social_contracts/post.md#social_contracts_post_get_spt_id">post::get_spt_id</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>)), <a href="../social_contracts/social_proof_tokens.md#social_contracts_social_proof_tokens_ESptAlreadyEnabled">ESptAlreadyEnabled</a>);
     <b>assert</b>!(!table::contains(&registry.reservation_pools, associated_id), <a href="../social_contracts/social_proof_tokens.md#social_contracts_social_proof_tokens_ESptAlreadyEnabled">ESptAlreadyEnabled</a>);
     <b>assert</b>!(!table::contains(&registry.tokens, associated_id), <a href="../social_contracts/social_proof_tokens.md#social_contracts_social_proof_tokens_ESptAlreadyEnabled">ESptAlreadyEnabled</a>);

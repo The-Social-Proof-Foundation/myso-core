@@ -84,6 +84,8 @@ module social_contracts::post {
     const EInvalidDenialScope: u64 = 96;
     const EBindingAssetMismatch: u64 = 97;
     const EInvalidBinding: u64 = 98;
+    /// The owner has deleted this post
+    const EPostDeleted: u64 = 99;
 
     /// Constants for size limits
     const MAX_CONTENT_LENGTH: u64 = 5000; // 5000 chars max for content
@@ -206,6 +208,8 @@ module social_contracts::post {
     const USAGE_DECISIONS_DF_KEY: vector<u8> = b"usage_decisions";
     const USAGE_DENIALS_DF_KEY: vector<u8> = b"usage_denials";
     const CANDIDATE_MANIFEST_DF_KEY: vector<u8> = b"candidate_revenue_manifest";
+    /// Present only on deleted posts (`Post` is at the VM field-count limit).
+    const POST_DELETED_DF_KEY: vector<u8> = b"post_deleted";
 
     /// Application enforcement — policy reason codes for usage decision snapshots.
     const REASON_ALLOWED: u8 = 0;
@@ -692,6 +696,7 @@ module social_contracts::post {
         market_id: address,
         policy_hash: vector<u8>,
     ) {
+        assert_not_deleted(post);
         ensure_spot_analysis_pending(post, 0);
         let a = df::borrow_mut<vector<u8>, PostSpotAnalysis>(&mut post.id, SPOT_ANALYSIS_DF_KEY);
         assert!(a.status == SPOT_STATUS_PENDING, ESpotAnalysisNotPending);
@@ -2606,65 +2611,48 @@ module social_contracts::post {
         });
     }
 
-    /// Delete a post owned by the caller
+    /// Delete a post owned by the caller.
+    ///
+    /// The object is wiped and re-shared rather than destroyed: SPT reservations, SPoT bets and
+    /// promotion budgets all take `&Post` to pay people out, so destroying it would strand their funds.
+    /// `media_asset_ids` and the revenue manifest stay, so a rights holder's claim survives deletion.
+    #[allow(lint(share_owned))]
     public fun delete_post(
-        post: Post,
+        mut post: Post,
         clock: &Clock,
         ctx: &mut TxContext
     ) {
-        let sender = tx_context::sender(ctx);
-        assert!(sender == post.owner, EUnauthorized);
-        let post_id_addr = object::uid_to_address(&post.id);
-        
-        // Emit event for the post deletion
+        assert!(tx_context::sender(ctx) == post.owner, EUnauthorized);
+        assert_not_deleted(&post);
+
+        post.content = string::utf8(b"");
+        post.media = option::none();
+        post.mentions = option::none();
+        post.metadata_json = option::none();
+        // Clears every allow_* flag: no new comments, reactions, reposts, quotes or tips.
+        post.permissions = 0;
+        df::add(&mut post.id, POST_DELETED_DF_KEY, true);
+
         event::emit(PostDeletedEvent {
-            post_id: post_id_addr,
+            post_id: object::uid_to_address(&post.id),
             owner: post.owner,
             profile_id: post.profile_id,
             post_type: post.post_type,
             deleted_at: clock::timestamp_ms(clock)
         });
-        
-        // Extract UID to delete the post object
-        let Post {
-            id,
-            owner: _,
-            profile_id: _,
-            platform_id: _,
-            content: _,
-            media_asset_ids: _,
-            media: _,
-            mentions: _,
-            metadata_json: _,
-            post_type: _,
-            parent_post_id: _,
-            created_at: _,
-            reaction_count: _,
-            comment_count: _,
-            repost_count: _,
-            tips_received: _,
-            removed_from_platform: _,
-            user_reactions,
-            reaction_counts,
-            permissions: _,
-            composition_status: _,
-            monetization_status: _,
-            composition_badge: _,
-            access: _,
-            promotion_id: _,
-            enable_spt: _,
-            spt_id: _,
-            version: _,
-        } = post;
-        
-        // Clean up associated data structures
-        table::drop(user_reactions);
-        table::drop(reaction_counts);
-        
-        // Delete the post object
-        object::delete(id);
+
+        transfer::share_object(post);
     }
-    
+
+    /// True once the owner has deleted the post. The object remains so funds tied to it stay reachable.
+    public fun is_deleted(post: &Post): bool {
+        df::exists_(&post.id, POST_DELETED_DF_KEY)
+    }
+
+    public(package) fun assert_not_deleted(post: &Post) {
+        assert!(!is_deleted(post), EPostDeleted);
+    }
+
     /// Delete a comment owned by the caller
     public fun delete_comment(
         post: &mut Post,
@@ -4118,6 +4106,7 @@ module social_contracts::post {
         // Verify caller is the owner
         let owner = tx_context::sender(ctx);
         assert!(owner == post.owner, EUnauthorized);
+        assert_not_deleted(post);
         
         // Validate content length using config
         assert!(string::length(&content) <= config.max_content_length, EContentTooLarge);
@@ -4423,6 +4412,7 @@ module social_contracts::post {
             memory::cap_post_publish(), 0, clock, ctx,
         );
         assert!(memory::acting_principal_owner(&acting) == post.owner, EUnauthorized);
+        assert_not_deleted(post);
         assert!(string::length(&content) <= config.max_content_length, EContentTooLarge);
         if (option::is_some(&metadata_json)) {
             let metadata_string = option::borrow(&metadata_json);

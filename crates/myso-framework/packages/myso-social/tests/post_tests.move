@@ -595,13 +595,70 @@ module social_contracts::post_tests {
                 test_scenario::ctx(&mut scenario)
             );
             
-            // Post should no longer exist in the shared objects
-            assert!(!test_scenario::has_most_recent_shared<Post>(), 2);
-
             test_scenario::return_shared(clock);
         };
 
+        // The wiped object stays shared so funds tied to it remain reachable
+        test_scenario::next_tx(&mut scenario, USER1);
+        {
+            let post = test_scenario::take_shared<Post>(&scenario);
+            assert!(post::is_deleted(&post), 2);
+            assert!(post::get_post_content(&post) == string::utf8(b""), 3);
+            assert!(post::get_post_owner(&post) == USER1, 4);
+            assert!(
+                !post::allow_comments(&post) && !post::allow_reactions(&post) && !post::allow_reposts(&post)
+                    && !post::allow_quotes(&post) && !post::allow_tips(&post),
+                5,
+            );
+            test_scenario::return_shared(post);
+        };
+
         test_scenario::end(scenario);
+    }
+
+    /// USER1 creates and deletes a post, leaving the scenario in a fresh USER1 transaction.
+    fun setup_deleted_post(): test_scenario::Scenario {
+        let mut scenario = test_scenario::begin(USER1);
+        let clock = clock::create_for_testing(test_scenario::ctx(&mut scenario));
+        post::test_init(test_scenario::ctx(&mut scenario));
+        post::test_create_post(
+            USER1, @0xBEEF, TEST_PLATFORM_ID, string::utf8(TEST_CONTENT), &clock,
+            test_scenario::ctx(&mut scenario),
+        );
+        clock::share_for_testing(clock);
+        delete_shared_post(&mut scenario);
+        test_scenario::next_tx(&mut scenario, USER1);
+        scenario
+    }
+
+    fun delete_shared_post(scenario: &mut test_scenario::Scenario) {
+        test_scenario::next_tx(scenario, USER1);
+        let clock = test_scenario::take_shared<Clock>(scenario);
+        let post = test_scenario::take_shared<Post>(scenario);
+        post::delete_post(post, &clock, test_scenario::ctx(scenario));
+        test_scenario::return_shared(clock);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 99, location = social_contracts::post)] // EPostDeleted
+    fun test_delete_post_twice_aborts() {
+        let mut scenario = setup_deleted_post();
+        delete_shared_post(&mut scenario);
+        abort 42
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 99, location = social_contracts::post)] // EPostDeleted
+    fun test_update_deleted_post_aborts() {
+        let mut scenario = setup_deleted_post();
+        let clock = test_scenario::take_shared<Clock>(&scenario);
+        let config = test_scenario::take_shared<PostConfig>(&scenario);
+        let mut post = test_scenario::take_shared<Post>(&scenario);
+        post::update_post(
+            &mut post, &config, string::utf8(b"back again"), option::none(), option::none(), option::none(),
+            &clock, test_scenario::ctx(&mut scenario),
+        );
+        abort 42
     }
 
     /// Test delete_comment functionality

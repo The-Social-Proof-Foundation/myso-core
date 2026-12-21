@@ -2719,6 +2719,7 @@ module social_contracts::social_proof_tokens {
         let owner = post::get_post_owner(post);
 
         assert!(caller == owner, ENotAuthorized);
+        post::assert_not_deleted(post);
         assert!(option::is_none(post::get_spt_id(post)), ESptAlreadyEnabled);
         assert!(!table::contains(&registry.reservation_pools, associated_id), ESptAlreadyEnabled);
         assert!(!table::contains(&registry.tokens, associated_id), ESptAlreadyEnabled);

@@ -480,11 +480,12 @@ pub(crate) async fn get_spot_route(
 
     // Multi-claim: route via spot_post_links (per-claim link rows). Single-claim baseline picks
     // the latest link for the post; opt-in columns on `posts` no longer exist.
+    // Deleted posts still route: their markets keep paying out, so bettors must be able to find them.
     let query = "
         WITH post_row AS (
             SELECT post_id, spot_analysis_status
             FROM posts
-            WHERE post_id = $1 AND deleted_at IS NULL
+            WHERE post_id = $1
             ORDER BY created_at DESC
             LIMIT 1
         ),

@@ -286,6 +286,9 @@ pub struct SptReservationPoolWithDisplayRow {
     pub primary_label: Option<String>,
     #[diesel(sql_type = Nullable<Text>)]
     pub secondary_label: Option<String>,
+    /// The post behind this pool was deleted. The pool still accepts withdrawals and reservations.
+    #[diesel(sql_type = Bool)]
+    pub post_deleted: bool,
     #[diesel(sql_type = BigInt)]
     pub volume_24h: i64,
     #[diesel(sql_type = BigInt)]

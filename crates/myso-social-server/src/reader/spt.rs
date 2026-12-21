@@ -240,6 +240,9 @@ pub(crate) async fn get_spt_reservation_pool(
 /// matching `pool_id`, plus sum of `ABS(amount)` on `spt_reservations` matched to the pool via
 /// `pool_id` or `reservation_pool_{associated_id}` (same resolution as volume-history).
 ///
+/// Pools of deleted posts stay listed because reservers can still withdraw; `post_deleted` is set and
+/// the post's text and media are withheld.
+///
 /// `volume_change_percent_24h` is **100.0** when the prior window had no volume but the current window
 /// does (division-by-zero avoided); **null** only when both windows have zero combined volume.
 ///
@@ -307,7 +310,7 @@ pub(crate) async fn list_spt_reservation_pools(
             rp.created_at as created_at_epoch, rp.time as created_at, rp.transaction_id,
             CASE
                 WHEN rp.token_type = 1 THEN prof.profile_photo
-                WHEN rp.token_type = 2 THEN
+                WHEN rp.token_type = 2 AND post.deleted_at IS NULL THEN
                     CASE
                         WHEN post.media_urls IS NOT NULL AND jsonb_typeof(post.media_urls) = 'array' AND jsonb_array_length(post.media_urls) > 0 THEN
                             CASE
@@ -325,13 +328,14 @@ pub(crate) async fn list_spt_reservation_pools(
                         WHEN prof.profile_id IS NOT NULL THEN COALESCE(prof.display_name, prof.username)
                         ELSE 'Anonymous wallet'
                     END
-                WHEN rp.token_type = 2 THEN post.content
+                WHEN rp.token_type = 2 AND post.deleted_at IS NULL THEN post.content
                 ELSE NULL
             END as primary_label,
             CASE
                 WHEN rp.token_type = 1 THEN prof.username
                 ELSE NULL
             END as secondary_label,
+            (rp.token_type = 2 AND post.deleted_at IS NOT NULL) as post_deleted,
             (COALESCE(cur.vol, 0) + COALESCE(res_cur.vol, 0)) as volume_24h,
             (COALESCE(cur.vol, 0) + COALESCE(res_cur.vol, 0))
                 - (COALESCE(prev.vol, 0) + COALESCE(res_prev.vol, 0)) as volume_change_24h,

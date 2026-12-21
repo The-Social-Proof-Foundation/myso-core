@@ -1983,6 +1983,184 @@ CREATOR,
         test_scenario::end(scenario);
     }
 
+    fun create_post_as_creator(scenario: &mut Scenario) {
+        let profile_id = {
+            test_scenario::next_tx(scenario, CREATOR);
+            let mut username_registry = test_scenario::take_shared<UsernameRegistry>(scenario);
+            let profile_config = test_scenario::take_shared<ProfileConfig>(scenario);
+            let mut memory_registry = test_scenario::take_shared<MemoryRegistry>(scenario);
+            let mut ai_credit_config = test_scenario::take_shared<AiCreditConfig>(scenario);
+            let clock = test_scenario::take_shared<Clock>(scenario);
+            profile::create_profile(
+                &mut username_registry,
+                &profile_config,
+                &mut memory_registry,
+                &mut ai_credit_config,
+                string::utf8(b"Wd Post Prof"),
+                string::utf8(b"wd_post_prof"),
+                string::utf8(b""),
+                b"",
+                b"",
+                &clock,
+                test_scenario::ctx(scenario)
+            );
+            let mut p = profile::lookup_profile_by_owner(&username_registry, CREATOR);
+            let pid = option::extract(&mut p);
+            test_scenario::return_shared(ai_credit_config);
+            test_scenario::return_shared(memory_registry);
+            test_scenario::return_shared(clock);
+            test_scenario::return_shared(username_registry);
+            test_scenario::return_shared(profile_config);
+            pid
+        };
+
+        let platform_id = {
+            test_scenario::next_tx(scenario, ADMIN);
+            let registry = test_scenario::take_shared<PlatformRegistry>(scenario);
+            let mut opt = platform::get_platform_by_name(&registry, string::utf8(b"Test Platform"));
+            let pid = option::extract(&mut opt);
+            test_scenario::return_shared(registry);
+            pid
+        };
+
+        {
+            test_scenario::next_tx(scenario, CREATOR);
+            {
+                let clock = test_scenario::take_shared<Clock>(scenario);
+                let id = post::test_create_post(
+CREATOR,
+                profile_id,
+                platform_id,
+                string::utf8(b"reserve withdraw post"),
+                &clock,
+                test_scenario::ctx(scenario)
+                );
+                test_scenario::return_shared(clock);
+                id
+            }
+        };
+    }
+
+    fun open_post_pool_as_creator(scenario: &mut Scenario) {
+        test_scenario::next_tx(scenario, CREATOR);
+        {
+
+            let clock = test_scenario::take_shared<Clock>(scenario);
+            let mut registry = test_scenario::take_shared<TokenRegistry>(scenario);
+            let config = test_scenario::take_shared<SocialProofTokensConfig>(scenario);
+            let mut post_obj = test_scenario::take_shared<Post>(scenario);
+            social_proof_tokens::enable_spt_for_post(
+                &mut registry,
+                &config,
+                &mut post_obj,
+                &clock,
+                test_scenario::ctx(scenario)
+            );
+            test_scenario::return_shared(registry);
+            test_scenario::return_shared(config);
+            test_scenario::return_shared(post_obj);
+
+            test_scenario::return_shared(clock);
+        };
+    }
+
+    fun reserve_towards_post_as(scenario: &mut Scenario, reserver: address, gross: u64) {
+        test_scenario::next_tx(scenario, reserver);
+        let clock = test_scenario::take_shared<Clock>(scenario);
+        let mut registry = test_scenario::take_shared<TokenRegistry>(scenario);
+        let config = test_scenario::take_shared<SocialProofTokensConfig>(scenario);
+        let mut pool = test_scenario::take_shared<ReservationPoolObject>(scenario);
+        let treasury = test_scenario::take_shared<EcosystemTreasury>(scenario);
+        let post_obj = test_scenario::take_shared<Post>(scenario);
+        let mut coin = test_scenario::take_from_sender<Coin<MYSO>>(scenario);
+        let pay = coin::split(&mut coin, gross + fee_on_gross(gross), test_scenario::ctx(scenario));
+        social_proof_tokens::reserve_towards_post_simple(
+            &mut registry, &config, &mut pool, &treasury, &post_obj, pay, gross, &clock,
+            test_scenario::ctx(scenario),
+        );
+        test_scenario::return_to_sender(scenario, coin);
+        test_scenario::return_shared(post_obj);
+        test_scenario::return_shared(treasury);
+        test_scenario::return_shared(pool);
+        test_scenario::return_shared(config);
+        test_scenario::return_shared(registry);
+        test_scenario::return_shared(clock);
+    }
+
+    fun withdraw_from_post_as(scenario: &mut Scenario, reserver: address, gross: u64) {
+        test_scenario::next_tx(scenario, reserver);
+        let clock = test_scenario::take_shared<Clock>(scenario);
+        let mut registry = test_scenario::take_shared<TokenRegistry>(scenario);
+        let config = test_scenario::take_shared<SocialProofTokensConfig>(scenario);
+        let mut pool = test_scenario::take_shared<ReservationPoolObject>(scenario);
+        let treasury = test_scenario::take_shared<EcosystemTreasury>(scenario);
+        let post_obj = test_scenario::take_shared<Post>(scenario);
+        social_proof_tokens::withdraw_reservation_for_post_simple(
+            &mut registry, &config, &mut pool, &treasury, &post_obj, gross, &clock,
+            test_scenario::ctx(scenario),
+        );
+        test_scenario::return_shared(post_obj);
+        test_scenario::return_shared(treasury);
+        test_scenario::return_shared(pool);
+        test_scenario::return_shared(config);
+        test_scenario::return_shared(registry);
+        test_scenario::return_shared(clock);
+    }
+
+    fun delete_post_as_creator(scenario: &mut Scenario) {
+        test_scenario::next_tx(scenario, CREATOR);
+        let clock = test_scenario::take_shared<Clock>(scenario);
+        let post_obj = test_scenario::take_shared<Post>(scenario);
+        post::delete_post(post_obj, &clock, test_scenario::ctx(scenario));
+        test_scenario::return_shared(clock);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = 99, location = social_contracts::post)] // EPostDeleted
+    fun test_cannot_open_pool_for_deleted_post() {
+        let mut scenario = setup_test_scenario();
+        create_post_as_creator(&mut scenario);
+        delete_post_as_creator(&mut scenario);
+        open_post_pool_as_creator(&mut scenario);
+        abort 42
+    }
+
+    #[test]
+    fun test_deleted_post_pool_still_accepts_withdrawals_and_reservations() {
+        let mut scenario = setup_test_scenario();
+        let gross = WITHDRAW_TEST_GROSS_POST;
+        let fee = fee_on_gross(gross);
+
+        create_post_as_creator(&mut scenario);
+        open_post_pool_as_creator(&mut scenario);
+        reserve_towards_post_as(&mut scenario, USER1, gross);
+        delete_post_as_creator(&mut scenario);
+
+        test_scenario::next_tx(&mut scenario, USER1);
+        let post_obj = test_scenario::take_shared<Post>(&scenario);
+        assert!(post::is_deleted(&post_obj), 4);
+        assert!(post::get_post_content(&post_obj) == string::utf8(b""), 5);
+        test_scenario::return_shared(post_obj);
+
+        reserve_towards_post_as(&mut scenario, USER2, gross);
+        withdraw_from_post_as(&mut scenario, USER1, gross);
+
+        test_scenario::next_tx(&mut scenario, USER1);
+        assert!(sum_sender_myst_coin_value(&scenario) == setup_user1_starting_myst_balance() - fee - fee, 0);
+        let pool = test_scenario::take_shared<ReservationPoolObject>(&scenario);
+        assert!(social_proof_tokens::reservation_pool_total_reserved_for_testing(&pool) == gross, 1);
+        test_scenario::return_shared(pool);
+
+        withdraw_from_post_as(&mut scenario, USER2, gross);
+        test_scenario::next_tx(&mut scenario, USER2);
+        let pool = test_scenario::take_shared<ReservationPoolObject>(&scenario);
+        assert!(social_proof_tokens::reservation_pool_total_reserved_for_testing(&pool) == 0, 2);
+        assert!(social_proof_tokens::reservation_pool_myso_balance_value_for_testing(&pool) == 0, 3);
+        test_scenario::return_shared(pool);
+
+        test_scenario::end(scenario);
+    }
+
     #[test]
     fun test_withdraw_reservation_partial_withdraw_applies_fees_each_leg() {
         let mut scenario = setup_test_scenario();

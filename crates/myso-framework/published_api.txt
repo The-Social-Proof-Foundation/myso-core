@@ -13630,6 +13630,12 @@ create_repost
 delete_post
 	public fun
 	0x50c1::post
+is_deleted
+	public fun
+	0x50c1::post
+assert_not_deleted
+	public(package) fun
+	0x50c1::post
 delete_comment
 	public fun
 	0x50c1::post

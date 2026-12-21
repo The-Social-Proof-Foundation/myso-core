@@ -131,6 +131,8 @@ Implements features like comments, reposts, and quotes
 -  [Function `create_comment`](#social_contracts_post_create_comment)
 -  [Function `create_repost`](#social_contracts_post_create_repost)
 -  [Function `delete_post`](#social_contracts_post_delete_post)
+-  [Function `is_deleted`](#social_contracts_post_is_deleted)
+-  [Function `assert_not_deleted`](#social_contracts_post_assert_not_deleted)
 -  [Function `delete_comment`](#social_contracts_post_delete_comment)
 -  [Function `react_to_post`](#social_contracts_post_react_to_post)
 -  [Function `tip_post`](#social_contracts_post_tip_post)
@@ -3379,6 +3381,16 @@ Error codes
 
 
 
+<a name="social_contracts_post_EPostDeleted"></a>
+
+The owner has deleted this post
+
+
+<pre><code><b>const</b> <a href="../social_contracts/post.md#social_contracts_post_EPostDeleted">EPostDeleted</a>: u64 = 99;
+</code></pre>
+
+
+
 <a name="social_contracts_post_MAX_CONTENT_LENGTH"></a>
 
 Constants for size limits
@@ -3807,6 +3819,16 @@ Count of staked PoC disputes currently in voting; composition re-analysis is blo
 
 
 <pre><code><b>const</b> <a href="../social_contracts/post.md#social_contracts_post_CANDIDATE_MANIFEST_DF_KEY">CANDIDATE_MANIFEST_DF_KEY</a>: vector&lt;u8&gt; = vector[99, 97, 110, 100, 105, 100, 97, 116, 101, 95, 114, 101, 118, 101, 110, 117, 101, 95, 109, 97, 110, 105, 102, 101, 115, 116];
+</code></pre>
+
+
+
+<a name="social_contracts_post_POST_DELETED_DF_KEY"></a>
+
+Present only on deleted posts (<code><a href="../social_contracts/post.md#social_contracts_post_Post">Post</a></code> is at the VM field-count limit).
+
+
+<pre><code><b>const</b> <a href="../social_contracts/post.md#social_contracts_post_POST_DELETED_DF_KEY">POST_DELETED_DF_KEY</a>: vector&lt;u8&gt; = vector[112, 111, 115, 116, 95, 100, 101, 108, 101, 116, 101, 100];
 </code></pre>
 
 
@@ -5369,6 +5391,7 @@ Append one future-claim link (must be pending, strictly increasing claim_index, 
     market_id: <b>address</b>,
     policy_hash: vector&lt;u8&gt;,
 ) {
+    <a href="../social_contracts/post.md#social_contracts_post_assert_not_deleted">assert_not_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>);
     <a href="../social_contracts/post.md#social_contracts_post_ensure_spot_analysis_pending">ensure_spot_analysis_pending</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>, 0);
     <b>let</b> a = df::borrow_mut&lt;vector&lt;u8&gt;, <a href="../social_contracts/post.md#social_contracts_post_PostSpotAnalysis">PostSpotAnalysis</a>&gt;(&<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_SPOT_ANALYSIS_DF_KEY">SPOT_ANALYSIS_DF_KEY</a>);
     <b>assert</b>!(a.status == <a href="../social_contracts/post.md#social_contracts_post_SPOT_STATUS_PENDING">SPOT_STATUS_PENDING</a>, <a href="../social_contracts/post.md#social_contracts_post_ESpotAnalysisNotPending">ESpotAnalysisNotPending</a>);
@@ -7322,7 +7345,11 @@ If content is empty/none, it's treated as a standard repost
 
 ## Function `delete_post`
 
-Delete a post owned by the caller
+Delete a post owned by the caller.
+
+The object is wiped and re-shared rather than destroyed: SPT reservations, SPoT bets and
+promotion budgets all take <code>&<a href="../social_contracts/post.md#social_contracts_post_Post">Post</a></code> to pay people out, so destroying it would strand their funds.
+<code><a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a></code> and the revenue manifest stay, so a rights holder's claim survives deletion.
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_delete_post">delete_post</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: <a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>, clock: &<a href="../myso/clock.md#myso_clock_Clock">myso::clock::Clock</a>, ctx: &<b>mut</b> <a href="../myso/tx_context.md#myso_tx_context_TxContext">myso::tx_context::TxContext</a>)
@@ -7335,57 +7362,76 @@ Delete a post owned by the caller
 
 
 <pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_delete_post">delete_post</a>(
-    <a href="../social_contracts/post.md#social_contracts_post">post</a>: <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>,
+    <b>mut</b> <a href="../social_contracts/post.md#social_contracts_post">post</a>: <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>,
     clock: &Clock,
     ctx: &<b>mut</b> TxContext
 ) {
-    <b>let</b> sender = tx_context::sender(ctx);
-    <b>assert</b>!(sender == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner, <a href="../social_contracts/post.md#social_contracts_post_EUnauthorized">EUnauthorized</a>);
-    <b>let</b> post_id_addr = object::uid_to_address(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id);
-    // Emit event <b>for</b> the <a href="../social_contracts/post.md#social_contracts_post">post</a> deletion
+    <b>assert</b>!(tx_context::sender(ctx) == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner, <a href="../social_contracts/post.md#social_contracts_post_EUnauthorized">EUnauthorized</a>);
+    <a href="../social_contracts/post.md#social_contracts_post_assert_not_deleted">assert_not_deleted</a>(&<a href="../social_contracts/post.md#social_contracts_post">post</a>);
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>.content = string::utf8(b"");
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>.media = option::none();
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>.mentions = option::none();
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>.metadata_json = option::none();
+    // Clears every allow_* flag: no new comments, reactions, reposts, quotes or tips.
+    <a href="../social_contracts/post.md#social_contracts_post">post</a>.permissions = 0;
+    df::add(&<b>mut</b> <a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_POST_DELETED_DF_KEY">POST_DELETED_DF_KEY</a>, <b>true</b>);
     event::emit(<a href="../social_contracts/post.md#social_contracts_post_PostDeletedEvent">PostDeletedEvent</a> {
-        post_id: post_id_addr,
+        post_id: object::uid_to_address(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id),
         owner: <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner,
         profile_id: <a href="../social_contracts/post.md#social_contracts_post">post</a>.profile_id,
         post_type: <a href="../social_contracts/post.md#social_contracts_post">post</a>.post_type,
         deleted_at: clock::timestamp_ms(clock)
     });
-    // Extract UID to delete the <a href="../social_contracts/post.md#social_contracts_post">post</a> object
-    <b>let</b> <a href="../social_contracts/post.md#social_contracts_post_Post">Post</a> {
-        id,
-        owner: _,
-        profile_id: _,
-        platform_id: _,
-        content: _,
-        <a href="../social_contracts/post.md#social_contracts_post_media_asset_ids">media_asset_ids</a>: _,
-        media: _,
-        mentions: _,
-        metadata_json: _,
-        post_type: _,
-        parent_post_id: _,
-        created_at: _,
-        reaction_count: _,
-        comment_count: _,
-        repost_count: _,
-        tips_received: _,
-        removed_from_platform: _,
-        user_reactions,
-        reaction_counts,
-        permissions: _,
-        <a href="../social_contracts/post.md#social_contracts_post_composition_status">composition_status</a>: _,
-        <a href="../social_contracts/post.md#social_contracts_post_monetization_status">monetization_status</a>: _,
-        <a href="../social_contracts/post.md#social_contracts_post_composition_badge">composition_badge</a>: _,
-        access: _,
-        promotion_id: _,
-        enable_spt: _,
-        spt_id: _,
-        <a href="../social_contracts/post.md#social_contracts_post_version">version</a>: _,
-    } = <a href="../social_contracts/post.md#social_contracts_post">post</a>;
-    // Clean up associated data structures
-    table::drop(user_reactions);
-    table::drop(reaction_counts);
-    // Delete the <a href="../social_contracts/post.md#social_contracts_post">post</a> object
-    object::delete(id);
+    transfer::share_object(<a href="../social_contracts/post.md#social_contracts_post">post</a>);
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_post_is_deleted"></a>
+
+## Function `is_deleted`
+
+True once the owner has deleted the post. The object remains so funds tied to it stay reachable.
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_is_deleted">is_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>): bool
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b> <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_is_deleted">is_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>): bool {
+    df::exists_(&<a href="../social_contracts/post.md#social_contracts_post">post</a>.id, <a href="../social_contracts/post.md#social_contracts_post_POST_DELETED_DF_KEY">POST_DELETED_DF_KEY</a>)
+}
+</code></pre>
+
+
+
+</details>
+
+<a name="social_contracts_post_assert_not_deleted"></a>
+
+## Function `assert_not_deleted`
+
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_assert_not_deleted">assert_not_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<a href="../social_contracts/post.md#social_contracts_post_Post">social_contracts::post::Post</a>)
+</code></pre>
+
+
+
+<details>
+<summary>Implementation</summary>
+
+
+<pre><code><b>public</b>(package) <b>fun</b> <a href="../social_contracts/post.md#social_contracts_post_assert_not_deleted">assert_not_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>: &<a href="../social_contracts/post.md#social_contracts_post_Post">Post</a>) {
+    <b>assert</b>!(!<a href="../social_contracts/post.md#social_contracts_post_is_deleted">is_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>), <a href="../social_contracts/post.md#social_contracts_post_EPostDeleted">EPostDeleted</a>);
 }
 </code></pre>
 
@@ -9728,6 +9774,7 @@ Update an existing post
     // Verify caller is the owner
     <b>let</b> owner = tx_context::sender(ctx);
     <b>assert</b>!(owner == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner, <a href="../social_contracts/post.md#social_contracts_post_EUnauthorized">EUnauthorized</a>);
+    <a href="../social_contracts/post.md#social_contracts_post_assert_not_deleted">assert_not_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>);
     // Validate content length using config
     <b>assert</b>!(string::length(&content) &lt;= config.max_content_length, <a href="../social_contracts/post.md#social_contracts_post_EContentTooLarge">EContentTooLarge</a>);
     // Validate and update metadata <b>if</b> provided
@@ -10102,6 +10149,7 @@ Edit a post through the delegated-agent authorization model.
         <a href="../social_contracts/memory.md#social_contracts_memory_cap_post_publish">memory::cap_post_publish</a>(), 0, clock, ctx,
     );
     <b>assert</b>!(<a href="../social_contracts/memory.md#social_contracts_memory_acting_principal_owner">memory::acting_principal_owner</a>(&acting) == <a href="../social_contracts/post.md#social_contracts_post">post</a>.owner, <a href="../social_contracts/post.md#social_contracts_post_EUnauthorized">EUnauthorized</a>);
+    <a href="../social_contracts/post.md#social_contracts_post_assert_not_deleted">assert_not_deleted</a>(<a href="../social_contracts/post.md#social_contracts_post">post</a>);
     <b>assert</b>!(string::length(&content) &lt;= config.max_content_length, <a href="../social_contracts/post.md#social_contracts_post_EContentTooLarge">EContentTooLarge</a>);
     <b>if</b> (option::is_some(&metadata_json)) {
         <b>let</b> metadata_string = option::borrow(&metadata_json);
