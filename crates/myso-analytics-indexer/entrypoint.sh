@@ -159,7 +159,7 @@ PIPELINE
   fi
 done
 
-# Add first_checkpoint (default 765000 to avoid massive backfill)
+# Add first_checkpoint (used only when the tables are empty; otherwise the indexer resumes)
 echo "first_checkpoint: $FIRST_CHECKPOINT" >> /app/config.yaml
 if [ -n "$LAST_CHECKPOINT" ]; then
   echo "last_checkpoint: $LAST_CHECKPOINT" >> /app/config.yaml
