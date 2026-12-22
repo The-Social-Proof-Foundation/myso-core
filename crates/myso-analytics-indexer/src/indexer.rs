@@ -31,6 +31,34 @@ use crate::package_store::PackageCache;
 use crate::progress_monitoring::spawn_snowflake_monitors;
 use crate::store::AnalyticsStore;
 
+/// The network's chain identifier from JSON-RPC `myso_getChainIdentifier`. A network reset changes it.
+async fn fetch_chain_identifier(config: &IndexerConfig) -> Result<String> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()?;
+    let mut request = client.post(&config.rpc_api_url).json(&serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "myso_getChainIdentifier",
+        "params": [],
+    }));
+    if let Some(user) = config.rpc_username.as_deref() {
+        request = request.basic_auth(user, config.rpc_password.as_deref());
+    }
+    let body: serde_json::Value = request
+        .send()
+        .await
+        .and_then(|response| response.error_for_status())
+        .with_context(|| format!("Fetch chain identifier from {}", config.rpc_api_url))?
+        .json()
+        .await
+        .context("Parse chain identifier response")?;
+    body["result"]
+        .as_str()
+        .map(str::to_string)
+        .with_context(|| format!("No chain identifier in RPC response: {body}"))
+}
+
 /// Build and run an analytics indexer, returning a Service handle.
 pub async fn build_analytics_indexer(
     config: IndexerConfig,
@@ -52,6 +80,9 @@ pub async fn build_analytics_indexer(
             let ch_store =
                 crate::store::ClickHouseStore::new(host, *port, user, password.as_deref(), db)?;
             let db_prefix = format!("{}.", db);
+            // ReplacingMergeTree keyed on each row's identity: a redeploy that overlaps the old
+            // instance, or a retried insert, writes some checkpoints twice, and merges keep one copy.
+            // Existing MergeTree tables are not converted by `IF NOT EXISTS`; migrate them by hand.
             ch_store
                 .bridge
                 .execute(&format!(
@@ -62,7 +93,7 @@ pub async fn build_analytics_indexer(
                     gas_price UInt64, gas_budget UInt64, gas_owner String, is_sponsored UInt8, \
                     created_objects UInt32, mutated_objects UInt32, execution_error Nullable(String), \
                     indexed_at DateTime64(3, 'UTC') DEFAULT now()) \
-                    ENGINE = MergeTree() ORDER BY (checkpoint_sequence_number, transaction_digest)",
+                    ENGINE = ReplacingMergeTree(indexed_at) ORDER BY (checkpoint_sequence_number, transaction_digest)",
                     db_prefix
                 ))
                 .await
@@ -75,7 +106,7 @@ pub async fn build_analytics_indexer(
                     epoch UInt64, timestamp_ms Int64, sender String, package String, module String, \
                     event_type LowCardinality(String), event_json String, bcs_length UInt64, \
                     indexed_at DateTime64(3, 'UTC') DEFAULT now()) \
-                    ENGINE = MergeTree() ORDER BY (checkpoint_sequence_number, transaction_digest, event_index)",
+                    ENGINE = ReplacingMergeTree(indexed_at) ORDER BY (checkpoint_sequence_number, transaction_digest, event_index)",
                     db_prefix
                 ))
                 .await
@@ -87,7 +118,7 @@ pub async fn build_analytics_indexer(
                     checkpoint_sequence_number UInt64, transaction_digest String, cmd_idx UInt64, \
                     epoch UInt64, timestamp_ms Int64, package String, module LowCardinality(String), \
                     function LowCardinality(String), indexed_at DateTime64(3, 'UTC') DEFAULT now()) \
-                    ENGINE = MergeTree() ORDER BY (checkpoint_sequence_number, transaction_digest, cmd_idx)",
+                    ENGINE = ReplacingMergeTree(indexed_at) ORDER BY (checkpoint_sequence_number, transaction_digest, cmd_idx)",
                     db_prefix
                 ))
                 .await
@@ -104,7 +135,7 @@ pub async fn build_analytics_indexer(
                     bcs String, coin_type Nullable(String), coin_balance Nullable(UInt64), \
                     struct_tag Nullable(String), object_json Nullable(String), bcs_length UInt64, \
                     indexed_at DateTime64(3, 'UTC') DEFAULT now()) \
-                    ENGINE = MergeTree() ORDER BY (checkpoint_sequence_number, object_id, version)",
+                    ENGINE = ReplacingMergeTree(indexed_at) ORDER BY (checkpoint_sequence_number, object_id, version)",
                     db_prefix
                 ))
                 .await
@@ -116,11 +147,16 @@ pub async fn build_analytics_indexer(
                     checkpoint_sequence_number UInt64, transaction_digest String, epoch UInt64, \
                     timestamp_ms Int64, owner String, coin_type String, amount Int64, \
                     indexed_at DateTime64(3, 'UTC') DEFAULT now()) \
-                    ENGINE = MergeTree() ORDER BY (checkpoint_sequence_number, transaction_digest, owner, coin_type)",
+                    ENGINE = ReplacingMergeTree(indexed_at) ORDER BY (checkpoint_sequence_number, transaction_digest, owner, coin_type)",
                     db_prefix
                 ))
                 .await
                 .map_err(|e| anyhow::anyhow!("Create ClickHouse balance_changes table: {}", e))?;
+            // Before any pipeline reads its watermark, so a reset chain is indexed from genesis.
+            let chain_identifier = fetch_chain_identifier(&config).await?;
+            ch_store
+                .clear_tables_on_chain_change(&db_prefix, &chain_identifier)
+                .await?;
             AnalyticsStore::new_clickhouse(ch_store, config.clone(), metrics.clone())
         }
         _ => {

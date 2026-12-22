@@ -144,7 +144,95 @@ fn pipeline_output_prefix_to_table(prefix: &str) -> Option<&'static str> {
     }
 }
 
+/// Tables the ClickHouse pipelines write. Cleared together when the chain changes.
+const CLICKHOUSE_DATA_TABLES: [&str; 5] = [
+    "transactions",
+    "events",
+    "move_calls",
+    "objects",
+    "balance_changes",
+];
+
 impl ClickHouseStore {
+    /// Clears the data tables when they were written from a different chain, so a reset network
+    /// starts from genesis instead of mixing its checkpoints with the old chain's rows.
+    ///
+    /// `chain_identifier` is the genesis checkpoint digest prefix (`myso_getChainIdentifier`). The
+    /// last one seen is kept in `indexer_chain`. Tables written before this existed have no record,
+    /// so they are kept and adopted as the current chain.
+    pub(crate) async fn clear_tables_on_chain_change(
+        &self,
+        db_prefix: &str,
+        chain_identifier: &str,
+    ) -> Result<()> {
+        use clickhouse::ColumnString;
+
+        if chain_identifier.is_empty()
+            || !chain_identifier.chars().all(|c| c.is_ascii_alphanumeric())
+        {
+            bail!("Unexpected chain identifier {chain_identifier:?}");
+        }
+        self.bridge
+            .execute(&format!(
+                "CREATE TABLE IF NOT EXISTS {db_prefix}indexer_chain (\
+                chain_identifier String, recorded_at DateTime64(3, 'UTC') DEFAULT now()) \
+                ENGINE = MergeTree() ORDER BY recorded_at"
+            ))
+            .await
+            .map_err(|e| anyhow::anyhow!("Create ClickHouse indexer_chain table: {}", e))?;
+
+        let result = self
+            .bridge
+            .query(&format!(
+                "SELECT chain_identifier FROM {db_prefix}indexer_chain \
+                ORDER BY recorded_at DESC LIMIT 1"
+            ))
+            .await
+            .map_err(|e| anyhow::anyhow!("Read recorded chain identifier: {}", e))?;
+        let recorded = result
+            .blocks
+            .iter()
+            .filter(|block| block.row_count() > 0)
+            .find_map(|block| {
+                let column = block.column_by_name("chain_identifier")?;
+                column
+                    .as_ref()
+                    .as_any()
+                    .downcast_ref::<ColumnString>()?
+                    .get(0)
+                    .map(str::to_string)
+            });
+
+        match recorded.as_deref() {
+            Some(previous) if previous == chain_identifier => return Ok(()),
+            Some(previous) => {
+                warn!(
+                    previous,
+                    current = chain_identifier,
+                    "Chain changed since the analytics tables were written; clearing them"
+                );
+                for table in CLICKHOUSE_DATA_TABLES {
+                    self.bridge
+                        .execute(&format!("TRUNCATE TABLE IF EXISTS {db_prefix}{table}"))
+                        .await
+                        .map_err(|e| anyhow::anyhow!("Clear ClickHouse {table} table: {}", e))?;
+                }
+            }
+            None => info!(
+                chain_identifier,
+                "No chain recorded for the analytics tables; recording the current chain"
+            ),
+        }
+
+        self.bridge
+            .execute(&format!(
+                "INSERT INTO {db_prefix}indexer_chain (chain_identifier) VALUES ('{chain_identifier}')"
+            ))
+            .await
+            .map_err(|e| anyhow::anyhow!("Record chain identifier: {}", e))?;
+        Ok(())
+    }
+
     pub(crate) async fn committer_watermark(
         &self,
         output_prefix: &str,

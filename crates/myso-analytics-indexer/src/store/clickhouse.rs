@@ -11,7 +11,7 @@ use anyhow::Result;
 use clickhouse_native_client::column::nullable::ColumnNullable;
 use clickhouse_native_client::column::numeric::ColumnUInt64;
 use clickhouse_native_client::column::numeric::{ColumnInt64, ColumnUInt8, ColumnUInt32};
-use clickhouse_native_client::column::string::ColumnString;
+pub(crate) use clickhouse_native_client::column::string::ColumnString;
 use clickhouse_native_client::types::Type;
 use clickhouse_native_client::{Block, Client, ClientOptions};
 use reqwest::Client as ReqwestClient;
