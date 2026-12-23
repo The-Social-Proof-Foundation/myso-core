@@ -17,6 +17,12 @@
 //!   inbound payouts use `recipient_address = profile owner`; rows are split into non-overlapping buckets
 //!   by `revenue_source` / `revenue_type`.
 //!
+//! - **Feature nets** (`*_net_myso`): MYSO received minus MYSO paid per feature, from both sides of
+//!   `unified_revenue`. Paid messages are escrowed before the revenue row exists (and that row has
+//!   no payer), so the paying side comes from
+//!   [`paid_message_escrows`](myso_indexer_alt_social_schema::schema::paid_message_escrows).
+//!   Rows in other coins are left out: their base units can't be added to MYSO.
+//!
 //! Time filtering uses each table's hypertable `time` column (`TIMESTAMPTZ`), consistent with other readers.
 
 use diesel::QueryableByName;
@@ -77,6 +83,34 @@ pub struct ProfilePnLWindowResult {
     pub gross_inbound_myso: i64,
     /// `swap_net_myso + reservation_net_myso + gross_inbound_myso`.
     pub net_cash_flow_myso: i64,
+    /// Tips received minus tips sent.
+    pub tips_net_myso: i64,
+    /// Subscription income minus subscriptions paid for.
+    pub subscriptions_net_myso: i64,
+    /// MyData sales minus MyData bought.
+    pub mydata_net_myso: i64,
+    /// Paid messages answered minus paid messages sent (refunds returned).
+    pub messaging_net_myso: i64,
+    /// Paid for viewing promoted posts minus spent on promoting posts.
+    pub advertising_net_myso: i64,
+    /// Everything else outside SPT and orderbook trading, in minus out.
+    pub other_net_myso: i64,
+}
+
+#[derive(Debug, Clone, QueryableByName)]
+struct FeatureNetRow {
+    #[diesel(sql_type = BigInt)]
+    tips_net_myso: i64,
+    #[diesel(sql_type = BigInt)]
+    subscriptions_net_myso: i64,
+    #[diesel(sql_type = BigInt)]
+    mydata_net_myso: i64,
+    #[diesel(sql_type = BigInt)]
+    messaging_net_myso: i64,
+    #[diesel(sql_type = BigInt)]
+    advertising_net_myso: i64,
+    #[diesel(sql_type = BigInt)]
+    other_net_myso: i64,
 }
 
 #[derive(Debug, Clone, QueryableByName)]
@@ -103,7 +137,7 @@ struct ProfilePnLRawRow {
     other_inbound_myso: i64,
 }
 
-/// Load P&L for each requested window (one SQL round-trip per window).
+/// Load P&L for each requested window (two SQL round-trips per window).
 pub async fn get_profile_pnl_for_windows(
     conn: &mut Connection<'_>,
     owner_address: &str,
@@ -113,6 +147,7 @@ pub async fn get_profile_pnl_for_windows(
     for &window in windows {
         let days = window.days_parameter();
         let row = profile_pnl_one_window(conn, owner_address, days).await?;
+        let nets = feature_nets_one_window(conn, owner_address, days).await?;
         let gross_inbound_myso = row
             .spt_creator_fees_myso
             .saturating_add(row.tips_myso)
@@ -140,6 +175,12 @@ pub async fn get_profile_pnl_for_windows(
             other_inbound_myso: row.other_inbound_myso,
             gross_inbound_myso,
             net_cash_flow_myso,
+            tips_net_myso: nets.tips_net_myso,
+            subscriptions_net_myso: nets.subscriptions_net_myso,
+            mydata_net_myso: nets.mydata_net_myso,
+            messaging_net_myso: nets.messaging_net_myso,
+            advertising_net_myso: nets.advertising_net_myso,
+            other_net_myso: nets.other_net_myso,
         });
     }
     Ok(out)
@@ -209,6 +250,56 @@ async fn profile_pnl_one_window(
         .bind::<diesel::sql_types::Text, _>(owner_address)
         .bind::<BigInt, _>(days)
         .get_result::<ProfilePnLRawRow>(conn)
+        .await
+        .map_err(Into::into)
+}
+
+const FEATURE_NETS_QUERY: &str = r#"
+    WITH flows AS (
+        SELECT revenue_source, revenue_type,
+               amount * ((recipient_address = $1)::int - (payer_address = $1)::int) AS net
+        FROM unified_revenue
+        WHERE (recipient_address = $1 OR payer_address = $1)
+          AND ($2::bigint < 0 OR time >= (NOW() - ($2::bigint * INTERVAL '1 day')))
+          AND (currency = 'MYSO' OR lower(currency) LIKE '%::myso::myso')
+    ),
+    sent_messages AS (
+        SELECT COALESCE(SUM(CASE status
+                   WHEN 'escrowed' THEN -amount
+                   WHEN 'refunded' THEN amount
+                   ELSE 0 END), 0) AS net
+        FROM paid_message_escrows
+        WHERE payer = $1
+          AND ($2::bigint < 0 OR time >= (NOW() - ($2::bigint * INTERVAL '1 day')))
+    )
+    SELECT
+        COALESCE(SUM(net) FILTER (WHERE revenue_source = 'tips'), 0)::bigint AS tips_net_myso,
+        COALESCE(SUM(net) FILTER (WHERE revenue_source = 'subscription'), 0)::bigint
+            AS subscriptions_net_myso,
+        COALESCE(SUM(net) FILTER (WHERE revenue_source IN ('my_ip', 'mydata')), 0)::bigint
+            AS mydata_net_myso,
+        (COALESCE(SUM(net) FILTER (WHERE revenue_source = 'messaging'), 0)
+            + (SELECT net FROM sent_messages))::bigint AS messaging_net_myso,
+        COALESCE(SUM(net) FILTER (
+            WHERE revenue_source = 'posts' AND revenue_type LIKE 'promotion%'), 0)::bigint
+            AS advertising_net_myso,
+        COALESCE(SUM(net) FILTER (
+            WHERE revenue_source NOT IN
+                    ('tips', 'subscription', 'my_ip', 'mydata', 'messaging', 'spt', 'orderbook')
+              AND NOT (revenue_source = 'posts' AND revenue_type LIKE 'promotion%')), 0)::bigint
+            AS other_net_myso
+    FROM flows
+"#;
+
+async fn feature_nets_one_window(
+    conn: &mut Connection<'_>,
+    owner_address: &str,
+    days: i64,
+) -> anyhow::Result<FeatureNetRow> {
+    diesel::sql_query(FEATURE_NETS_QUERY)
+        .bind::<diesel::sql_types::Text, _>(owner_address)
+        .bind::<BigInt, _>(days)
+        .get_result::<FeatureNetRow>(conn)
         .await
         .map_err(Into::into)
 }

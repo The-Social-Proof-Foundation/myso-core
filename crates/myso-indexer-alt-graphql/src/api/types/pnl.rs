@@ -51,6 +51,18 @@ pub(crate) struct ProfilePnLWindowStats {
     pub other_inbound_myso: i64,
     pub gross_inbound_myso: i64,
     pub net_cash_flow_myso: i64,
+    /// Tips received minus tips sent.
+    pub tips_net_myso: i64,
+    /// Subscription income minus subscriptions paid for.
+    pub subscriptions_net_myso: i64,
+    /// MyData sales minus MyData bought.
+    pub mydata_net_myso: i64,
+    /// Paid messages answered minus paid messages sent (refunds returned).
+    pub messaging_net_myso: i64,
+    /// Paid for viewing promoted posts minus spent on promoting posts.
+    pub advertising_net_myso: i64,
+    /// Everything else outside SPT and orderbook trading, in minus out.
+    pub other_net_myso: i64,
 }
 
 impl From<ProfilePnLWindowResult> for ProfilePnLWindowStats {
@@ -76,6 +88,12 @@ impl From<ProfilePnLWindowResult> for ProfilePnLWindowStats {
             other_inbound_myso: r.other_inbound_myso,
             gross_inbound_myso: r.gross_inbound_myso,
             net_cash_flow_myso: r.net_cash_flow_myso,
+            tips_net_myso: r.tips_net_myso,
+            subscriptions_net_myso: r.subscriptions_net_myso,
+            mydata_net_myso: r.mydata_net_myso,
+            messaging_net_myso: r.messaging_net_myso,
+            advertising_net_myso: r.advertising_net_myso,
+            other_net_myso: r.other_net_myso,
         }
     }
 }

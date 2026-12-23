@@ -7176,17 +7176,41 @@ enum ProfilePnLWindow {
 Per-window cash-flow breakdown for the profile owner wallet.
 """
 type ProfilePnLWindowStats {
+	"""
+	Paid for viewing promoted posts minus spent on promoting posts.
+	"""
+	advertisingNetMyso: Int!
 	grossInboundMyso: Int!
 	messagingMyso: Int!
+	"""
+	Paid messages answered minus paid messages sent (refunds returned).
+	"""
+	messagingNetMyso: Int!
 	mydataMyso: Int!
+	"""
+	MyData sales minus MyData bought.
+	"""
+	mydataNetMyso: Int!
 	netCashFlowMyso: Int!
 	otherInboundMyso: Int!
+	"""
+	Everything else outside SPT and orderbook trading, in minus out.
+	"""
+	otherNetMyso: Int!
 	postsMonetizationMyso: Int!
 	reservationNetMyso: Int!
 	sptCreatorFeesMyso: Int!
 	subscriptionsMyso: Int!
+	"""
+	Subscription income minus subscriptions paid for.
+	"""
+	subscriptionsNetMyso: Int!
 	swapNetMyso: Int!
 	tipsMyso: Int!
+	"""
+	Tips received minus tips sent.
+	"""
+	tipsNetMyso: Int!
 	usernameMarketplaceMyso: Int!
 	window: ProfilePnLWindow!
 }

@@ -5180,6 +5180,24 @@ ProfilePnLWindowStats.grossInboundMyso
 ProfilePnLWindowStats.netCashFlowMyso
   => {}
 
+ProfilePnLWindowStats.tipsNetMyso
+  => {}
+
+ProfilePnLWindowStats.subscriptionsNetMyso
+  => {}
+
+ProfilePnLWindowStats.mydataNetMyso
+  => {}
+
+ProfilePnLWindowStats.messagingNetMyso
+  => {}
+
+ProfilePnLWindowStats.advertisingNetMyso
+  => {}
+
+ProfilePnLWindowStats.otherNetMyso
+  => {}
+
 ProfileSubscription.subscriptionId
   => {}
 
