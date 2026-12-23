@@ -40,6 +40,7 @@ eyre.workspace = true
 tempfile.workspace = true
 myso-types.workspace = true
 telemetry-subscribers.workspace = true
+myso-rpc.workspace = true
 myso-rpc-api.workspace = true
 myso-storage.workspace = true
 typed-store.workspace = true
@@ -62,7 +63,6 @@ myso-indexer-alt-metrics.workspace = true
 
 [dev-dependencies]
 prost.workspace = true
-myso-rpc.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["full", "test-util"] }
 zstd.workspace = true

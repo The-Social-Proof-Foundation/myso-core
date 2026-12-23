@@ -245,7 +245,8 @@ impl ClickHouseStore {
         };
 
         let query = format!(
-            "SELECT max(checkpoint_sequence_number) as cp, max(epoch) as ep FROM {}",
+            "SELECT max(checkpoint_sequence_number) as cp, max(epoch) as ep FROM {} \
+            HAVING count() > 0",
             table
         );
         let result = self

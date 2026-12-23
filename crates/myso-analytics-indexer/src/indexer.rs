@@ -20,9 +20,13 @@ use reqwest::header::HeaderName;
 use reqwest::header::HeaderValue;
 use tokio_util::sync::CancellationToken;
 use tracing::info;
+use tracing::warn;
 
 use myso_indexer_alt_framework::Indexer;
 use myso_indexer_alt_framework::service::Service;
+use myso_rpc::Client as RpcClient;
+use myso_rpc::client::HeadersInterceptor;
+use myso_rpc::proto::myso::rpc::v2::GetServiceInfoRequest;
 
 use crate::config::IndexerConfig;
 use crate::config::OutputStoreConfig;
@@ -57,6 +61,38 @@ async fn fetch_chain_identifier(config: &IndexerConfig) -> Result<String> {
         .as_str()
         .map(str::to_string)
         .with_context(|| format!("No chain identifier in RPC response: {body}"))
+}
+
+/// Checkpoints left between the fullnode's pruning edge and where indexing starts, so the first
+/// ones are not pruned before they are fetched.
+const PRUNING_MARGIN_CHECKPOINTS: u64 = 1_000;
+
+/// The oldest checkpoint the fullnode still serves with its objects.
+async fn fetch_lowest_available_checkpoint(config: &IndexerConfig) -> Result<u64> {
+    let mut client = RpcClient::new(config.rpc_api_url.as_str())?;
+    if let Some(user) = config.rpc_username.as_deref() {
+        let mut headers = HeadersInterceptor::new();
+        headers.basic_auth(user, config.rpc_password.as_deref());
+        client = client.with_headers(headers);
+    }
+    let info = client
+        .ledger_client()
+        .get_service_info(GetServiceInfoRequest::default())
+        .await
+        .with_context(|| format!("Fetch service info from {}", config.rpc_api_url))?
+        .into_inner();
+    Ok(info
+        .lowest_available_checkpoint_objects
+        .max(info.lowest_available_checkpoint)
+        .unwrap_or(0))
+}
+
+/// Moves the configured start past checkpoints the fullnode has pruned; it never serves them again.
+fn first_available_checkpoint(configured: Option<u64>, lowest_available: u64) -> Option<u64> {
+    if lowest_available <= configured.unwrap_or(0) {
+        return configured;
+    }
+    Some(lowest_available + PRUNING_MARGIN_CHECKPOINTS)
 }
 
 /// Build and run an analytics indexer, returning a Service handle.
@@ -165,9 +201,27 @@ pub async fn build_analytics_indexer(
         }
     };
 
+    // Streaming mode ingests from the fullnode, which prunes; the checkpoint store does not.
+    let first_checkpoint = if config.streaming_url.is_some() {
+        let lowest_available = fetch_lowest_available_checkpoint(&config).await?;
+        let first_checkpoint =
+            first_available_checkpoint(config.first_checkpoint, lowest_available);
+        if first_checkpoint != config.first_checkpoint {
+            warn!(
+                configured = config.first_checkpoint,
+                lowest_available,
+                first_checkpoint,
+                "The fullnode pruned the configured first checkpoint; starting later"
+            );
+        }
+        first_checkpoint
+    } else {
+        config.first_checkpoint
+    };
+
     // Find checkpoint range (snaps to file boundaries in migration mode)
     let (adjusted_first_checkpoint, adjusted_last_checkpoint) = store
-        .find_checkpoint_range(config.first_checkpoint, config.last_checkpoint)
+        .find_checkpoint_range(first_checkpoint, config.last_checkpoint)
         .await?;
 
     let work_dir = if let Some(ref work_dir) = config.work_dir {
@@ -354,5 +408,24 @@ fn create_object_store(config: &OutputStoreConfig) -> Result<Arc<dyn object_stor
             .map(|s| Arc::new(s) as Arc<dyn object_store::ObjectStore>)
             .context("Failed to create file store"),
         OutputStoreConfig::Custom(store) => Ok(store.clone()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn start_moves_past_pruned_checkpoints() {
+        let margin = PRUNING_MARGIN_CHECKPOINTS;
+        assert_eq!(first_available_checkpoint(Some(0), 500), Some(500 + margin));
+        assert_eq!(first_available_checkpoint(None, 500), Some(500 + margin));
+    }
+
+    #[test]
+    fn start_is_kept_when_the_fullnode_still_has_it() {
+        assert_eq!(first_available_checkpoint(Some(900), 500), Some(900));
+        assert_eq!(first_available_checkpoint(Some(0), 0), Some(0));
+        assert_eq!(first_available_checkpoint(None, 0), None);
     }
 }
