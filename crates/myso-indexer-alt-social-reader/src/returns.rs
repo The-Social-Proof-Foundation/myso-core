@@ -17,6 +17,23 @@ use crate::metrics::DbReaderMetrics;
 /// so pre-launch reservers qualify; the floor only filters dust positions.
 pub const MIN_LEADERBOARD_CAPITAL_MYSO: i64 = 1_000_000_000;
 
+/// Nano-SPT per whole SPT. Balances are nano-SPT; prices are nano-MYSO per whole SPT.
+const SPT_SCALE: i128 = 1_000_000_000;
+
+/// Nano-MYSO value of a nano-SPT balance.
+fn mark_value_myso(token_balance: i64, price: i64) -> i64 {
+    clamp_i64(token_balance as i128 * price.max(0) as i128 / SPT_SCALE)
+}
+
+/// Nano-MYSO per whole SPT.
+fn price_per_token(myso: i64, token_qty: i64) -> Option<i64> {
+    (token_qty > 0).then(|| clamp_i64(myso as i128 * SPT_SCALE / token_qty as i128))
+}
+
+fn clamp_i64(value: i128) -> i64 {
+    value.clamp(i64::MIN as i128, i64::MAX as i128) as i64
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SptReturnWindow {
@@ -194,27 +211,15 @@ struct PositionRow {
 }
 
 fn metrics_from_row(r: &PositionRow) -> SptPositionMetrics {
-    let mark = if r.latest_price > 0 {
-        (r.token_balance as i128 * r.latest_price as i128) as i64
-    } else {
-        0
-    };
+    let mark = mark_value_myso(r.token_balance, r.latest_price);
     let unrealized = mark.saturating_sub(r.cost_basis_myso);
     let supply_pct = if r.circulating_supply > 0 {
         Some(r.token_balance as f64 / r.circulating_supply as f64)
     } else {
         None
     };
-    let avg_entry = if r.token_balance > 0 {
-        Some(r.cost_basis_myso / r.token_balance)
-    } else {
-        None
-    };
-    let avg_exit = if r.sold_token_qty > 0 {
-        Some(r.exit_proceeds_myso / r.sold_token_qty)
-    } else {
-        None
-    };
+    let avg_entry = price_per_token(r.cost_basis_myso, r.token_balance);
+    let avg_exit = price_per_token(r.exit_proceeds_myso, r.sold_token_qty);
     let realized_roi = if r.disposed_cost_basis_myso > 0 {
         Some((r.realized_myso as f64 / r.disposed_cost_basis_myso as f64) * 100.0)
     } else {
@@ -270,8 +275,8 @@ pub struct WindowSnap {
 /// mark-to-market term: launch moves them into cost basis, so committed capital stays continuous.
 pub fn position_window_from_snaps(now: WindowSnap, start: WindowSnap) -> (i64, i64, Option<f64>) {
     let window_realized = now.realized.saturating_sub(start.realized);
-    let now_mark = (now.balance as i128).saturating_mul(now.price as i128);
-    let start_mark = (start.balance as i128).saturating_mul(start.price as i128);
+    let now_mark = mark_value_myso(now.balance, now.price) as i128;
+    let start_mark = mark_value_myso(start.balance, start.price) as i128;
     let cost_delta = now.cost as i128 - start.cost as i128;
     let window_mtm = (now_mark - start_mark - cost_delta) as i64;
     let window_pl = window_realized.saturating_add(window_mtm);
@@ -529,11 +534,7 @@ pub async fn get_user_spt_position_timeseries(
     Ok(rows
         .into_iter()
         .map(|r| {
-            let mark = if r.price > 0 {
-                (r.token_balance as i128 * r.price as i128) as i64
-            } else {
-                0
-            };
+            let mark = mark_value_myso(r.token_balance, r.price);
             let supply_pct = if r.circulating_supply > 0 {
                 Some(r.token_balance as f64 / r.circulating_supply as f64)
             } else {
@@ -581,7 +582,7 @@ pub async fn get_trader_return_leaderboard(
             WITH priced AS (
                 SELECT s.holder_address,
                        SUM(s.total_invested_myso)::bigint AS invested,
-                       SUM(s.realized_myso + (s.token_balance * COALESCE(m.price, 0)
+                       SUM(s.realized_myso + (s.token_balance::numeric * COALESCE(m.price, 0) / 1000000000
                            - s.cost_basis_myso))::bigint AS net
                 FROM user_spt_position_state s
                 LEFT JOIN spt_pool_mark m ON m.pool_id = s.pool_id
@@ -600,8 +601,8 @@ pub async fn get_trader_return_leaderboard(
             SELECT s.holder_address,
                    SUM(CASE WHEN $4 = 1
                        -- Reserved MYSO is held capital too; pools issue no tokens until they launch.
-                       THEN s.token_balance * COALESCE(m.price, 0) + s.reservation_cost_myso
-                       ELSE s.realized_myso + (s.token_balance * COALESCE(m.price, 0)
+                       THEN s.token_balance::numeric * COALESCE(m.price, 0) / 1000000000 + s.reservation_cost_myso
+                       ELSE s.realized_myso + (s.token_balance::numeric * COALESCE(m.price, 0) / 1000000000
                            - s.cost_basis_myso)
                    END)::float8 AS sort_value
             FROM user_spt_position_state s
@@ -647,8 +648,8 @@ pub async fn get_trader_return_leaderboard(
                     n.holder_address,
                     SUM(n.realized_myso - COALESCE(st.realized_myso, 0))::bigint AS window_realized,
                     SUM(
-                        (n.token_balance * COALESCE(pn.price, 0))
-                        - (COALESCE(st.token_balance, 0) * COALESCE(ps.price, 0))
+                        (n.token_balance::numeric * COALESCE(pn.price, 0) / 1000000000)
+                        - (COALESCE(st.token_balance, 0)::numeric * COALESCE(ps.price, 0) / 1000000000)
                         - (n.cost_basis_myso - COALESCE(st.cost_basis_myso, 0))
                     )::bigint AS window_mtm,
                     SUM(
@@ -723,16 +724,44 @@ pub async fn get_trader_return_leaderboard(
 
 #[cfg(test)]
 mod window_math_tests {
-    use super::{TraderReturnSort, WindowSnap};
+    use super::{PositionRow, TraderReturnSort, WindowSnap, metrics_from_row};
 
-    fn snap(balance: i64, cost: i64, reserved: i64, price: i64) -> WindowSnap {
+    const WHOLE: i64 = 1_000_000_000;
+
+    fn snap(tokens: i64, cost: i64, reserved: i64, price: i64) -> WindowSnap {
         WindowSnap {
-            balance,
+            balance: tokens * WHOLE,
             cost,
             reserved,
             realized: 0,
             price,
         }
+    }
+
+    #[test]
+    fn position_pl_is_in_nano_myso() {
+        // Bought 100 SPT at 2 MYSO, sold 40 at 3, now marked at 5: 60 left.
+        let m = metrics_from_row(&PositionRow {
+            pool_id: "0xpool".into(),
+            token_balance: 60 * WHOLE,
+            cost_basis_myso: 120 * WHOLE,
+            total_invested_myso: 200 * WHOLE,
+            total_returned_myso: 120 * WHOLE,
+            realized_myso: 40 * WHOLE,
+            disposed_cost_basis_myso: 80 * WHOLE,
+            sold_token_qty: 40 * WHOLE,
+            exit_proceeds_myso: 120 * WHOLE,
+            cost_basis_unknown: false,
+            latest_price: 5 * WHOLE,
+            circulating_supply: 1_000 * WHOLE,
+        });
+        assert_eq!(m.current_value_myso, 300 * WHOLE);
+        assert_eq!(m.unrealized_pl_myso, 180 * WHOLE);
+        assert_eq!(m.realized_pl_myso, 40 * WHOLE);
+        assert_eq!(m.lifetime_net_pl_myso, 220 * WHOLE);
+        assert_eq!(m.avg_entry_price, Some(2 * WHOLE));
+        assert_eq!(m.avg_exit_price, Some(3 * WHOLE));
+        assert_eq!(m.unrealized_roi_pct, Some(150.0));
     }
 
     #[test]
