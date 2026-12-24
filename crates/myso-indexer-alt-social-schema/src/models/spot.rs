@@ -11,7 +11,7 @@ use serde_json::Value as JsonValue;
 use crate::schema::{
     spot_bet_withdrawals, spot_bets, spot_claim_verdicts, spot_claims, spot_config,
     spot_creator_payouts, spot_events, spot_markets, spot_payouts, spot_post_analyses,
-    spot_post_links, spot_records, spot_refunds, spot_resolutions,
+    spot_post_links, spot_records, spot_refunds, spot_resolutions, spot_withdrawal_requests,
 };
 
 pub const STATUS_OPEN: i16 = 1;
@@ -21,6 +21,9 @@ pub const STATUS_REFUNDABLE: i16 = 4;
 pub const CREATOR_PAYOUT_STATUS_ACCRUED: &str = "accrued";
 pub const CREATOR_PAYOUT_STATUS_CLAIMED: &str = "claimed";
 pub const CREATOR_PAYOUT_STATUS_RECLAIMED: &str = "reclaimed";
+pub const WITHDRAWAL_STATUS_PENDING: &str = "pending";
+pub const WITHDRAWAL_STATUS_COMPLETED: &str = "completed";
+pub const WITHDRAWAL_STATUS_REVERTED: &str = "reverted";
 pub const SPOT_LINK_KIND_PRIMARY: &str = "primary";
 pub const OUTCOME_DRAW: i16 = 255;
 pub const OUTCOME_UNAPPLICABLE: i16 = 254;
@@ -225,6 +228,26 @@ pub struct NewSpotBet {
     pub organization_id: Option<String>,
     pub market_object_id: Option<String>,
     pub referrer_post_id: Option<String>,
+    /// Position in the market's bet list, which is how the contract identifies a bet to withdraw.
+    pub bet_index: Option<i64>,
+}
+
+/// An exit that is held until `payable_at_ms`.
+#[derive(Debug, Clone, Insertable, Serialize, Deserialize)]
+#[diesel(table_name = spot_withdrawal_requests)]
+pub struct NewSpotWithdrawalRequest {
+    pub market_object_id: String,
+    pub withdrawal_id: i64,
+    pub bet_index: i64,
+    pub user_address: String,
+    pub option_id: i16,
+    pub amount: i64,
+    pub fee: i64,
+    pub payable_at_ms: i64,
+    pub status: String,
+    pub requested_at_ms: i64,
+    pub updated_at_ms: i64,
+    pub transaction_id: String,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]

@@ -87,8 +87,8 @@ pub use insurance::{
     NewInsuranceConfig, NewInsuranceCoverageRoute, NewInsuranceEventLog,
     NewInsuranceMarketExposure, NewInsurancePolicy, NewInsurancePolicyEvent, NewInsuranceRouteFill,
     NewInsuranceRouterConfig, NewInsuranceUserExposure, NewInsuranceVault,
-    NewInsuranceVaultTransaction, STATUS_ACTIVE, STATUS_CANCELLED, STATUS_CLAIMED, STATUS_EXPIRED,
-    UpdateInsurancePolicy, UpdateInsuranceVault, UpdateInsuranceVaultStatus,
+    NewInsuranceVaultTransaction, STATUS_ACTIVE, STATUS_CANCELLED, STATUS_CANCELLING,
+    STATUS_CLAIMED, STATUS_EXPIRED, UpdateInsurancePolicy, UpdateInsuranceVault, UpdateInsuranceVaultStatus,
 };
 pub use jury::{
     CASE_STATE_AWAITING_DRAW, CASE_STATE_CANCELLED, CASE_STATE_EVIDENCE, CASE_STATE_FAILED,
@@ -271,8 +271,9 @@ pub use spot::{
     DEFAULT_MAX_BETS_PER_RECORD, MAX_BETTING_OPTIONS, MIN_BETTING_OPTIONS, NewSpotBet,
     NewSpotBetWithdrawal, NewSpotClaim, NewSpotClaimVerdict, NewSpotConfig, NewSpotCreatorPayout,
     NewSpotEventLog, NewSpotMarket, NewSpotPayout, NewSpotPostAnalysis, NewSpotPostLink,
-    NewSpotRecord, NewSpotRefund, NewSpotResolution, OUTCOME_DRAW, OUTCOME_UNAPPLICABLE,
-    SPOT_LINK_KIND_PRIMARY, STATUS_DAO_REQUIRED, STATUS_OPEN, STATUS_REFUNDABLE, STATUS_RESOLVED,
+    NewSpotRecord, NewSpotRefund, NewSpotResolution, NewSpotWithdrawalRequest, OUTCOME_DRAW,
+    OUTCOME_UNAPPLICABLE, SPOT_LINK_KIND_PRIMARY, WITHDRAWAL_STATUS_COMPLETED,
+    WITHDRAWAL_STATUS_PENDING, WITHDRAWAL_STATUS_REVERTED, STATUS_DAO_REQUIRED, STATUS_OPEN, STATUS_REFUNDABLE, STATUS_RESOLVED,
     SpotBetRow, SpotBetWithdrawalRow, SpotCreatorPayoutRow, SpotPayoutRow, SpotRecordRow,
     SpotRefundRow, SpotResolutionRow,
 };

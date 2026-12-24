@@ -247,6 +247,16 @@ pub async fn process_review_job(state: Arc<AppState>, job: &SpotJob) -> anyhow::
         }
         other => other,
     };
+    let decision = match decision {
+        ReviewDecision::Accepted => {
+            let compiled = ResolverCompiler::compile(&canonical, &state.sources, &source_rows)?;
+            match crate::resolver::price::reject_touch_market(&compiled.resolver_definition).await? {
+                Some(reason) => ReviewDecision::Rejected(reason),
+                None => ReviewDecision::Accepted,
+            }
+        }
+        other => other,
+    };
 
     if let ReviewDecision::Rejected(reason) = &decision {
         state
@@ -362,13 +372,20 @@ pub async fn process_review_job(state: Arc<AppState>, job: &SpotJob) -> anyhow::
                 }),
             )
             .await?;
+            // Results that can become final early are watched from the start.
+            let first_check_at =
+                if crate::resolver::early::can_settle_early(&compiled.resolver_definition) {
+                    Utc::now()
+                } else {
+                    compiled.maturity_schedule.maturity_at
+                };
             crate::store::jobs::enqueue_job(
                 state.store.pool(),
                 "ResolveMarket",
                 Some(market_id),
                 Some(def_id),
                 50,
-                compiled.maturity_schedule.maturity_at,
+                first_check_at,
                 serde_json::json!({}),
             )
             .await?;

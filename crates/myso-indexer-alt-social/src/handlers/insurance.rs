@@ -108,6 +108,9 @@ pub fn handle_insurance_event(
         "RiskPricingConfigUpdatedEvent" => {
             process_risk_pricing_config_updated_event(data, &tx, event_id, timestamp_ms_i64)
         }
+        "CoverageCancelRequestedEvent" | "CoverageCancelRevertedEvent" => {
+            process_coverage_cancel_update_event(event_name, data, event_id)
+        }
         "CoverageCancelledEvent" => {
             process_coverage_cancelled_event(data, &tx, event_id, timestamp_ms_i64)
         }
@@ -552,6 +555,21 @@ fn process_coverage_purchased_event(
             data,
             event_id,
         )),
+    ])
+}
+
+/// Only the request carries `payable_at_ms`; a reversal puts the policy back to active.
+fn process_coverage_cancel_update_event(
+    event_name: &str,
+    data: &serde_json::Value,
+    event_id: &str,
+) -> Option<Vec<SocialEventRow>> {
+    Some(vec![
+        SocialEventRow::InsurancePolicyCancelUpdate {
+            policy_id: json_str(data.get("policy_id")?),
+            payable_at_ms: data.get("payable_at_ms").map(json_to_i64),
+        },
+        SocialEventRow::InsuranceEventLog(new_insurance_event_log(event_name, data, event_id)),
     ])
 }
 

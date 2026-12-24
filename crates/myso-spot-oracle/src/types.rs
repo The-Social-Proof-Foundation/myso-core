@@ -92,6 +92,9 @@ pub struct ResolverHints {
     pub expected: Option<String>,
     #[serde(default)]
     pub preferred_sources: Vec<String>,
+    /// Price claims only: `true` when touching the threshold once before the deadline is enough.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settles_on_touch: Option<bool>,
     /// How the review pipeline inferred the claim deadline (CADR audit trail).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deadline_provenance: Option<serde_json::Value>,

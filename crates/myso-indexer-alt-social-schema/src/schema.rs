@@ -358,6 +358,7 @@ diesel::table! {
         created_at -> Timestamp,
         updated_at -> Timestamp,
         transaction_id -> Text,
+        cancel_payable_at_ms -> Nullable<Int8>,
     }
 }
 
@@ -2438,6 +2439,24 @@ diesel::table! {
         organization_id -> Nullable<Text>,
         market_object_id -> Nullable<Text>,
         referrer_post_id -> Nullable<Text>,
+        bet_index -> Nullable<Int8>,
+    }
+}
+
+diesel::table! {
+    spot_withdrawal_requests (market_object_id, withdrawal_id) {
+        market_object_id -> Text,
+        withdrawal_id -> Int8,
+        bet_index -> Int8,
+        user_address -> Text,
+        option_id -> Int2,
+        amount -> Int8,
+        fee -> Int8,
+        payable_at_ms -> Int8,
+        status -> Text,
+        requested_at_ms -> Int8,
+        updated_at_ms -> Int8,
+        transaction_id -> Text,
     }
 }
 

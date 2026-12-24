@@ -77,7 +77,11 @@ Return JSON only with keys:
     owner, repo, tag_predicate,
     feed_url, match_predicate, match_fields (string array),
     url, json_path, comparison, expected,
-    preferred_sources (string array).
+    preferred_sources (string array),
+    settles_on_touch (boolean, price_threshold only): true when reaching the price once at any
+      time before the deadline is enough ("hits $100k by Friday"); false when only the price at
+      the deadline counts ("above $100k on Friday"). Also set comparison (gte for a rise to the
+      threshold, lte for a fall to it).
 Do NOT include approve/reject/resolution fields.
 If the claim is not objectively verifiable from public data, set claim_category to unsupported."#;
         let user = format!(
@@ -460,6 +464,11 @@ fn extract_price_claim(content: &str, registry: &EventRegistry) -> ExtractedClai
         time_class: classify_time_class(content),
         resolver_hints: ResolverHints {
             preferred_sources: vec!["coingecko".to_string()],
+            settles_on_touch: Some(
+                ["hit", "hits", "reach", "reaches", "touch", "touches"]
+                    .iter()
+                    .any(|w| contains_word(&lower, w)),
+            ),
             ..Default::default()
         },
     }

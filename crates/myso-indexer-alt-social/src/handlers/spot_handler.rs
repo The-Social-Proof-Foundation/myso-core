@@ -18,12 +18,13 @@ use myso_indexer_alt_framework::FieldCount;
 use myso_indexer_alt_social_schema::models::{
     NewSpotBet, NewSpotBetWithdrawal, NewSpotClaim, NewSpotClaimVerdict, NewSpotConfig,
     NewSpotCreatorPayout, NewSpotEventLog, NewSpotMarket, NewSpotPayout, NewSpotPostAnalysis,
-    NewSpotPostLink, NewSpotRecord, NewSpotRefund, NewSpotResolution,
+    NewSpotPostLink, NewSpotRecord, NewSpotRefund, NewSpotResolution, NewSpotWithdrawalRequest,
 };
 use myso_indexer_alt_social_schema::schema::{
     posts, spot_bet_withdrawals, spot_bets, spot_claim_verdicts, spot_claims, spot_config,
     spot_creator_earnings_daily, spot_creator_payouts, spot_events, spot_markets, spot_payouts,
     spot_post_analyses, spot_post_links, spot_records, spot_refunds, spot_resolutions,
+    spot_withdrawal_requests,
 };
 
 use super::SpotFinalizeProjection;
@@ -47,6 +48,13 @@ pub enum SpotRow {
     EventLog(NewSpotEventLog),
     Config(NewSpotConfig),
     BetWithdrawal(NewSpotBetWithdrawal),
+    WithdrawalRequest(NewSpotWithdrawalRequest),
+    WithdrawalRequestStatusUpdate {
+        market_object_id: String,
+        withdrawal_id: i64,
+        status: String,
+        updated_at_ms: i64,
+    },
     RecordUpsert(NewSpotRecord),
     RecordUpdate {
         post_id: String,
@@ -86,6 +94,10 @@ pub enum SpotRow {
         day: chrono::NaiveDate,
         amount: i64,
     },
+    MarketClosedEarly {
+        market_object_id: String,
+        resolution_at_ms: i64,
+    },
     MarketUpdate {
         market_object_id: String,
         status: i16,
@@ -108,6 +120,20 @@ impl SpotRow {
             crate::handlers::SocialEventRow::SpotBetWithdrawal(w) => {
                 Some(SpotRow::BetWithdrawal(w))
             }
+            crate::handlers::SocialEventRow::SpotWithdrawalRequest(r) => {
+                Some(SpotRow::WithdrawalRequest(r))
+            }
+            crate::handlers::SocialEventRow::SpotWithdrawalRequestStatusUpdate {
+                market_object_id,
+                withdrawal_id,
+                status,
+                updated_at_ms,
+            } => Some(SpotRow::WithdrawalRequestStatusUpdate {
+                market_object_id,
+                withdrawal_id,
+                status,
+                updated_at_ms,
+            }),
             crate::handlers::SocialEventRow::SpotRecordUpsert(record) => {
                 Some(SpotRow::RecordUpsert(record))
             }
@@ -186,6 +212,13 @@ impl SpotRow {
                 creator_address,
                 day,
                 amount,
+            }),
+            crate::handlers::SocialEventRow::SpotMarketClosedEarly {
+                market_object_id,
+                resolution_at_ms,
+            } => Some(SpotRow::MarketClosedEarly {
+                market_object_id,
+                resolution_at_ms,
             }),
             crate::handlers::SocialEventRow::SpotMarketUpdate {
                 market_object_id,
@@ -319,6 +352,33 @@ impl Handler for SpotHandler {
                 SpotRow::BetWithdrawal(w) => {
                     total += diesel::insert_into(spot_bet_withdrawals::table)
                         .values(w)
+                        .execute(conn)
+                        .await?;
+                }
+                SpotRow::WithdrawalRequest(r) => {
+                    total += diesel::insert_into(spot_withdrawal_requests::table)
+                        .values(r)
+                        .on_conflict((
+                            spot_withdrawal_requests::market_object_id,
+                            spot_withdrawal_requests::withdrawal_id,
+                        ))
+                        .do_nothing()
+                        .execute(conn)
+                        .await?;
+                }
+                SpotRow::WithdrawalRequestStatusUpdate {
+                    market_object_id,
+                    withdrawal_id,
+                    status,
+                    updated_at_ms,
+                } => {
+                    total += diesel::update(spot_withdrawal_requests::table)
+                        .filter(spot_withdrawal_requests::market_object_id.eq(market_object_id))
+                        .filter(spot_withdrawal_requests::withdrawal_id.eq(*withdrawal_id))
+                        .set((
+                            spot_withdrawal_requests::status.eq(status),
+                            spot_withdrawal_requests::updated_at_ms.eq(*updated_at_ms),
+                        ))
                         .execute(conn)
                         .await?;
                 }
@@ -615,6 +675,28 @@ impl Handler for SpotHandler {
                                     + excluded(spot_creator_earnings_daily::amount)),
                             spot_creator_earnings_daily::updated_at
                                 .eq(chrono::Utc::now().naive_utc()),
+                        ))
+                        .execute(conn)
+                        .await?;
+                }
+                SpotRow::MarketClosedEarly {
+                    market_object_id,
+                    resolution_at_ms,
+                } => {
+                    let now = chrono::Utc::now().naive_utc();
+                    total += diesel::update(spot_markets::table)
+                        .filter(spot_markets::market_object_id.eq(market_object_id))
+                        .set((
+                            spot_markets::resolution_at_ms.eq(Some(*resolution_at_ms)),
+                            spot_markets::updated_at.eq(now),
+                        ))
+                        .execute(conn)
+                        .await?;
+                    total += diesel::update(spot_records::table)
+                        .filter(spot_records::market_object_id.eq(market_object_id))
+                        .set((
+                            spot_records::resolution_at_ms.eq(Some(*resolution_at_ms)),
+                            spot_records::updated_at.eq(now),
                         ))
                         .execute(conn)
                         .await?;

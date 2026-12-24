@@ -38,6 +38,7 @@ async fn dispatch_job(state: Arc<AppState>, job: SpotJob) {
         "ReviewPost" => crate::review::worker::run_review_job_loop(state.clone(), job).await,
         "ResolveMarket" => resolve_market_job(state.clone(), job).await,
         "SubmitChainTx" => crate::blockchain::worker::process_chain_job(state.clone(), job).await,
+        crate::jobs::keeper::JOB_TYPE => keeper_job(state.clone(), job_id).await,
         other => {
             error!(job_type = other, "unknown job type");
             state
@@ -51,6 +52,18 @@ async fn dispatch_job(state: Arc<AppState>, job: SpotJob) {
     if let Err(err) = result {
         error!(job_id = %job_id, job_type, error = %err, "job failed");
     }
+}
+
+/// Never retried: the reconcile loop queues a fresh run every few minutes.
+async fn keeper_job(state: Arc<AppState>, job_id: uuid::Uuid) -> anyhow::Result<()> {
+    let result = crate::jobs::keeper::run(state.clone()).await;
+    let error = result.as_ref().err().map(|e| e.to_string());
+    let status = if error.is_none() { "completed" } else { "failed" };
+    state
+        .store
+        .complete_job(job_id, status, error.as_deref())
+        .await?;
+    result
 }
 
 async fn resolve_market_job(state: Arc<AppState>, job: SpotJob) -> anyhow::Result<()> {

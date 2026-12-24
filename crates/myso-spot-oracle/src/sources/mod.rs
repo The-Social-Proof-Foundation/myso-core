@@ -6,6 +6,7 @@
 //! maturity. Sources are fetched directly by SPoT at resolution time.
 
 pub mod adapters;
+pub mod candles;
 pub mod direct_fetch;
 pub mod http_fetch;
 pub mod rate_limit;

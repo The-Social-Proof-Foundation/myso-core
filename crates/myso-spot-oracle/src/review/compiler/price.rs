@@ -22,6 +22,7 @@ pub fn compile(
         .threshold
         .clone()
         .ok_or_else(|| anyhow::anyhow!("price claim missing threshold"))?;
+    let touch = f.resolver_hints.settles_on_touch.unwrap_or(false);
     let asset = f.subject.clone();
     let quote = if f.object.is_empty() {
         "usd".to_string()
@@ -39,18 +40,25 @@ pub fn compile(
             threshold: threshold.clone(),
             source_id: String::new(),
             json_path: price_json_path(&asset, &quote, ""),
+            touch,
         },
         source_ids: vec![],
         betting_options: betting_options.clone(),
         maturity_schedule: maturity_schedule.clone(),
     };
 
+    // Coinbase settles the assets we have candle history for, so name it as the source.
+    let fallback: &[&str] = if crate::resolver::price::has_history(&preview) {
+        &["coinbase", "coingecko", "http_official", "chainlink"]
+    } else {
+        &["coingecko", "coinbase", "http_official", "chainlink"]
+    };
     let source_id = super::source_select::select_source(
         registry,
         source_rows,
         &preview,
         &f.resolver_hints.preferred_sources,
-        &["coingecko", "coinbase", "http_official", "chainlink"],
+        fallback,
     )?;
     let json_path = price_json_path(&asset, &quote, &source_id);
 
@@ -61,6 +69,7 @@ pub fn compile(
         threshold,
         source_id: source_id.clone(),
         json_path,
+        touch,
     };
 
     Ok(build_definition(

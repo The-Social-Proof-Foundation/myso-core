@@ -22,7 +22,7 @@ use myso_indexer_alt_social_schema::models::{
     NewInsuranceConfig, NewInsuranceCoverageRoute, NewInsuranceEventLog,
     NewInsuranceMarketExposure, NewInsurancePolicy, NewInsurancePolicyEvent, NewInsuranceRouteFill,
     NewInsuranceRouterConfig, NewInsuranceUserExposure, NewInsuranceVault,
-    NewInsuranceVaultTransaction, UpdateInsuranceVaultStatus,
+    NewInsuranceVaultTransaction, UpdateInsuranceVaultStatus, STATUS_ACTIVE, STATUS_CANCELLING,
 };
 use myso_indexer_alt_social_schema::schema::{
     insurance_config, insurance_coverage_routes, insurance_events, insurance_market_exposures,
@@ -55,6 +55,10 @@ pub enum InsuranceRow {
     PolicyStatusUpdate {
         policy_id: String,
         status: i16,
+    },
+    PolicyCancelUpdate {
+        policy_id: String,
+        payable_at_ms: Option<i64>,
     },
     PolicyEventFromPolicy {
         policy_id: String,
@@ -116,6 +120,13 @@ impl InsuranceRow {
             crate::handlers::SocialEventRow::InsurancePolicyStatusUpdate { policy_id, status } => {
                 Some(InsuranceRow::PolicyStatusUpdate { policy_id, status })
             }
+            crate::handlers::SocialEventRow::InsurancePolicyCancelUpdate {
+                policy_id,
+                payable_at_ms,
+            } => Some(InsuranceRow::PolicyCancelUpdate {
+                policy_id,
+                payable_at_ms,
+            }),
             crate::handlers::SocialEventRow::InsurancePolicyEventFromPolicy {
                 policy_id,
                 event_type,
@@ -498,6 +509,25 @@ impl Handler for InsuranceHandler {
                         .set((
                             insurance_policies::status.eq(*status),
                             insurance_policies::updated_at.eq(now),
+                        ))
+                        .execute(conn)
+                        .await?;
+                }
+                InsuranceRow::PolicyCancelUpdate {
+                    policy_id,
+                    payable_at_ms,
+                } => {
+                    let status = if payable_at_ms.is_some() {
+                        STATUS_CANCELLING
+                    } else {
+                        STATUS_ACTIVE
+                    };
+                    total += diesel::update(insurance_policies::table)
+                        .filter(insurance_policies::policy_id.eq(policy_id))
+                        .set((
+                            insurance_policies::status.eq(status),
+                            insurance_policies::cancel_payable_at_ms.eq(*payable_at_ms),
+                            insurance_policies::updated_at.eq(chrono::Utc::now().naive_utc()),
                         ))
                         .execute(conn)
                         .await?;

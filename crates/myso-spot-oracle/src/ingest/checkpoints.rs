@@ -118,6 +118,24 @@ async fn run_stream_once(state: Arc<AppState>, streaming_url: &str) -> anyhow::R
     Ok(())
 }
 
+/// `CoveragePurchasedEvent` starts with the policy, vault and market ids, 32 bytes each.
+async fn record_policy(state: &AppState, contents: &[u8]) -> anyhow::Result<()> {
+    let ids = contents
+        .get(..96)
+        .and_then(|b| bcs::from_bytes::<(ObjectID, ObjectID, ObjectID)>(b).ok());
+    let Some((policy, vault, market)) = ids else {
+        warn!("CoveragePurchasedEvent parse failed");
+        return Ok(());
+    };
+    crate::jobs::keeper::record_policy(
+        state.store.pool(),
+        &policy.to_canonical_string(true),
+        &vault.to_canonical_string(true),
+        &market.to_canonical_string(true),
+    )
+    .await
+}
+
 async fn process_checkpoint(state: &AppState, checkpoint: &Checkpoint) -> anyhow::Result<usize> {
     let mut enqueued = 0usize;
     let social_package =
@@ -129,6 +147,12 @@ async fn process_checkpoint(state: &AppState, checkpoint: &Checkpoint) -> anyhow
         };
         for ev in &events.data {
             if ev.package_id != social_package {
+                continue;
+            }
+            if ev.type_.module.as_str() == "insurance"
+                && ev.type_.name.as_str() == "CoveragePurchasedEvent"
+            {
+                record_policy(state, &ev.contents).await?;
                 continue;
             }
             if ev.type_.module.as_str() != "post" {

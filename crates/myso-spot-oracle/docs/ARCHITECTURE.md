@@ -58,10 +58,14 @@ Category-aware deadline horizons (configurable via env):
 
 `deadline_provenance` is stored in `resolver_hints` on the canonical claim for audit.
 
-On market creation the oracle stores immutable `SpotMarket.resolution_at_ms`
+On market creation the oracle stores `SpotMarket.resolution_at_ms` (it can only move earlier)
 on-chain and schedules:
 
 - **ResolveMarket** — poll from `maturity_at`, submit `oracle_resolve` only at or after `resolution_at_ms`
+- **Early close** — price-touch ("hits $X by") and release claims are polled every 5 minutes from
+  creation. Once "Yes" is final, the oracle submits `oracle_close_market_early` with the time the
+  result became known, then `oracle_resolve`. Bets and coverage from that time on are void.
+  Price-at-deadline, event-feed and custom HTTP claims always wait for the deadline.
 - **refund_unresolved** — eligible at `resolution_at_ms + max_resolution_buffer_ms`
 
 Creator payout windows remain anchored to actual `resolution_timestamp_ms` after settlement.

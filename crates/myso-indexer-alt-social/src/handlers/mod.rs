@@ -87,6 +87,7 @@ use myso_indexer_alt_social_schema::models::{
     NewSocialGraphRelationship, NewSocialProofTokensEvent, NewSpotBet, NewSpotBetWithdrawal,
     NewSpotClaim, NewSpotClaimVerdict, NewSpotConfig, NewSpotCreatorPayout, NewSpotEventLog,
     NewSpotMarket, NewSpotPayout, NewSpotPostLink, NewSpotRecord, NewSpotRefund, NewSpotResolution,
+    NewSpotWithdrawalRequest,
     NewSptConfigEvent, NewSptHolding, NewSptPool, NewSptPriceHistory, NewSptReservation,
     NewSptReservationPool, NewSptSwap, NewSptTransaction, NewSptTransfer, NewSubAgentEvent,
     NewSubscriptionAccessLog, NewSubscriptionConfig, NewSubscriptionEvent, NewTip,
@@ -720,6 +721,11 @@ pub enum SocialEventRow {
         policy_id: String,
         status: i16,
     },
+    /// `Some` while a cancel is held; `None` when it was reversed and the policy is active again.
+    InsurancePolicyCancelUpdate {
+        policy_id: String,
+        payable_at_ms: Option<i64>,
+    },
     InsurancePolicyEventFromPolicy {
         policy_id: String,
         event_type: String,
@@ -786,6 +792,13 @@ pub enum SocialEventRow {
     SpotEventLog(NewSpotEventLog),
     SpotConfig(NewSpotConfig),
     SpotBetWithdrawal(NewSpotBetWithdrawal),
+    SpotWithdrawalRequest(NewSpotWithdrawalRequest),
+    SpotWithdrawalRequestStatusUpdate {
+        market_object_id: String,
+        withdrawal_id: i64,
+        status: String,
+        updated_at_ms: i64,
+    },
     SpotRecordUpsert(NewSpotRecord),
     SpotRecordUpdate {
         post_id: String,
@@ -826,6 +839,11 @@ pub enum SocialEventRow {
         creator_address: String,
         day: chrono::NaiveDate,
         amount: i64,
+    },
+    /// `oracle_close_market_early` moved the market's cutoff back.
+    SpotMarketClosedEarly {
+        market_object_id: String,
+        resolution_at_ms: i64,
     },
     SpotMarketUpdate {
         market_object_id: String,

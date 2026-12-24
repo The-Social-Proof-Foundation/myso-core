@@ -125,6 +125,7 @@ mod tests {
                 threshold: "1".to_string(),
                 source_id: String::new(),
                 json_path: "bitcoin.usd".to_string(),
+                touch: false,
             },
             source_ids: vec![],
             betting_options: vec!["Yes".into(), "No".into()],

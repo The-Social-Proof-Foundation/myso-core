@@ -24,6 +24,10 @@ pub struct OracleMetrics {
     pub observation_ingest_total: IntCounterVec,
     pub dedup_linked_total: IntCounter,
     pub dedup_created_total: IntCounter,
+    /// Seconds between a result becoming public and the market closing, for the last early close.
+    pub early_close_delay_seconds: IntGauge,
+    pub payout_delay_seconds: IntGauge,
+    pub overdue_markets: IntGauge,
 }
 
 impl OracleMetrics {
@@ -199,6 +203,26 @@ impl OracleMetrics {
             .register(Box::new(dedup_created_total.clone()))
             .expect("register dedup_created_total");
 
+        let gauge = |name: &str, help: &str| {
+            let gauge = IntGauge::new(name, help).expect("gauge metric");
+            registry
+                .register(Box::new(gauge.clone()))
+                .expect("register gauge");
+            gauge
+        };
+        let early_close_delay_seconds = gauge(
+            "early_close_delay_seconds",
+            "Seconds from the result being public to the last early close",
+        );
+        let payout_delay_seconds = gauge(
+            "payout_delay_seconds",
+            "On-chain hold before exits are paid",
+        );
+        let overdue_markets = gauge(
+            "overdue_markets",
+            "Markets unresolved an hour after their deadline",
+        );
+
         let uptime =
             myso_indexer_alt_metrics::uptime(env!("CARGO_PKG_VERSION")).expect("uptime metric");
         registry.register(uptime).expect("register uptime");
@@ -222,6 +246,9 @@ impl OracleMetrics {
             observation_ingest_total,
             dedup_linked_total,
             dedup_created_total,
+            early_close_delay_seconds,
+            payout_delay_seconds,
+            overdue_markets,
         }
     }
 }

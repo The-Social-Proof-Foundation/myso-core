@@ -802,7 +802,7 @@ fn is_on_chain_exists_error(err: &anyhow::Error) -> bool {
         || msg.contains("abort code: 25")
 }
 
-fn ensure_tx_succeeded(response: &MySoTransactionBlockResponse, label: &str) -> anyhow::Result<()> {
+pub(crate) fn ensure_tx_succeeded(response: &MySoTransactionBlockResponse, label: &str) -> anyhow::Result<()> {
     match response.status_ok() {
         Some(true) => Ok(()),
         Some(false) => {

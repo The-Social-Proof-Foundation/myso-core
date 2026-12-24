@@ -4,23 +4,28 @@
 use std::sync::Arc;
 
 use anyhow::Context;
-use myso_json_rpc_types::{MySoObjectDataOptions, MySoTransactionBlockResponseOptions};
-use myso_sdk::MySoClientBuilder;
-use myso_types::base_types::{MySoAddress, ObjectID};
-use myso_types::crypto::MySoKeyPair;
-use myso_types::programmable_transaction_builder::ProgrammableTransactionBuilder;
-use myso_types::transaction::{
-    Command, ObjectArg, ProgrammableMoveCall, SharedObjectMutability, Transaction, TransactionData,
-};
-use myso_types::transaction_driver_types::ExecuteTransactionRequestType;
 use tracing::info;
 
 use crate::api::AppState;
-use crate::blockchain::{chain_configured, parse_object_id, shared_object_arg, CLOCK_OBJECT_ID};
+use crate::blockchain::tx::{Arg, ChainClient, SPOT_MODULE};
+use crate::blockchain::{chain_configured, market_ops};
 use crate::claim::lifecycle::{default_context_for, LifecycleEvent};
-use crate::config::SOCIAL_PACKAGE_ID;
+use crate::config::OracleArgs;
 use crate::resolver::engine::{is_high_confidence, on_chain_status_for_resolve};
 use crate::store::jobs::SpotJob;
+use crate::types::{MarketStatus, OnChainSpotStatus};
+
+pub const TX_KIND: &str = "oracle_resolve";
+
+struct Resolution {
+    claim_object_id: String,
+    market_object_id: String,
+    post_id: String,
+    outcome_option_id: u8,
+    confidence_bps: u64,
+    reasoning: String,
+    evidence_urls: Vec<String>,
+}
 
 pub async fn submit_oracle_resolve(state: Arc<AppState>, job: &SpotJob) -> anyhow::Result<()> {
     let market_id = job.market_id.context("oracle_resolve missing market_id")?;
@@ -28,7 +33,7 @@ pub async fn submit_oracle_resolve(state: Arc<AppState>, job: &SpotJob) -> anyho
         .payload
         .get("outcome_label")
         .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
+        .context("missing outcome_label")?;
     let confidence_bps = job
         .payload
         .get("confidence_bps")
@@ -46,17 +51,31 @@ pub async fn submit_oracle_resolve(state: Arc<AppState>, job: &SpotJob) -> anyho
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
 
+    // Set once `oracle_close_market_early` has moved the on-chain deadline back.
+    let closed_early = job
+        .payload
+        .get("closed_early")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
     let market = state
         .store
         .get_market(market_id)
         .await?
         .context("market not found")?;
+    // Retries and re-queued checks can arrive after the market has already settled.
+    if !matches!(
+        MarketStatus::parse(&market.status),
+        Some(MarketStatus::Waiting | MarketStatus::Resolving)
+    ) {
+        return Ok(());
+    }
     let options: Vec<String> = serde_json::from_value(market.betting_options.clone())?;
-    let outcome_label = outcome_label.context("missing outcome_label")?;
     let outcome_option_id = options
         .iter()
-        .position(|o| o == &outcome_label)
-        .unwrap_or(0) as u8;
+        .position(|o| o == outcome_label)
+        .with_context(|| format!("outcome '{outcome_label}' is not one of the market's options"))?
+        as u8;
 
     if evidence_urls.is_empty() {
         anyhow::bail!("oracle_resolve requires at least one evidence URL");
@@ -66,7 +85,7 @@ pub async fn submit_oracle_resolve(state: Arc<AppState>, job: &SpotJob) -> anyho
 
     if let Some(def_id) = market.resolver_definition_id {
         if let Some(def) = state.store.get_resolver_definition(def_id).await? {
-            if chrono::Utc::now() < def.maturity_schedule.deadline {
+            if !closed_early && chrono::Utc::now() < def.maturity_schedule.deadline {
                 state
                     .store
                     .requeue_job(
@@ -93,42 +112,34 @@ pub async fn submit_oracle_resolve(state: Arc<AppState>, job: &SpotJob) -> anyho
         return Ok(());
     }
 
-    let spot_market_object_id = market
-        .spot_market_object_id
-        .as_deref()
-        .context("market missing spot_market_object_id for on-chain resolve")?;
-    let claim_object_id = resolve_claim_object_id(&state, &market.post_id).await?;
-    let platform_id = state
-        .args
-        .platform_object_id
-        .as_deref()
-        .context("SPOT_ORACLE_PLATFORM_OBJECT_ID required for oracle_resolve")?;
-    let treasury_id = state
-        .args
-        .ecosystem_treasury_object_id
-        .as_deref()
-        .context("SPOT_ORACLE_ECOSYSTEM_TREASURY_OBJECT_ID required for oracle_resolve")?;
+    let resolution = Resolution {
+        claim_object_id: resolve_claim_object_id(&state, &market.post_id).await?,
+        market_object_id: market
+            .spot_market_object_id
+            .clone()
+            .context("market missing spot_market_object_id for on-chain resolve")?,
+        post_id: market.post_id.clone(),
+        outcome_option_id,
+        confidence_bps,
+        reasoning,
+        evidence_urls,
+    };
+
+    let client = ChainClient::connect(&state.args).await?;
+    if market_ops::market_status(&client, &resolution.market_object_id).await?
+        != OnChainSpotStatus::Open as u8
+    {
+        // An earlier attempt landed; the clean-up job brings our copy up to date.
+        return Ok(());
+    }
 
     let nonce = format!("resolve-{market_id}-{outcome_option_id}");
     let tx_id = state
         .store
-        .insert_transaction(Some(market_id), "oracle_resolve", &nonce)
+        .insert_transaction(Some(market_id), TX_KIND, &nonce)
         .await?;
 
-    match build_and_submit_resolve(
-        &state.args,
-        &claim_object_id,
-        spot_market_object_id,
-        &market.post_id,
-        platform_id,
-        treasury_id,
-        outcome_option_id,
-        confidence_bps,
-        &reasoning,
-        &evidence_urls,
-    )
-    .await
-    {
+    match resolve(&client, &state.args, &resolution).await {
         Ok(digest) => {
             state
                 .store
@@ -137,7 +148,7 @@ pub async fn submit_oracle_resolve(state: Arc<AppState>, job: &SpotJob) -> anyho
             state
                 .metrics
                 .chain_tx_total
-                .with_label_values(&["oracle_resolve", "confirmed"])
+                .with_label_values(&[TX_KIND, "confirmed"])
                 .inc();
             let event = LifecycleEvent::ResolveTxConfirmed { high_confidence };
             let mut ctx = default_context_for(&event);
@@ -165,7 +176,7 @@ pub async fn submit_oracle_resolve(state: Arc<AppState>, job: &SpotJob) -> anyho
             state
                 .metrics
                 .chain_tx_total
-                .with_label_values(&["oracle_resolve", "failed"])
+                .with_label_values(&[TX_KIND, "failed"])
                 .inc();
             Err(err)
         }
@@ -188,118 +199,52 @@ async fn resolve_claim_object_id(state: &AppState, post_id: &str) -> anyhow::Res
         .context("missing on-chain claim object id for post")
 }
 
-async fn build_and_submit_resolve(
-    args: &crate::config::OracleArgs,
-    claim_object_id: &str,
-    spot_market_id: &str,
-    post_id: &str,
-    platform_id: &str,
-    treasury_id: &str,
-    outcome_option_id: u8,
-    confidence_bps: u64,
-    reasoning: &str,
-    evidence_urls: &[String],
+async fn resolve(
+    client: &ChainClient,
+    args: &OracleArgs,
+    resolution: &Resolution,
 ) -> anyhow::Result<String> {
-    let key_hex = args
-        .private_key_hex
-        .as_ref()
-        .context("missing private key")?;
-    let key_bytes = hex::decode(key_hex.trim())?;
-    let key_pair =
-        MySoKeyPair::from_bytes(&key_bytes).map_err(|e| anyhow::anyhow!("invalid key: {:?}", e))?;
-    let sender = MySoAddress::from(&key_pair.public());
+    let admin_cap = args
+        .admin_cap_object_id
+        .as_deref()
+        .context("missing admin cap id")?;
+    let spot_config = args
+        .spot_config_object_id
+        .as_deref()
+        .context("missing spot config id")?;
+    let registry = args
+        .spot_registry_object_id
+        .as_deref()
+        .context("missing spot registry id")?;
+    let platform = args
+        .platform_object_id
+        .as_deref()
+        .context("SPOT_ORACLE_PLATFORM_OBJECT_ID required for oracle_resolve")?;
+    let treasury = args
+        .ecosystem_treasury_object_id
+        .as_deref()
+        .context("SPOT_ORACLE_ECOSYSTEM_TREASURY_OBJECT_ID required for oracle_resolve")?;
 
-    let client = MySoClientBuilder::default()
-        .build(args.myso_rpc.clone())
-        .await?;
-
-    let gas_coins = client
-        .coin_read_api()
-        .get_coins(sender, None, None, None)
-        .await?;
-    let gas_obj = gas_coins.data.first().context("sender has no gas coins")?;
-
-    let package = ObjectID::from_hex_literal(SOCIAL_PACKAGE_ID)?;
-    let admin_cap = parse_object_id(args.admin_cap_object_id.as_ref().unwrap())?;
-    let spot_config = parse_object_id(args.spot_config_object_id.as_ref().unwrap())?;
-    let registry_id = parse_object_id(args.spot_registry_object_id.as_ref().unwrap())?;
-    let claim_obj = parse_object_id(claim_object_id)?;
-    let market_obj = parse_object_id(spot_market_id)?;
-    let post_obj = parse_object_id(post_id)?;
-    let platform = parse_object_id(platform_id)?;
-    let treasury = parse_object_id(treasury_id)?;
-    let clock = ObjectID::from_hex_literal(CLOCK_OBJECT_ID)?;
-
-    let admin_obj = client
-        .read_api()
-        .get_object_with_options(admin_cap, MySoObjectDataOptions::default())
-        .await?
-        .into_object()?;
-    let admin_arg = ObjectArg::ImmOrOwnedObject(admin_obj.object_ref());
-
-    let config_arg =
-        shared_object_arg(&client, spot_config, SharedObjectMutability::Immutable).await?;
-    let registry_arg =
-        shared_object_arg(&client, registry_id, SharedObjectMutability::Mutable).await?;
-    let claim_arg =
-        shared_object_arg(&client, claim_obj, SharedObjectMutability::Immutable).await?;
-    let market_arg =
-        shared_object_arg(&client, market_obj, SharedObjectMutability::Mutable).await?;
-    let post_arg = shared_object_arg(&client, post_obj, SharedObjectMutability::Immutable).await?;
-    let platform_arg =
-        shared_object_arg(&client, platform, SharedObjectMutability::Mutable).await?;
-    let treasury_arg =
-        shared_object_arg(&client, treasury, SharedObjectMutability::Immutable).await?;
-    let clock_arg = shared_object_arg(&client, clock, SharedObjectMutability::Immutable).await?;
-
-    let mut ptb = ProgrammableTransactionBuilder::new();
-    let admin_input = ptb.obj(admin_arg)?;
-    let config_input = ptb.obj(config_arg)?;
-    let registry_input = ptb.obj(registry_arg)?;
-    let claim_input = ptb.obj(claim_arg)?;
-    let market_input = ptb.obj(market_arg)?;
-    let post_input = ptb.obj(post_arg)?;
-    let platform_input = ptb.obj(platform_arg)?;
-    let treasury_input = ptb.obj(treasury_arg)?;
-    let outcome_input = ptb.pure(outcome_option_id)?;
-    let confidence_input = ptb.pure(confidence_bps)?;
-    let reasoning_input = ptb.pure(reasoning.to_string())?;
-    let evidence_input = ptb.pure(evidence_urls.to_vec())?;
-    let clock_input = ptb.obj(clock_arg)?;
-    ptb.command(Command::MoveCall(Box::new(ProgrammableMoveCall {
-        package,
-        module: "social_proof_of_truth".to_string(),
-        function: "oracle_resolve".to_string(),
-        type_arguments: vec![],
-        arguments: vec![
-            admin_input,
-            config_input,
-            registry_input,
-            claim_input,
-            market_input,
-            post_input,
-            platform_input,
-            treasury_input,
-            outcome_input,
-            confidence_input,
-            reasoning_input,
-            evidence_input,
-            clock_input,
-        ],
-    })));
-
-    let pt = ptb.finish();
-    let rgp = client.read_api().get_reference_gas_price().await?;
-    let tx_data =
-        TransactionData::new_programmable(sender, vec![gas_obj.object_ref()], pt, 50_000_000, rgp);
-    let signed = Transaction::from_data_and_signer(tx_data, vec![&key_pair]);
-    let response = client
-        .quorum_driver_api()
-        .execute_transaction_block(
-            signed,
-            MySoTransactionBlockResponseOptions::new(),
-            Some(ExecuteTransactionRequestType::WaitForLocalExecution),
+    market_ops::clear_all_late_entries(client, &resolution.market_object_id).await?;
+    client
+        .submit(
+            SPOT_MODULE,
+            TX_KIND,
+            vec![
+                Arg::owned(admin_cap)?,
+                Arg::shared(spot_config)?,
+                Arg::shared_mut(registry)?,
+                Arg::shared(&resolution.claim_object_id)?,
+                Arg::shared_mut(&resolution.market_object_id)?,
+                Arg::shared(&resolution.post_id)?,
+                Arg::shared_mut(platform)?,
+                Arg::shared(treasury)?,
+                Arg::pure(&resolution.outcome_option_id)?,
+                Arg::pure(&resolution.confidence_bps)?,
+                Arg::pure(&resolution.reasoning)?,
+                Arg::pure(&resolution.evidence_urls)?,
+                Arg::clock()?,
+            ],
         )
-        .await?;
-    Ok(response.digest.to_string())
+        .await
 }

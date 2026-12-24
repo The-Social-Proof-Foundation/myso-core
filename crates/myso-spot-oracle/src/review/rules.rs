@@ -31,6 +31,10 @@ pub enum RejectReason {
     MissingRepo,
     MissingUrl,
     MissingJsonPath,
+    /// "Hits $X" claims need candle history, which we don't have for this asset.
+    NoPriceHistory,
+    /// The price is already past the target, so there is nothing left to predict.
+    TargetAlreadyMet,
 }
 
 impl RejectReason {
@@ -50,6 +54,8 @@ impl RejectReason {
             Self::MissingRepo => "missing_repo",
             Self::MissingUrl => "missing_url",
             Self::MissingJsonPath => "missing_json_path",
+            Self::NoPriceHistory => "no_price_history",
+            Self::TargetAlreadyMet => "target_already_met",
         }
     }
 }
@@ -237,6 +243,7 @@ fn preview_definition(canonical: &CanonicalClaim) -> Option<ResolverDefinition> 
             threshold: f.threshold.clone().unwrap_or_default(),
             source_id: "preview".to_string(),
             json_path: "preview".to_string(),
+            touch: false,
         },
         ClaimCategory::ReleasePublished => ResolverSpec::ReleasePublished {
             owner: f.resolver_hints.owner.clone().unwrap_or_default(),

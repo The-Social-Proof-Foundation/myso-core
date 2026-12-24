@@ -5,17 +5,23 @@
 
 use std::sync::Arc;
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use tracing::info;
 
 use crate::api::AppState;
 use crate::claim::lifecycle::{default_context_for, LifecycleEvent};
 use crate::evidence::EvidenceBundle;
+use crate::resolver::{early, price};
 use crate::resolver::{ResolutionDraft, ResolverDefinition, ResolverKind, ResolverSpec};
+use crate::sources::candles::HttpCandleSource;
 use crate::sources::SourceEvidence;
 use crate::store::jobs::SpotJob;
+use crate::store::markets::MarketRow;
 use crate::types::ComparisonOp;
 use crate::types::{MarketStatus, OnChainSpotStatus};
+
+/// When the market opened and its deadline.
+pub(crate) type Window = (DateTime<Utc>, DateTime<Utc>);
 
 pub async fn resolve_market(state: Arc<AppState>, job: &SpotJob) -> anyhow::Result<()> {
     let market_id = job
@@ -48,10 +54,32 @@ pub async fn resolve_market(state: Arc<AppState>, job: &SpotJob) -> anyhow::Resu
             return Ok(());
         }
         Some(MarketStatus::Waiting | MarketStatus::Resolving) => {}
+        // Not on chain yet: early polling starts right after review, before the create tx lands.
+        Some(MarketStatus::PendingCreate) if Utc::now() < def.maturity_schedule.deadline => {
+            return state
+                .store
+                .reschedule_poll(job.id, Utc::now() + early::POLL_INTERVAL, &job.payload)
+                .await;
+        }
         _ => return Ok(()),
     }
 
     let now = Utc::now();
+    if let Some(payload) = early::EarlyPollState::from_job(job).close_payload {
+        // The early close was queued but the market never resolved. Closing is safe to repeat.
+        return early::enqueue_close(&state, job, payload).await;
+    }
+    if now < def.maturity_schedule.deadline && early::can_settle_early(&def) {
+        return early::poll_early(state.clone(), job, &def, &market).await;
+    }
+    // Prices settle from history, which is only complete shortly after the deadline.
+    let settle_from = def.maturity_schedule.deadline + price::SETTLE_DELAY;
+    if now < settle_from && (early::is_touch(&def) || price::has_history(&def)) {
+        return state
+            .store
+            .reschedule_poll(job.id, settle_from, &job.payload)
+            .await;
+    }
     if now < def.maturity_schedule.maturity_at {
         state
             .store
@@ -60,7 +88,9 @@ pub async fn resolve_market(state: Arc<AppState>, job: &SpotJob) -> anyhow::Resu
         return Ok(());
     }
 
-    if now > def.maturity_schedule.deadline {
+    let refund_at = def.maturity_schedule.deadline
+        + chrono::Duration::milliseconds(market.max_resolution_window_ms);
+    if now > refund_at {
         enqueue_refund(state.clone(), market_id, def_id).await?;
         return Ok(());
     }
@@ -72,34 +102,36 @@ pub async fn resolve_market(state: Arc<AppState>, job: &SpotJob) -> anyhow::Resu
         .apply_market_transition(market_id, &LifecycleEvent::ResolveAttemptStarted, &ctx)
         .await?;
 
-    let adapters = state.sources.supports(&def);
-    if adapters.is_empty() {
-        anyhow::bail!("no adapter supports resolver definition");
-    }
-
-    let mut evidence_list: Vec<SourceEvidence> = Vec::new();
-    for adapter in &adapters {
-        match adapter.resolve(&def).await {
-            Ok(ev) => evidence_list.push(ev),
-            Err(err) => tracing::warn!(adapter = adapter.id(), error = %err, "resolve failed"),
+    let (draft, evidence_list, known_at) = match evaluate_final(&state, &def, &market).await {
+        Ok(result) => result,
+        Err(err) => {
+            state.metrics.source_fetch_errors.inc();
+            tracing::warn!(market_id = %market_id, error = %err, "resolve check failed; will retry");
+            return state
+                .store
+                .reschedule_poll(job.id, now + chrono::Duration::minutes(5), &job.payload)
+                .await;
         }
-    }
-    if evidence_list.is_empty() {
-        state
-            .store
-            .requeue_job(
-                job.id,
-                now + chrono::Duration::minutes(5),
-                "all adapters failed",
+    };
+    if let Some(known_at) = known_at {
+        // Final before the deadline, but found late: close as of that moment so later bets are void.
+        if early::is_final_yes(&def, &draft, state.args.confidence_threshold_bps) {
+            return early::queue_close(
+                &state,
+                job,
+                &def,
+                &market,
+                &draft,
+                &evidence_list,
+                known_at,
             )
-            .await?;
-        anyhow::bail!("all adapters failed to resolve");
+            .await;
+        }
     }
 
     let bundle = EvidenceBundle::build(market_id, job.id, &evidence_list);
     state.store.insert_evidence_bundle(&bundle).await?;
 
-    let draft = evaluate_definition(&def, &evidence_list)?;
     state
         .store
         .upsert_resolver_state(
@@ -110,14 +142,13 @@ pub async fn resolve_market(state: Arc<AppState>, job: &SpotJob) -> anyhow::Resu
         .await?;
 
     if draft.outcome_label.is_none() {
-        let next_run = if now + chrono::Duration::minutes(15) < def.maturity_schedule.deadline {
-            now + chrono::Duration::minutes(15)
-        } else {
-            def.maturity_schedule.deadline
-        };
+        let mut next_run = now + chrono::Duration::minutes(15);
+        if now < def.maturity_schedule.deadline {
+            next_run = next_run.min(def.maturity_schedule.deadline);
+        }
         state
             .store
-            .requeue_job(job.id, next_run, "outcome not yet determined")
+            .reschedule_poll(job.id, next_run, &job.payload)
             .await?;
         return Ok(());
     }
@@ -184,13 +215,37 @@ async fn enqueue_refund(
     Ok(())
 }
 
+/// Result over the whole life of the market, and when it became final if that was before the
+/// deadline.
+async fn evaluate_final(
+    state: &AppState,
+    def: &ResolverDefinition,
+    market: &MarketRow,
+) -> anyhow::Result<(ResolutionDraft, Vec<SourceEvidence>, Option<DateTime<Utc>>)> {
+    let window = (market.created_at, def.maturity_schedule.deadline);
+    let prices = HttpCandleSource::new();
+    if early::is_touch(def) {
+        let (from, to) = price::market_window(window.0, window.1);
+        let found = price::check_touch(&prices, def, from, to, true).await?;
+        return Ok((found.draft, found.evidence, found.known_at));
+    }
+    if price::has_history(def) {
+        let found = price::check_close(&prices, def).await?;
+        return Ok((found.draft, found.evidence, None));
+    }
+    let (draft, evidence) = fetch_and_evaluate(&state.sources, def, Some(window)).await?;
+    let known_at = early::release_known_at(def, &evidence, window);
+    Ok((draft, evidence, known_at))
+}
+
 pub(crate) fn evaluate_definition(
     def: &ResolverDefinition,
     evidence: &[SourceEvidence],
+    window: Option<Window>,
 ) -> anyhow::Result<ResolutionDraft> {
     match def.resolver_kind {
         ResolverKind::PriceThreshold => evaluate_price_threshold(def, evidence),
-        ResolverKind::ReleasePublished => evaluate_release(def, evidence),
+        ResolverKind::ReleasePublished => evaluate_release(def, evidence, window),
         ResolverKind::EventOccurrence => evaluate_event(def, evidence),
         ResolverKind::CustomHttp => evaluate_custom_http(def, evidence),
     }
@@ -201,6 +256,7 @@ pub(crate) fn evaluate_definition(
 pub(crate) async fn fetch_and_evaluate(
     sources: &crate::sources::ResolverRegistry,
     def: &ResolverDefinition,
+    window: Option<Window>,
 ) -> anyhow::Result<(ResolutionDraft, Vec<SourceEvidence>)> {
     let adapters = sources.supports(def);
     if adapters.is_empty() {
@@ -218,7 +274,7 @@ pub(crate) async fn fetch_and_evaluate(
     if evidence_list.is_empty() {
         anyhow::bail!("all adapters failed to resolve");
     }
-    let draft = evaluate_definition(def, &evidence_list)?;
+    let draft = evaluate_definition(def, &evidence_list, window)?;
     Ok((draft, evidence_list))
 }
 
@@ -338,20 +394,49 @@ fn quorum_outcome(outcomes: &[String], base_reasoning: &str) -> (String, u16, St
     }
 }
 
+/// Earliest release matching `def`. With a window, only releases published inside it count.
+pub(crate) fn matching_release(
+    def: &ResolverDefinition,
+    evidence: &[SourceEvidence],
+    window: Option<Window>,
+) -> Option<(String, Option<DateTime<Utc>>)> {
+    let ResolverSpec::ReleasePublished { tag_predicate, .. } = &def.spec else {
+        return None;
+    };
+    evidence
+        .iter()
+        .filter_map(|e| e.payload.get("releases")?.as_array())
+        .flatten()
+        .filter_map(|r| {
+            let tag = r.get("tag_name")?.as_str()?;
+            let at = r
+                .get("published_at")
+                .and_then(|v| v.as_str())
+                .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+                .map(|at| at.with_timezone(&Utc));
+            let in_window = match (window, at) {
+                (None, _) => true,
+                (Some((from, to)), Some(at)) => at > from && at <= to,
+                (Some(_), None) => false,
+            };
+            let matches = !tag.is_empty() && tag.contains(tag_predicate.as_str());
+            (matches && in_window).then(|| (tag.to_string(), at))
+        })
+        .min_by_key(|(_, at)| *at)
+}
+
 fn evaluate_release(
     def: &ResolverDefinition,
     evidence: &[SourceEvidence],
+    window: Option<Window>,
 ) -> anyhow::Result<ResolutionDraft> {
     let ResolverSpec::ReleasePublished { tag_predicate, .. } = &def.spec else {
         anyhow::bail!("expected ReleasePublished spec");
     };
     let urls: Vec<String> = evidence.iter().map(|e| e.source_url.clone()).collect();
-    let tag = evidence
-        .first()
-        .and_then(|e| e.payload.get("tag_name"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let matched = !tag.is_empty() && (tag_predicate.is_empty() || tag.contains(tag_predicate));
+    let release = matching_release(def, evidence, window);
+    let matched = release.is_some();
+    let tag = release.map(|(tag, _)| tag).unwrap_or_default();
     let yes = def
         .betting_options
         .first()
@@ -555,6 +640,7 @@ mod tests {
                 threshold: "1".to_string(),
                 source_id: "coingecko".to_string(),
                 json_path: "bitcoin.usd".to_string(),
+                touch: false,
             },
             source_ids: vec!["coingecko".to_string()],
             betting_options: vec!["Yes".to_string(), "No".to_string()],
@@ -571,7 +657,7 @@ mod tests {
             fetched_at: Utc::now(),
             payload: serde_json::json!({ "bitcoin": { "usd": 50000.0 } }),
         }];
-        let draft = evaluate_definition(&def, &evidence).unwrap();
+        let draft = evaluate_definition(&def, &evidence, None).unwrap();
         assert_eq!(draft.outcome_label.as_deref(), Some("Yes"));
         assert!(draft.confidence_bps >= 9000);
     }
@@ -588,6 +674,7 @@ mod tests {
                 threshold: "40000".to_string(),
                 source_id: "coingecko".to_string(),
                 json_path: "bitcoin.usd".to_string(),
+                touch: false,
             },
             source_ids: vec!["coingecko".to_string(), "coinbase".to_string()],
             betting_options: vec!["Yes".to_string(), "No".to_string()],
@@ -614,7 +701,7 @@ mod tests {
                 payload: serde_json::json!({ "bitcoin": { "usd": 10000.0 } }),
             },
         ];
-        let draft = evaluate_definition(&def, &evidence).unwrap();
+        let draft = evaluate_definition(&def, &evidence, None).unwrap();
         assert!(draft.outcome_label.is_some());
         assert_eq!(draft.confidence_bps, 0);
         assert!(draft.reasoning.contains("CONFLICT"));

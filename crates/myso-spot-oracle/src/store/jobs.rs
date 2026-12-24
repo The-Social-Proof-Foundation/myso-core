@@ -78,6 +78,8 @@ pub async fn claim_next_job(pool: &PgPool) -> anyhow::Result<Option<SpotJob>> {
     Ok(Some(job))
 }
 
+/// Finish a claimed job. A job that requeued itself while running is no longer `processing`, so it
+/// keeps its new schedule.
 pub async fn complete_job(
     pool: &PgPool,
     job_id: Uuid,
@@ -85,7 +87,7 @@ pub async fn complete_job(
     error: Option<&str>,
 ) -> anyhow::Result<()> {
     sqlx::query(
-        "UPDATE spot_jobs SET status = $1, last_error = $2, updated_at = NOW() WHERE id = $3",
+        "UPDATE spot_jobs SET status = $1, last_error = $2, updated_at = NOW() WHERE id = $3 AND status = 'processing'",
     )
     .bind(status)
     .bind(error)
@@ -114,6 +116,34 @@ pub async fn requeue_job(
     .bind(job_id)
     .bind(run_after)
     .bind(error)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Schedule the next poll of a job that is working normally. Unlike `requeue_job` this resets
+/// `attempts`, so a long wait never ends up in the dead-letter queue.
+pub async fn reschedule_poll(
+    pool: &PgPool,
+    job_id: Uuid,
+    run_after: DateTime<Utc>,
+    payload: &serde_json::Value,
+) -> anyhow::Result<()> {
+    sqlx::query(
+        r#"
+        UPDATE spot_jobs SET
+            status = 'pending',
+            attempts = 0,
+            run_after = $2,
+            payload = $3,
+            last_error = NULL,
+            updated_at = NOW()
+        WHERE id = $1
+        "#,
+    )
+    .bind(job_id)
+    .bind(run_after)
+    .bind(payload)
     .execute(pool)
     .await?;
     Ok(())

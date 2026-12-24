@@ -1,9 +1,11 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
+pub mod keeper;
+
 use std::sync::Arc;
 
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::api::AppState;
 
@@ -20,5 +22,17 @@ pub async fn run_reconcile_loop(state: Arc<AppState>) -> anyhow::Result<()> {
     if !dead_jobs.is_empty() {
         info!(count = dead_jobs.len(), "reconcile: dead-letter jobs");
     }
-    Ok(())
+
+    let requeued = keeper::requeue_stuck_markets(state.store.pool()).await?;
+    if requeued > 0 {
+        warn!(count = requeued, "reconcile: re-queued stuck markets");
+    }
+
+    let overdue = keeper::count_overdue_markets(state.store.pool()).await?;
+    state.metrics.overdue_markets.set(overdue);
+    if overdue > 0 {
+        warn!(count = overdue, "reconcile: markets past their deadline are still unresolved");
+    }
+
+    keeper::enqueue_if_idle(&state).await
 }

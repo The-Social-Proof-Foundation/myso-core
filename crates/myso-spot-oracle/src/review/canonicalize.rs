@@ -167,7 +167,15 @@ pub fn canonicalize_with_identity(
 
     let claim_category = derive_category(extracted, &subject, &comparison);
 
-    let predicate = extracted.predicate.trim().to_lowercase();
+    // "Hits $100k by Friday" and "above $100k on Friday" can have different winners, so they must
+    // not share a market.
+    let predicate = if claim_category == ClaimCategory::PriceThreshold
+        && resolver_hints.settles_on_touch == Some(true)
+    {
+        "price_touch".to_string()
+    } else {
+        extracted.predicate.trim().to_lowercase()
+    };
     let metric = extracted.metric.as_ref().map(|s| s.trim().to_lowercase());
 
     let refs = graph_refs.as_ref();

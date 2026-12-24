@@ -47,7 +47,11 @@ pub async fn fetch_coinbase_price(
     quote: &str,
 ) -> anyhow::Result<SourceEvidence> {
     rate_limiter().throttle(adapter_id).await;
-    let pair = format!("{}-{}", asset.to_uppercase(), quote.to_uppercase());
+    // Claims name the asset ("bitcoin"); Coinbase only knows the ticker ("BTC").
+    let ticker = crate::sources::candles::ticker_for(asset, quote)
+        .map(str::to_string)
+        .unwrap_or_else(|| asset.to_uppercase());
+    let pair = format!("{ticker}-{}", quote.to_uppercase());
     let url = format!("https://api.coinbase.com/v2/prices/{pair}/spot");
     let fetched = client().get_text(&url).await?;
     let raw: serde_json::Value = serde_json::from_str(&fetched.body)?;
@@ -71,21 +75,28 @@ pub async fn fetch_coinbase_price(
     })
 }
 
-/// Fetch GitHub latest release.
+/// Fetch the 100 most recent GitHub releases. The "latest" endpoint would hide a matching release
+/// as soon as another one is published.
 pub async fn fetch_github_release(
     adapter_id: &str,
     owner: &str,
     repo: &str,
 ) -> anyhow::Result<SourceEvidence> {
     rate_limiter().throttle(adapter_id).await;
-    let url = format!("https://api.github.com/repos/{owner}/{repo}/releases/latest");
+    let url = format!("https://api.github.com/repos/{owner}/{repo}/releases?per_page=100");
     let fetched = client().get_text(&url).await?;
-    let payload: serde_json::Value = serde_json::from_str(&fetched.body)?;
-    let tag = payload
-        .get("tag_name")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
+    let all: Vec<serde_json::Value> = serde_json::from_str(&fetched.body)?;
+    let is_set = |r: &serde_json::Value, key: &str| r.get(key).and_then(|v| v.as_bool()) == Some(true);
+    let releases: Vec<serde_json::Value> = all
+        .iter()
+        .filter(|r| !is_set(r, "draft") && !is_set(r, "prerelease"))
+        .map(|r| {
+            serde_json::json!({
+                "tag_name": r.get("tag_name"),
+                "published_at": r.get("published_at"),
+            })
+        })
+        .collect();
     Ok(SourceEvidence {
         adapter_id: adapter_id.to_string(),
         source_url: url,
@@ -93,7 +104,7 @@ pub async fn fetch_github_release(
         raw_response: Some(fetched.body),
         fetched_at: Utc::now(),
         payload: serde_json::json!({
-            "tag_name": tag,
+            "releases": releases,
             "owner": owner,
             "repo": repo,
         }),

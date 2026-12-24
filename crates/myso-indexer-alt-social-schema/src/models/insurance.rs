@@ -17,6 +17,8 @@ pub const STATUS_ACTIVE: i16 = 1;
 pub const STATUS_CANCELLED: i16 = 2;
 pub const STATUS_CLAIMED: i16 = 3;
 pub const STATUS_EXPIRED: i16 = 4;
+/// Cancel requested; the refund is held until `cancel_payable_at_ms`.
+pub const STATUS_CANCELLING: i16 = 5;
 pub const BPS_DENOM: i64 = 10_000;
 pub const DAY_MS: i64 = 86_400_000;
 pub const DEFAULT_MIN_COVERAGE_BPS: i64 = 1000;
@@ -268,6 +270,7 @@ pub struct InsurancePolicy {
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
     pub transaction_id: String,
+    pub cancel_payable_at_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, Insertable, Serialize, Deserialize)]

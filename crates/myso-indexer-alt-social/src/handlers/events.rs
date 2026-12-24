@@ -3232,6 +3232,53 @@ pub struct BcsSpotBetPlacedEvent {
     amount: u64,
     timestamp_ms: u64,
     referrer_post_id: Option<AccountAddress>,
+    bet_index: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsSpotBetWithdrawalRequestedEvent {
+    market_id: AccountAddress,
+    withdrawal_id: u64,
+    bet_index: u64,
+    user: AccountAddress,
+    option_id: u8,
+    amount: u64,
+    fee: u64,
+    payable_at_ms: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsSpotBetWithdrawalRevertedEvent {
+    market_id: AccountAddress,
+    withdrawal_id: u64,
+    bet_index: u64,
+    user: AccountAddress,
+    option_id: u8,
+    amount: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsSpotBetWithdrawalCompletedEvent {
+    market_id: AccountAddress,
+    withdrawal_id: u64,
+    bet_index: u64,
+    user: AccountAddress,
+}
+
+// Held cancellations - field order matches insurance.move
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsCoverageCancelRequestedEvent {
+    policy_id: AccountAddress,
+    insured: AccountAddress,
+    refund: u64,
+    fee: u64,
+    payable_at_ms: u64,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct BcsCoverageCancelRevertedEvent {
+    policy_id: AccountAddress,
+    insured: AccountAddress,
 }
 
 #[derive(Debug, Deserialize)]
@@ -3350,6 +3397,17 @@ pub struct BcsSpotMarketCreatedEvent {
     betting_options: Vec<String>,
     resolution_at_ms: u64,
     max_resolution_window_ms: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BcsSpotMarketClosedEarlyEvent {
+    market_id: AccountAddress,
+    primary_post_id: AccountAddress,
+    previous_resolution_at_ms: u64,
+    known_at_ms: u64,
+    closed_at_ms: u64,
+    voided_bets: u64,
+    voided_amount: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -8045,6 +8103,25 @@ fn parse_insurance_event(
                 "route_leg_index": ev.route_leg_index,
             })))
         }
+        "CoverageCancelRequestedEvent" => {
+            let ev = bcs::from_bytes::<BcsCoverageCancelRequestedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "policy_id": addr_to_string(&ev.policy_id),
+                "insured": addr_to_string(&ev.insured),
+                "refund": ev.refund,
+                "fee": ev.fee,
+                "payable_at_ms": ev.payable_at_ms,
+            })))
+        }
+        "CoverageCancelRevertedEvent" => {
+            let ev = bcs::from_bytes::<BcsCoverageCancelRevertedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "policy_id": addr_to_string(&ev.policy_id),
+                "insured": addr_to_string(&ev.insured),
+            })))
+        }
         "CoverageCancelledEvent" => {
             let ev = bcs::from_bytes::<BcsCoverageCancelledEvent>(contents)
                 .map_err(|e| bcs_parse_err(e, contents))?;
@@ -8168,6 +8245,43 @@ fn parse_spot_event(
                 "amount": ev.amount,
                 "timestamp_ms": ev.timestamp_ms,
                 "referrer_post_id": ev.referrer_post_id.as_ref().map(addr_to_string),
+                "bet_index": ev.bet_index,
+            })))
+        }
+        "SpotBetWithdrawalRequestedEvent" => {
+            let ev = bcs::from_bytes::<BcsSpotBetWithdrawalRequestedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "market_id": addr_to_string(&ev.market_id),
+                "withdrawal_id": ev.withdrawal_id,
+                "bet_index": ev.bet_index,
+                "user": addr_to_string(&ev.user),
+                "option_id": ev.option_id,
+                "amount": ev.amount,
+                "fee": ev.fee,
+                "payable_at_ms": ev.payable_at_ms,
+            })))
+        }
+        "SpotBetWithdrawalRevertedEvent" => {
+            let ev = bcs::from_bytes::<BcsSpotBetWithdrawalRevertedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "market_id": addr_to_string(&ev.market_id),
+                "withdrawal_id": ev.withdrawal_id,
+                "bet_index": ev.bet_index,
+                "user": addr_to_string(&ev.user),
+                "option_id": ev.option_id,
+                "amount": ev.amount,
+            })))
+        }
+        "SpotBetWithdrawalCompletedEvent" => {
+            let ev = bcs::from_bytes::<BcsSpotBetWithdrawalCompletedEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "market_id": addr_to_string(&ev.market_id),
+                "withdrawal_id": ev.withdrawal_id,
+                "bet_index": ev.bet_index,
+                "user": addr_to_string(&ev.user),
             })))
         }
         "SpotResolvedEvent" | "ResolvedEvent" => {
@@ -8308,6 +8422,19 @@ fn parse_spot_event(
                 "betting_options": ev.betting_options,
                 "resolution_at_ms": ev.resolution_at_ms,
                 "max_resolution_window_ms": ev.max_resolution_window_ms,
+            })))
+        }
+        "SpotMarketClosedEarlyEvent" => {
+            let ev = bcs::from_bytes::<BcsSpotMarketClosedEarlyEvent>(contents)
+                .map_err(|e| bcs_parse_err(e, contents))?;
+            Ok(Some(serde_json::json!({
+                "market_id": addr_to_string(&ev.market_id),
+                "primary_post_id": addr_to_string(&ev.primary_post_id),
+                "previous_resolution_at_ms": ev.previous_resolution_at_ms,
+                "known_at_ms": ev.known_at_ms,
+                "closed_at_ms": ev.closed_at_ms,
+                "voided_bets": ev.voided_bets,
+                "voided_amount": ev.voided_amount,
             })))
         }
         "SpotPostLinkedEvent" => {

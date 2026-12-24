@@ -6,7 +6,9 @@
 //! so the scheduler + engine never interpret natural language — they only load a
 //! stored definition and execute it.
 
+pub mod early;
 pub mod engine;
+pub(crate) mod price;
 
 pub use crate::types::ResolverKind;
 
@@ -53,6 +55,9 @@ pub enum ResolverSpec {
         threshold: String,
         source_id: String,
         json_path: String,
+        /// `true`: "hits X by the deadline", final once touched. `false`: the price at the deadline.
+        #[serde(default)]
+        touch: bool,
     },
     EventOccurrence {
         feed_url: String,

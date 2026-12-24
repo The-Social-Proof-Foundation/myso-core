@@ -64,7 +64,7 @@ pub async fn verify_and_build_verdict(
         }
     };
 
-    match fetch_and_evaluate(&state.sources, &compiled.resolver_definition).await {
+    match fetch_and_evaluate(&state.sources, &compiled.resolver_definition, None).await {
         Ok((draft, _evidence)) => {
             let verdict = verdict_from_outcome(draft.outcome_label.as_deref());
             let evidence_hash = hash_evidence(&draft.evidence_urls);

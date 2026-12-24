@@ -5,9 +5,10 @@ use super::{SocialEventRow, SpotFinalizeProjection};
 use myso_indexer_alt_social_schema::models::{
     NewSpotBet, NewSpotBetWithdrawal, NewSpotClaim, NewSpotClaimVerdict, NewSpotConfig,
     NewSpotCreatorPayout, NewSpotEventLog, NewSpotMarket, NewSpotPayout, NewSpotPostLink,
-    NewSpotRecord, NewSpotRefund, NewSpotResolution, CREATOR_PAYOUT_STATUS_ACCRUED,
-    CREATOR_PAYOUT_STATUS_CLAIMED, CREATOR_PAYOUT_STATUS_RECLAIMED, SPOT_LINK_KIND_PRIMARY,
-    STATUS_DAO_REQUIRED, STATUS_OPEN, STATUS_RESOLVED,
+    NewSpotRecord, NewSpotRefund, NewSpotResolution, NewSpotWithdrawalRequest,
+    CREATOR_PAYOUT_STATUS_ACCRUED, CREATOR_PAYOUT_STATUS_CLAIMED, CREATOR_PAYOUT_STATUS_RECLAIMED,
+    SPOT_LINK_KIND_PRIMARY, STATUS_DAO_REQUIRED, STATUS_OPEN, STATUS_RESOLVED,
+    WITHDRAWAL_STATUS_COMPLETED, WITHDRAWAL_STATUS_PENDING, WITHDRAWAL_STATUS_REVERTED,
 };
 
 /// A related-market address of all zeros (0x0) encodes "no related market".
@@ -69,6 +70,29 @@ pub fn handle_spot_event(
         "SpotBetWithdrawnEvent" | "BetWithdrawnEvent" => {
             process_spot_bet_withdrawn_event(data, event_id, timestamp_ms, &transaction_id, now)
         }
+        "SpotBetWithdrawalRequestedEvent" => process_spot_withdrawal_requested_event(
+            data,
+            event_id,
+            timestamp_ms,
+            &transaction_id,
+            now,
+        ),
+        "SpotBetWithdrawalRevertedEvent" => process_spot_withdrawal_status_event(
+            event_name,
+            WITHDRAWAL_STATUS_REVERTED,
+            data,
+            event_id,
+            timestamp_ms,
+            now,
+        ),
+        "SpotBetWithdrawalCompletedEvent" => process_spot_withdrawal_status_event(
+            event_name,
+            WITHDRAWAL_STATUS_COMPLETED,
+            data,
+            event_id,
+            timestamp_ms,
+            now,
+        ),
         "SpotGovernanceProposalLinkedEvent" => {
             process_spot_governance_proposal_linked_event(data, event_id, &transaction_id, now)
         }
@@ -78,6 +102,7 @@ pub fn handle_spot_event(
         "SpotClaimCreatedEvent" => {
             process_spot_claim_created_event(data, event_id, &transaction_id, now)
         }
+        "SpotMarketClosedEarlyEvent" => process_spot_market_closed_early_event(data, event_id, now),
         "SpotMarketCreatedEvent" => {
             process_spot_market_created_event(data, event_id, &transaction_id, now)
         }
@@ -162,6 +187,7 @@ fn process_spot_bet_placed_event(
         organization_id: None,
         market_object_id,
         referrer_post_id,
+        bet_index: data.get("bet_index").and_then(json_opt_i64),
     };
 
     let log = new_event_log("SpotBetPlacedEvent", &post_id, data, event_id, now);
@@ -561,6 +587,62 @@ fn process_spot_bet_withdrawn_event(
     ])
 }
 
+fn process_spot_withdrawal_requested_event(
+    data: &serde_json::Value,
+    event_id: &str,
+    checkpoint_timestamp_ms: u64,
+    transaction_id: &str,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Option<Vec<SocialEventRow>> {
+    let market_object_id = data.get("market_id")?.as_str()?.to_string();
+    let request = NewSpotWithdrawalRequest {
+        market_object_id: market_object_id.clone(),
+        withdrawal_id: json_to_i64(data.get("withdrawal_id")?),
+        bet_index: json_to_i64(data.get("bet_index")?),
+        user_address: data.get("user")?.as_str()?.to_string(),
+        option_id: data.get("option_id")?.as_u64().unwrap_or(0) as i16,
+        amount: json_to_i64(data.get("amount")?),
+        fee: json_to_i64(data.get("fee")?),
+        payable_at_ms: json_to_i64(data.get("payable_at_ms")?),
+        status: WITHDRAWAL_STATUS_PENDING.to_string(),
+        requested_at_ms: checkpoint_timestamp_ms as i64,
+        updated_at_ms: checkpoint_timestamp_ms as i64,
+        transaction_id: transaction_id.to_string(),
+    };
+    let log = new_event_log(
+        "SpotBetWithdrawalRequestedEvent",
+        &market_object_id,
+        data,
+        event_id,
+        now,
+    );
+    Some(vec![
+        SocialEventRow::SpotWithdrawalRequest(request),
+        SocialEventRow::SpotEventLog(log),
+    ])
+}
+
+fn process_spot_withdrawal_status_event(
+    event_name: &str,
+    status: &str,
+    data: &serde_json::Value,
+    event_id: &str,
+    checkpoint_timestamp_ms: u64,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Option<Vec<SocialEventRow>> {
+    let market_object_id = data.get("market_id")?.as_str()?.to_string();
+    let log = new_event_log(event_name, &market_object_id, data, event_id, now);
+    Some(vec![
+        SocialEventRow::SpotWithdrawalRequestStatusUpdate {
+            market_object_id,
+            withdrawal_id: json_to_i64(data.get("withdrawal_id")?),
+            status: status.to_string(),
+            updated_at_ms: checkpoint_timestamp_ms as i64,
+        },
+        SocialEventRow::SpotEventLog(log),
+    ])
+}
+
 fn process_spot_claim_created_event(
     data: &serde_json::Value,
     event_id: &str,
@@ -583,6 +665,30 @@ fn process_spot_claim_created_event(
 
     Some(vec![
         SocialEventRow::SpotClaimUpsert(claim),
+        SocialEventRow::SpotEventLog(log),
+    ])
+}
+
+fn process_spot_market_closed_early_event(
+    data: &serde_json::Value,
+    event_id: &str,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Option<Vec<SocialEventRow>> {
+    let market_object_id = data.get("market_id")?.as_str()?.to_string();
+    let primary_post_id = data.get("primary_post_id")?.as_str()?;
+    let resolution_at_ms = json_to_i64(data.get("known_at_ms")?);
+    let log = new_event_log(
+        "SpotMarketClosedEarlyEvent",
+        primary_post_id,
+        data,
+        event_id,
+        now,
+    );
+    Some(vec![
+        SocialEventRow::SpotMarketClosedEarly {
+            market_object_id,
+            resolution_at_ms,
+        },
         SocialEventRow::SpotEventLog(log),
     ])
 }
@@ -943,6 +1049,37 @@ fn process_spot_creator_payout_reclaimed_event(
 mod tests {
     use super::*;
     use crate::handlers::SocialEventRow;
+
+    #[test]
+    fn held_exit_is_stored_then_reverted() {
+        let requested = serde_json::json!({
+            "market_id": "0xa",
+            "withdrawal_id": 3,
+            "bet_index": 7,
+            "user": "0xb",
+            "option_id": 1,
+            "amount": 100,
+            "fee": 2,
+            "payable_at_ms": 5_000,
+        });
+        let rows = handle_spot_event("SpotBetWithdrawalRequestedEvent", &requested, "tx:0", 0, 1_000)
+            .expect("request rows");
+        let SocialEventRow::SpotWithdrawalRequest(request) = &rows[0] else {
+            panic!("expected a withdrawal request row");
+        };
+        assert_eq!((request.withdrawal_id, request.bet_index), (3, 7));
+        assert_eq!(request.payable_at_ms, 5_000);
+        assert_eq!(request.status, WITHDRAWAL_STATUS_PENDING);
+
+        let reverted = serde_json::json!({ "market_id": "0xa", "withdrawal_id": 3 });
+        let rows = handle_spot_event("SpotBetWithdrawalRevertedEvent", &reverted, "tx:1", 0, 2_000)
+            .expect("revert rows");
+        assert!(matches!(
+            &rows[0],
+            SocialEventRow::SpotWithdrawalRequestStatusUpdate { withdrawal_id: 3, status, .. }
+                if status == WITHDRAWAL_STATUS_REVERTED
+        ));
+    }
 
     /// SpotConfig fee fields map directly from the Move event platform/ecosystem bps.
     #[test]

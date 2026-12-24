@@ -322,6 +322,15 @@ impl OracleStore {
         jobs::requeue_job(&self.pool, job_id, run_after, error).await
     }
 
+    pub async fn reschedule_poll(
+        &self,
+        job_id: Uuid,
+        run_after: DateTime<Utc>,
+        payload: &serde_json::Value,
+    ) -> anyhow::Result<()> {
+        jobs::reschedule_poll(&self.pool, job_id, run_after, payload).await
+    }
+
     pub async fn list_jobs(
         &self,
         status: Option<&str>,
