@@ -320,6 +320,7 @@ pub(crate) async fn list_posts(
     owner: Option<&str>,
     post_type: Option<&str>,
     sub_agent_id: Option<&str>,
+    platform_id: Option<&str>,
     limit: i64,
     offset: i64,
     metrics: &DbReaderMetrics,
@@ -349,6 +350,7 @@ pub(crate) async fn list_posts(
         AND ($1::TEXT IS NULL OR p.owner = $1)
         AND ($2::TEXT IS NULL OR p.post_type = $2)
         AND ($5::TEXT IS NULL OR p.sub_agent_id = $5)
+        AND ($6::TEXT IS NULL OR p.platform_id = $6)
         ORDER BY p.created_at DESC
         LIMIT $3 OFFSET $4
     ";
@@ -358,6 +360,7 @@ pub(crate) async fn list_posts(
         .bind::<BigInt, _>(limit)
         .bind::<BigInt, _>(offset)
         .bind::<Nullable<Text>, _>(sub_agent_id)
+        .bind::<Nullable<Text>, _>(platform_id)
         .load::<PostRow>(conn)
         .await?;
     metrics.requests_succeeded.inc();

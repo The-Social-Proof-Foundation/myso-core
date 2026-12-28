@@ -2192,6 +2192,12 @@ MediaAssetLicenseInstance.status
 MediaAssetLicenseInstance.acceptedAt
   => {}
 
+MediaAssetRightsProposalLink.mediaAssetId
+  => {}
+
+MediaAssetRightsProposalLink.mediaAsset
+  => {}
+
 MediaAssetRightsProposalLink.proposal
   => {}
 

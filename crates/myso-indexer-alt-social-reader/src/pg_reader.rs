@@ -426,6 +426,7 @@ impl SocialPgReader {
         owner: Option<&str>,
         post_type: Option<&str>,
         sub_agent_id: Option<&str>,
+        platform_id: Option<&str>,
         limit: i64,
         offset: i64,
     ) -> anyhow::Result<Vec<PostRow>> {
@@ -435,6 +436,7 @@ impl SocialPgReader {
             owner,
             post_type,
             sub_agent_id,
+            platform_id,
             limit,
             offset,
             &self.metrics,

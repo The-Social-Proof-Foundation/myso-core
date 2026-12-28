@@ -473,6 +473,7 @@ impl Query {
         owner: Option<String>,
         post_type: Option<String>,
         sub_agent_id: Option<String>,
+        platform_id: Option<String>,
         limit: Option<u64>,
         offset: Option<u64>,
     ) -> Option<Result<Vec<Post>, RpcError>> {
@@ -487,6 +488,7 @@ impl Query {
                     owner.as_deref(),
                     post_type.as_deref(),
                     sub_agent_id.as_deref(),
+                    platform_id.as_deref(),
                     limit,
                     offset,
                 )

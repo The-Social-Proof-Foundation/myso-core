@@ -3154,6 +3154,11 @@ enum MediaAssetProvenanceStatus {
 
 type MediaAssetRightsProposalLink {
 	claimsCommitment: String!
+	mediaAsset: MediaAsset
+	"""
+	The disputed media asset.
+	"""
+	mediaAssetId: String!
 	proposal: Proposal!
 	status: Int!
 	target: MediaAssetRightsTarget!
@@ -8215,7 +8220,7 @@ type Query {
 	"""
 	List posts with optional filters. Returns empty when social DB not configured.
 	"""
-	posts(owner: String, postType: String, subAgentId: String, limit: Int, offset: Int): [Post!]
+	posts(owner: String, postType: String, subAgentId: String, platformId: String, limit: Int, offset: Int): [Post!]
 	"""
 	Fetch a social profile by owner address. Returns null if social DB not configured or not found.
 	"""

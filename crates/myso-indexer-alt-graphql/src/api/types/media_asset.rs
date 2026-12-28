@@ -377,6 +377,7 @@ impl MediaAssetRightsTarget {
 /// Governance proposal plus the beneficiary target stored on the media-asset link.
 #[derive(Clone)]
 pub(crate) struct MediaAssetRightsProposalLink {
+    media_asset_id: String,
     proposal: Proposal,
     target: MediaAssetRightsTarget,
     status: i16,
@@ -401,6 +402,7 @@ impl MediaAssetRightsProposalLink {
     ) -> Option<Self> {
         let row = reader.get_proposal_by_id(&link.proposal_id).await.ok()??;
         Some(Self {
+            media_asset_id: link.media_asset_id,
             proposal: Proposal::from_row(row),
             target: MediaAssetRightsTarget {
                 kind: link.target_kind,
@@ -418,6 +420,23 @@ impl MediaAssetRightsProposalLink {
 
 #[Object]
 impl MediaAssetRightsProposalLink {
+    /// The disputed media asset.
+    async fn media_asset_id(&self) -> &str {
+        &self.media_asset_id
+    }
+
+    async fn media_asset(&self, ctx: &Context<'_>) -> Option<MediaAsset> {
+        let reader_opt = ctx
+            .data_opt::<std::sync::Arc<Option<myso_indexer_alt_social_reader::SocialPgReader>>>()?;
+        let reader = reader_opt.as_ref().as_ref()?;
+        reader
+            .get_media_asset_by_id(&self.media_asset_id)
+            .await
+            .ok()
+            .flatten()
+            .map(MediaAsset::from_row)
+    }
+
     async fn proposal(&self) -> &Proposal {
         &self.proposal
     }
