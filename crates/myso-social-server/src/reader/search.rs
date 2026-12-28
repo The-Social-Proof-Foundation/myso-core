@@ -133,7 +133,8 @@ async fn search_profiles_with_conn(
     let Some(pat) = like_contains_pattern(q) else {
         return Ok(vec![]);
     };
-    // Exact wallet/username matches sort first, then substring matches. Stable
+    // Exact wallet/username, username prefix, display-name word prefix, username
+    // substring, display-name substring, then bio/wallet matches. Stable
     // username/id tie-breakers make page boundaries deterministic.
     let sql = r#"
         SELECT id
@@ -145,7 +146,14 @@ async fn search_profiles_with_conn(
             OR coalesce(display_name, '') ILIKE $1 ESCAPE '\'
             OR coalesce(bio, '') ILIKE $1 ESCAPE '\'
           )
-        ORDER BY CASE WHEN owner_address = $2 OR lower(username) = lower($2) THEN 0 ELSE 1 END,
+        ORDER BY CASE
+                   WHEN owner_address = $2 OR lower(username) = lower($2) THEN 0
+                   WHEN username ILIKE substr($1, 2) ESCAPE '\' THEN 1
+                   WHEN ' ' || display_name ILIKE '% ' || substr($1, 2) ESCAPE '\' THEN 2
+                   WHEN username ILIKE $1 ESCAPE '\' THEN 3
+                   WHEN display_name ILIKE $1 ESCAPE '\' THEN 4
+                   ELSE 5
+                 END,
                  username ASC NULLS LAST, id ASC
         LIMIT $3 OFFSET $4
     "#;
