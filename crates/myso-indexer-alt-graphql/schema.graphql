@@ -3081,6 +3081,10 @@ type MediaAsset {
 	disabledLicenseOffers: [DisabledLicenseOffer!]
 	economicsVersion: Int!
 	futureUsagePaused: Boolean!
+	"""
+	Owned by the public-domain address: nobody is paid when a post uses it.
+	"""
+	isPublicDomain: Boolean!
 	licenseInstances(limit: Int, offset: Int): [MediaAssetLicenseInstance!]
 	licenseTerms(limit: Int, offset: Int): [LicenseTemplateTerms!]
 	lineageParentId: String

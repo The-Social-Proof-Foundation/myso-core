@@ -18,6 +18,15 @@ use crate::api::types::media_asset_enums::{
 
 use crate::api::scalars::json::Json;
 
+/// Mirrors `social_contracts::media_asset::public_domain_owner()`: the keyless owner of
+/// public-domain works, which no revenue split may pay.
+const PUBLIC_DOMAIN_OWNER: &str = "cc";
+
+fn is_public_domain_owner(address: &str) -> bool {
+    let hex = address.trim().trim_start_matches("0x").trim_start_matches('0');
+    hex.eq_ignore_ascii_case(PUBLIC_DOMAIN_OWNER)
+}
+
 #[derive(Clone)]
 pub(crate) struct MediaAsset {
     inner: MediaAssetRow,
@@ -26,6 +35,20 @@ pub(crate) struct MediaAsset {
 impl MediaAsset {
     pub(crate) fn from_row(inner: MediaAssetRow) -> Self {
         Self { inner }
+    }
+
+    fn split_beneficiaries(&self) -> Vec<&str> {
+        self.inner
+            .beneficiary_splits
+            .as_ref()
+            .and_then(|v| v.as_array())
+            .map(|splits| {
+                splits
+                    .iter()
+                    .filter_map(|s| s.get("beneficiary").and_then(|b| b.as_str()))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 }
 
@@ -73,6 +96,15 @@ impl MediaAsset {
 
     async fn registered_by(&self) -> &str {
         &self.inner.registered_by
+    }
+
+    /// Owned by the public-domain address: nobody is paid when a post uses it.
+    async fn is_public_domain(&self) -> bool {
+        let beneficiaries = self.split_beneficiaries();
+        if beneficiaries.is_empty() {
+            return is_public_domain_owner(&self.inner.registered_by);
+        }
+        beneficiaries.into_iter().all(is_public_domain_owner)
     }
 
     async fn registered_at(&self) -> i64 {
