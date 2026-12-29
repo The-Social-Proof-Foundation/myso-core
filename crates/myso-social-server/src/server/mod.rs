@@ -633,6 +633,7 @@ fn make_router(state: Arc<AppState>) -> Router {
         )
         .route("/internal/audit/logs", post(ingest_audit_logs_internal))
         .route("/sub-agents/:derivedAddress", get(get_sub_agent))
+        .route("/sub-agents/:derivedAddress/owner", get(get_sub_agent_owner))
         .route(
             "/sub-agents/by-object/:agentObjectId",
             get(get_sub_agent_by_object_id),

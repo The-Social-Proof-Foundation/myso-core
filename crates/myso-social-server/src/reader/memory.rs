@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use diesel::ExpressionMethods;
+use diesel::JoinOnDsl;
 use diesel::OptionalExtension;
 use diesel::QueryDsl;
 use diesel::SelectableHelper;
@@ -31,6 +32,43 @@ pub(crate) async fn get_memory_account_by_owner(
         .first(&mut conn)
         .await
         .optional()
+        .map_err(Into::into)
+}
+
+/// An agent address's account owner: who must be able to see what the agent sees.
+#[derive(Debug, Clone, Serialize)]
+pub struct SubAgentOwner {
+    pub derived_address: String,
+    pub account_id: String,
+    pub principal_owner: String,
+    pub active: bool,
+}
+
+pub(crate) async fn get_sub_agent_owner(
+    db: &Db,
+    derived_address: &str,
+) -> Result<Option<SubAgentOwner>, SocialError> {
+    let mut conn = db.connect().await?;
+    sub_agents::table
+        .inner_join(memory_accounts::table.on(memory_accounts::account_id.eq(sub_agents::account_id)))
+        .filter(sub_agents::derived_address.eq(derived_address))
+        .select((
+            sub_agents::derived_address,
+            sub_agents::account_id,
+            memory_accounts::principal_owner,
+            sub_agents::active,
+        ))
+        .first::<(String, String, String, bool)>(&mut conn)
+        .await
+        .optional()
+        .map(|row| {
+            row.map(|(derived_address, account_id, principal_owner, active)| SubAgentOwner {
+                derived_address,
+                account_id,
+                principal_owner,
+                active,
+            })
+        })
         .map_err(Into::into)
 }
 

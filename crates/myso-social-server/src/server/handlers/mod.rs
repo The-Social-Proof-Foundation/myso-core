@@ -66,6 +66,7 @@ pub use jury::{
 };
 pub use memory::{
     get_memory_config, get_profile_memory_account, get_sub_agent, get_sub_agent_by_object_id,
+    get_sub_agent_owner,
     get_sub_agent_pnl, list_profile_sub_agents, list_profile_sub_agents_pnl,
     list_sub_agent_children,
 };

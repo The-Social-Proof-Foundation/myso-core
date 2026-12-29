@@ -8,7 +8,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 
 use crate::error::SocialError;
-use crate::reader::memory::SubAgentListResponse;
+use crate::reader::memory::{SubAgentListResponse, SubAgentOwner};
 
 use super::super::{page_params, AppState, PageParams};
 
@@ -70,6 +70,19 @@ pub async fn get_sub_agent(
         .await?
         .ok_or_else(|| SocialError::not_found(format!("Sub-agent '{}'", derived_address)))?;
     Ok(Json(agent))
+}
+
+/// 404 when the address isn't a registered agent (a human or unknown wallet).
+pub async fn get_sub_agent_owner(
+    State(state): State<Arc<AppState>>,
+    Path(derived_address): Path<String>,
+) -> Result<Json<SubAgentOwner>, SocialError> {
+    let owner = state
+        .reader
+        .get_sub_agent_owner(&derived_address.to_ascii_lowercase())
+        .await?
+        .ok_or_else(|| SocialError::not_found(format!("Sub-agent '{}'", derived_address)))?;
+    Ok(Json(owner))
 }
 
 pub async fn get_sub_agent_by_object_id(

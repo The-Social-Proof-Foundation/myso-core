@@ -1919,6 +1919,13 @@ impl Reader {
         memory::get_sub_agent(&self.db, derived_address).await
     }
 
+    pub async fn get_sub_agent_owner(
+        &self,
+        derived_address: &str,
+    ) -> Result<Option<memory::SubAgentOwner>, crate::error::SocialError> {
+        memory::get_sub_agent_owner(&self.db, derived_address).await
+    }
+
     pub async fn get_sub_agent_by_object_id(
         &self,
         agent_object_id: &str,
